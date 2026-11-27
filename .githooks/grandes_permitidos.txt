@@ -1,0 +1,2 @@
+# Archivos de más de 5 MB que el pre-commit permite versionar, uno por línea (ruta desde la raíz del repo).
+# Agregue una ruta solo si el archivo no contiene datos reales.

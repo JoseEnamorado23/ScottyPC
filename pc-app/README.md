@@ -468,6 +468,28 @@ Códigos de salida:
 
 En Windows, si la consola muestra mal las tildes, ejecute con `python -X utf8 -m pcapp_nucleo ...`.
 
+## Protección contra datos reales
+
+Los datos de estudiantes (en particular los de la UCC) nunca deben llegar a un repositorio. Además del
+`.gitignore` (que excluye `*.csv`, `*.parquet`, `*.scotty`, `*.xlsx` y `*.xls` salvo los sintéticos y los
+fixtures de pruebas), el repositorio trae un hook de pre-commit versionado en `.githooks/`. Actívelo una
+vez en cada clon, desde la raíz del repositorio:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+El hook rechaza el commit, y explica por qué, si incluye:
+
+- uno de esos archivos fuera de `pc-app/datasets_sinteticos/` o `pc-app/nucleo/tests/fixtures/` que no esté
+  en la lista explícita `.githooks/datos_permitidos.txt` (aunque se haya añadido con `git add -f`);
+- cualquier archivo de más de 5 MB que no esté en `.githooks/grandes_permitidos.txt`.
+
+Además exige que cada archivo de `.githooks/datos_permitidos.txt` tenga su entrada en [`DATOS.md`](../DATOS.md).
+Los datos sintéticos nuevos van en `pc-app/datasets_sinteticos/`, que no necesita lista. El hook se prueba en
+`pc-app/nucleo/tests/test_hook_datos.py`. Para saltarlo conscientemente,
+cuando está seguro de que no son datos reales: `git commit --no-verify`.
+
 ## Entorno de desarrollo
 
 Requiere Python 3.11 o superior.

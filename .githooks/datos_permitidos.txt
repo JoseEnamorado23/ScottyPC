@@ -1,0 +1,17 @@
+# Archivos de datos (.csv, .parquet, .scotty, .xlsx, .xls) que SÍ se pueden versionar fuera de
+# pc-app/datasets_sinteticos/ y pc-app/nucleo/tests/fixtures/. Una ruta por línea, relativa a la raíz.
+#
+# Cada ruta de esta lista debe tener su entrada en DATOS.md (con la ruta completa, entre comillas
+# invertidas): el hook rechaza el commit si falta. El .gitignore excluye estas extensiones, así que un
+# archivo nuevo de la lista se añade con `git add -f`. Los datos sintéticos nuevos van en
+# pc-app/datasets_sinteticos/, que no necesita lista.
+pc-app/datasets_prueba/dataset_prueba.csv
+pc-app/datasets_prueba/diabetes.csv
+pc-app/datasets_prueba/NSW_AFDC_CS.csv
+pc-app/datasets_prueba/winequality-red.csv
+pc-app/datasets_prueba/winequality-white.csv
+pc-app/datasets_prueba/fetal_health.csv
+pc-app/datasets_prueba/auto-mpg.csv
+pc-app/datasets_prueba/xAPI-Edu-Data.csv
+pc-app/datasets_prueba/Dengue Dataset 2023-2025.xlsx
+pc-app/datasets_prueba/MASTER_CHART_F1000Research.xlsx
