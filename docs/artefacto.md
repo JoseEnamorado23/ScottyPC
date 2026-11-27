@@ -136,8 +136,11 @@ como el 3; solo añade el registro de decisiones):
 
 `verificar_golden` mantiene en todos los formatos lo demás: límites (`minimo`, `maximo`), `cambio_maximo`, dirección y estados
 permitidos de cada acción recalculada, y que alcance el objetivo con el motor exacto. El resultado de un artefacto de
-formato 1 o 2 es idéntico al de la versión con la que se exportó (golden idéntico en los 20 casos); está cubierto en
-`pc-app/nucleo/tests/test_artefacto_formato2.py` con artefactos reales de formato 2 exportados con v0.5.
+formato 1, 2 o 3 es idéntico al de la versión con la que se exportó (golden idéntico en los 20 casos); está cubierto en
+`pc-app/nucleo/tests/test_compatibilidad_formatos.py` con fixtures **sintéticos** exportados con los tags que producían
+cada formato (v0.5.0, v0.5.2 y v0.6.2; `tests/fixtures/formatos/generar_fixtures.py`), que exige además que
+`predecir`, `prescribir` y `contrafactual` den exactamente lo que daba v0.6.2 (`esperado.json`; todas las filas con
+`pytest -m lento`).
 
 ### Formato 4 (en desarrollo)
 
