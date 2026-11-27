@@ -16,6 +16,8 @@ from pcapp_nucleo.artefacto.formato import (
     sha256_bytes,
 )
 
+from pcapp_nucleo.artefacto import formato as f  # noqa: E402
+
 SHA = "a" * 64
 
 
@@ -129,7 +131,7 @@ def test_manifest_golden_provisional_es_valido():
     "cambio, campo",
     [
         (lambda d: d.update(formato="otro"), "formato"),
-        (lambda d: d.update(version_formato=4), "version_formato"),
+        (lambda d: d.update(version_formato=5), "version_formato"),
         (lambda d: d.update(creado_en="ayer"), "creado_en"),
         (lambda d: d.pop("version_nucleo"), "version_nucleo"),
         (lambda d: d["versiones_librerias"].update(pygam=""), "versiones_librerias.pygam"),
@@ -211,7 +213,7 @@ def test_esquema_valido_ida_y_vuelta_y_respeta_el_nombre_exacto():
         (lambda d: d["columnas"][2].update(admite_faltantes=False), "columnas.2.admite_faltantes"),
         (lambda d: d["columnas"][2].update(imputacion="media"), "columnas.2.imputacion"),
         (lambda d: d["columnas"][2].pop("detalle_imputacion"), "columnas.2.detalle_imputacion"),
-        (lambda d: d.update(version_formato=4), "version_formato"),
+        (lambda d: d.update(version_formato=5), "version_formato"),
         (lambda d: d["columnas"][0].update(extra=1), "columnas.0.extra"),
     ],
 )
@@ -318,3 +320,31 @@ def test_json_canonico_es_estable_e_independiente_del_orden():
     assert json_canonico(a) == json_canonico(b) == '{"a":[1.0,null],"b":1,"ñ":"é"}'.encode()
     assert sha256_bytes(json_canonico(a)) == sha256_bytes(json_canonico(b))
     assert json_canonico({"x": float("nan")}) == b'{"x":null}'
+
+
+# --- Registro de decisiones (formato 4) -----------------------------------------------------------------------
+
+
+def test_registro_de_decisiones_ida_y_vuelta():
+    registro = f.RegistroDecisiones(
+        {"modificables": ["A"], "supuestos": "aceptar_y_registrar"},
+        [f.DecisionRegistrada("pc", "prueba", "fisherz", "Recomendada.", ["chisq"], False),
+         f.DecisionRegistrada("modelo_causal", "orientacion:A->B", {"origen": "A", "destino": "B"}, "BIC.", None, True)],
+    )
+    leido = f.registro_desde_diccionario(registro.a_diccionario())
+    assert leido == registro and [d.clave for d in leido.advertencias] == ["orientacion:A->B"]
+
+
+@pytest.mark.parametrize("cambio, campo", [
+    (lambda d: d.update(version_formato=3), "version_formato"),
+    (lambda d: d["decisiones"][0].pop("motivo"), "decisiones.0.motivo"),
+    (lambda d: d["decisiones"][0].update(advertencia="si"), "decisiones.0.advertencia"),
+    (lambda d: d["decisiones"][0].update(extra=1), "decisiones.0.extra"),
+    (lambda d: d.update(otra=1), "otra"),
+])
+def test_registro_de_decisiones_invalido(cambio, campo):
+    datos = f.RegistroDecisiones({}, [f.DecisionRegistrada("pc", "prueba", "fisherz", "Recomendada.")]).a_diccionario()
+    cambio(datos)
+    with pytest.raises(f.ErrorFormatoArtefacto) as error:
+        f.registro_desde_diccionario(datos)
+    assert campo in {p.campo for p in error.value.problemas}

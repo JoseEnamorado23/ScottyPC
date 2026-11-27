@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pcapp_nucleo"
-version = "0.1.0"
+dynamic = ["version"]
 description = "Núcleo de análisis para la aplicación de investigación sobre modelos prescriptivos."
 requires-python = ">=3.11"
 # Dependencias para SERVIR un artefacto .scotty (predecir, prescribir, contrafactuales): lo que
@@ -31,6 +31,10 @@ dev = [
     "pcapp_nucleo[entrenamiento]",
     "pytest",
 ]
+
+[tool.setuptools.dynamic]
+# Única fuente: src/pcapp_nucleo/_version.py (se lee sin importar el paquete).
+version = {attr = "pcapp_nucleo._version.__version__"}
 
 [tool.setuptools.packages.find]
 where = ["src"]

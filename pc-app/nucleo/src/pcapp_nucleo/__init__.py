@@ -1,5 +1,6 @@
 """Núcleo de análisis para la aplicación de investigación sobre modelos prescriptivos."""
 
+from pcapp_nucleo._version import __version__
 from pcapp_nucleo.configuracion import ConfiguracionValidacion
 from pcapp_nucleo.modelos import (
     CodigoValidacion,
@@ -13,9 +14,9 @@ from pcapp_nucleo.modelos import (
     Severidad,
 )
 
-__version__ = "0.1.0"
 
 __all__ = [
+    "__version__",
     "CodigoValidacion",
     "ConfiguracionValidacion",
     "Hallazgo",

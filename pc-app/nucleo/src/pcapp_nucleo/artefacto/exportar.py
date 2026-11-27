@@ -76,6 +76,9 @@ class ProyectoParaExportar:
     prescripcion: dict[str, Any] | None
     original: pd.DataFrame
     evaluaciones: list[tuple[dict[str, Any], dict[str, Any]]] = field(default_factory=list)  # (meta, evaluacion)
+    # Formato 4: decisiones tomadas sin un humano (``pcapp_nucleo.entrenamiento``). Un proyecto de la app no
+    # las tiene: el registro queda vacío.
+    registro_decisiones: f.RegistroDecisiones | None = None
 
 
 @dataclass
@@ -593,6 +596,7 @@ def exportar_artefacto_completo(
         f.ESQUEMA_ENTRADA: _json_bytes(derivar_esquema_entrada(v.receta, v.modelo, v.train, v.prescriptivas).a_diccionario()),
         f.CONTROLES: _json_bytes(derivar_controles(v.modelo, v.configuracion, v.train).a_diccionario()),
         f.EVALUACION: _json_bytes(evaluacion),
+        f.REGISTRO_DECISIONES: _json_bytes((proyecto.registro_decisiones or f.RegistroDecisiones({}, [])).a_diccionario()),
     }
     resumen = _resumen_evaluacion(proyecto.evaluacion_modelo, vigente)
     provisional = _manifest(proyecto, v, contenidos, resumen, advertencias, None)

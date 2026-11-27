@@ -144,7 +144,8 @@ def test_nombre_y_contenido_del_archivo(exportado):
 
 def test_el_manifest_resume_el_proyecto(art, proyecto):
     m = art.manifest
-    assert m.formato == "scotty-artefacto" and m.version_formato == 3
+    assert m.formato == "scotty-artefacto" and m.version_formato == 4
+    assert art.registro_decisiones == f.RegistroDecisiones({}, [])  # exportado desde un proyecto: nadie decidió en automático
     assert m.objetivo.columna == "Y" and m.objetivo.tipo == "binario" and m.objetivo.medida == "probabilidad"
     assert m.objetivo.clase_positiva == ["Si"] and m.objetivo.clase_objetivo == 1
     assert (m.objetivo.direccion, m.objetivo.deseado) == ("subir", 0.8)
@@ -292,7 +293,7 @@ def test_formato_no_valido(exportado, tmp_path):
     with pytest.raises(ErrorArtefacto, match="Faltan archivos"):
         cargar_artefacto(reempaquetar(ruta, quitar=(f.CONTROLES,)))
     with pytest.raises(ErrorArtefacto, match="version_formato"):
-        cargar_artefacto(reempaquetar(ruta, manifest=lambda m: m.update(version_formato=4)))
+        cargar_artefacto(reempaquetar(ruta, manifest=lambda m: m.update(version_formato=5)))
     with pytest.raises(ErrorArtefacto, match="formato"):
         cargar_artefacto(reempaquetar(ruta, manifest=lambda m: m.update(formato="otro")))
     destino = io.BytesIO()
@@ -405,9 +406,10 @@ def como_formato_1(ruta, **cambios_versiones) -> bytes:
     def manifest(m):
         m["version_formato"] = 1
         m["archivos"].pop(f.PREDICCIONES_TRAIN)
+        m["archivos"].pop(f.REGISTRO_DECISIONES)  # existe desde el formato 4
         m["versiones_librerias"].update(cambios_versiones)
 
-    return reempaquetar(ruta, manifest=manifest, quitar=(f.PREDICCIONES_TRAIN,))
+    return reempaquetar(ruta, manifest=manifest, quitar=(f.PREDICCIONES_TRAIN, f.REGISTRO_DECISIONES))
 
 
 def test_el_formato_1_se_sigue_cargando_con_la_comprobacion_estricta(exportado, monkeypatch):

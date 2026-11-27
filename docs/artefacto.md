@@ -53,10 +53,11 @@ Un zip con fechas fijas (1980-01-01), de modo que el mismo contenido da el mismo
 | `controles.json` | Qué se puede modificar y dentro de qué límites. |
 | `evaluacion.json` | Evaluación del modelo y, si es vigente, del prescriptor. |
 | `golden.json` | Casos de verificación con sus resultados. |
+| `registro_decisiones.json` | (formato 4, **en desarrollo**) Las políticas con las que se entrenó y cada valor elegido sin un humano (ver «Formato 4»). |
 
 ### `manifest.json`
 
-`formato = "scotty-artefacto"`, `version_formato = 3` (el 1 y el 2 se siguen leyendo; ver «Comportamiento por formato»), `creado_en`, `version_nucleo`,
+`formato = "scotty-artefacto"`, `version_formato = 4` (**en desarrollo** hasta el tag v0.7.0; el 1, el 2 y el 3 se siguen leyendo; ver «Comportamiento por formato»), `creado_en`, `version_nucleo` (la de `pcapp_nucleo`, de una sola fuente: `pcapp_nucleo/_version.py`; `0.7.0.dev0` durante el desarrollo de la v0.7; los artefactos exportados hasta v0.6.2 dicen `0.1.0` y cargan igual, con un aviso que pide verificar el golden),
 `versiones_librerias` (pygam, scikit-learn, numpy, scipy, y desde el formato 2 también python, pandas, pyarrow y networkx), `proyecto` (id, nombre, archivo, sha256 del dataset), `objetivo` (columna, tipo,
 `clase_positiva`, `clase_objetivo`, medida, dirección, deseado, `umbral_decision`), `prescripcion` (`mu`,
 `mu_origen` = `manual` | `automatico`, optimizador), `modelo` (`huella`, `train_sha256`,
@@ -120,7 +121,8 @@ la rejilla o de `valores_permitidos` = caso fallido), **solo en los artefactos d
 
 ### Comportamiento por formato
 
-El núcleo lee los formatos 1, 2 y 3. Los artefactos antiguos se comportan como cuando se exportaron:
+El núcleo lee los formatos 1, 2, 3 y 4. Los artefactos antiguos se comportan como cuando se exportaron (el 4 se comporta
+como el 3; solo añade el registro de decisiones):
 
 | | Formato 1 | Formato 2 | Formato 3 |
 |---|---|---|---|
@@ -136,6 +138,34 @@ El núcleo lee los formatos 1, 2 y 3. Los artefactos antiguos se comportan como 
 permitidos de cada acción recalculada, y que alcance el objetivo con el motor exacto. El resultado de un artefacto de
 formato 1 o 2 es idéntico al de la versión con la que se exportó (golden idéntico en los 20 casos); está cubierto en
 `pc-app/nucleo/tests/test_artefacto_formato2.py` con artefactos reales de formato 2 exportados con v0.5.
+
+### Formato 4 (en desarrollo)
+
+**En desarrollo hasta el tag v0.7.0:** las fases siguientes de la v0.7 le agregan campos (conocimiento previo,
+valores por defecto de la prescripción), así que un artefacto de formato 4 exportado antes de v0.7.0 puede no
+cargar en la versión final. El resto del contenido es igual al del formato 3.
+
+Añade `registro_decisiones.json`, que exporta `entrenar` (`pcapp_nucleo.entrenamiento`; ver
+[`docs/entrenar_sin_interfaz.md`](entrenar_sin_interfaz.md)):
+
+```json
+{
+  "version_formato": 4,
+  "politicas": {"modificables": ["..."], "clases_positivas": null, "supuestos": "aceptar_y_registrar",
+                "aristas_sin_orientar": "por_ajuste"},
+  "decisiones": [
+    {"etapa": "pc", "clave": "prueba", "valor": "fisherz", "motivo": "Recomendación de prueba vigente. ...",
+     "alternativa": ["chisq", "kci"], "advertencia": false},
+    {"etapa": "modelo_causal", "clave": "orientacion:A->B", "valor": {"origen": "A", "destino": "B", "diferencia_bic": 12.3},
+     "motivo": "Orientada automáticamente: BIC ...", "alternativa": {"origen": "B", "destino": "A"}, "advertencia": true}
+  ]
+}
+```
+
+Cada decisión dice **qué** se decidió (`clave` = `valor`), **por qué** (`motivo`), la **alternativa** descartada si
+la hay y si conviene **revisarla** (`advertencia`). Un artefacto exportado desde la app lleva el registro vacío
+(allí las decisiones las toma una persona). `Artefacto.registro_decisiones` lo devuelve al cargar (`None` en los
+formatos 1 a 3).
 
 ## Cargar y usar
 

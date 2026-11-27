@@ -342,6 +342,10 @@ def cargar_artefacto(
     controles = _envolver(f.controles_desde_diccionario, _json(f.CONTROLES, archivos[f.CONTROLES]))
     evaluacion = _json(f.EVALUACION, archivos[f.EVALUACION])
     golden = _json(f.GOLDEN, archivos[f.GOLDEN]) if f.GOLDEN in archivos else None
+    registro = (
+        _envolver(f.registro_desde_diccionario, _json(f.REGISTRO_DECISIONES, archivos[f.REGISTRO_DECISIONES]))
+        if manifest.version_formato >= 4 else None
+    )
     try:
         train = pd.read_parquet(io.BytesIO(archivos[f.TRAIN]), engine="pyarrow")
     except Exception as error:  # pyarrow lanza varios tipos
@@ -393,7 +397,7 @@ def cargar_artefacto(
     indice = construir_indice(modelo, train, configuracion)
     return Artefacto(
         manifest, esquema, controles, evaluacion, golden, receta, modelo, configuracion, referencia, mu, indice, train,
-        avisos, datos, informe_carga,
+        avisos, datos, informe_carga, registro,
     )
 
 
@@ -407,13 +411,15 @@ class Artefacto:
         self, manifest: f.Manifest, esquema_entrada: f.EsquemaEntrada, controles: f.Controles, evaluacion: dict[str, Any],
         golden: dict[str, Any] | None, receta: Receta, modelo, configuracion: ConfiguracionPrescripcion, referencia: ModeloReferencia,
         mu: float, indice: IndiceVecinos | None, train: pd.DataFrame, avisos_carga: list[str], datos: bytes,
-        informe_carga: InformeCarga,
+        informe_carga: InformeCarga, registro_decisiones: f.RegistroDecisiones | None = None,
     ) -> None:
         self.manifest, self.esquema_entrada, self.controles, self.evaluacion, self.golden = manifest, esquema_entrada, controles, evaluacion, golden
         self.receta, self.modelo, self.configuracion, self.referencia, self.mu = receta, modelo, configuracion, referencia, mu
         self.indice, self.train, self.avisos_carga = indice, train, avisos_carga
         self._datos = datos
         self.informe_carga = informe_carga
+        # Formato 4: lo que se decidió sin un humano al entrenar (``None`` en los formatos 1 a 3).
+        self.registro_decisiones = registro_decisiones
         self._centinelas = set(ConfiguracionValidacion().valores_centinela_faltantes)
         self._controles = {d["nombre"]: d for d in descripcion_variables(modelo)}
         self._tipicos = self._valores_tipicos()

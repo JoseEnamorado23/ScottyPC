@@ -38,12 +38,15 @@ from typing import Any
 from pcapp_nucleo.utilidades import a_diccionario_serializable
 
 FORMATO = "scotty-artefacto"
-VERSION_FORMATO = 3
+VERSION_FORMATO = 4
 # Formatos que ``cargar_artefacto`` sabe leer. El 1 no trae ``predicciones_train.parquet`` y se carga con la
 # comprobación estricta (huella bit a bit y todas las librerías idénticas).
 # El 3 cambia solo ``controles.json``: ``paso`` real, y en las ordinales límites en valores originales y
 # ``valores_permitidos``. El 2 y el 1 se siguen leyendo (sus ordinales traen los límites en códigos).
-VERSIONES_SOPORTADAS = (1, 2, 3)
+# El 4 (EN DESARROLLO hasta el tag v0.7.0: las fases siguientes de la v0.7 le agregan campos) añade
+# ``registro_decisiones.json``: lo que se decidió sin un humano al entrenar. El resto es igual al 3.
+VERSIONES_SOPORTADAS = (1, 2, 3, 4)
+FORMATO_EN_DESARROLLO = 4
 EXTENSION = ".scotty"
 
 MANIFEST = "manifest.json"
@@ -56,11 +59,14 @@ CONTROLES = "controles.json"
 EVALUACION = "evaluacion.json"
 PREDICCIONES_TRAIN = "predicciones_train.parquet"
 GOLDEN = "golden.json"
-# Archivos cuyo sha256 queda en el manifest (todos menos el propio manifest).
+REGISTRO_DECISIONES = "registro_decisiones.json"
+# Archivos cuyo sha256 queda en el manifest (todos menos el propio manifest), del formato más reciente.
 ARCHIVOS_CONTENIDO = (
     RECETA, MODELO_CAUSAL, PRESCRIPCION, TRAIN, PREDICCIONES_TRAIN, ESQUEMA_ENTRADA, CONTROLES, EVALUACION, GOLDEN,
+    REGISTRO_DECISIONES,
 )
-ARCHIVOS_CONTENIDO_V1 = tuple(n for n in ARCHIVOS_CONTENIDO if n != PREDICCIONES_TRAIN)
+ARCHIVOS_CONTENIDO_V3 = tuple(n for n in ARCHIVOS_CONTENIDO if n != REGISTRO_DECISIONES)
+ARCHIVOS_CONTENIDO_V1 = tuple(n for n in ARCHIVOS_CONTENIDO_V3 if n != PREDICCIONES_TRAIN)
 # Librerías cuya versión debe coincidir exactamente al cargar un artefacto (los parámetros del modelo dependen de
 # ellas). Las demás versiones del manifest (python, pandas, pyarrow, networkx) solo avisan si difieren.
 LIBRERIAS_ESTRICTAS = ("pygam", "scikit-learn", "numpy", "scipy")
@@ -68,7 +74,9 @@ LIBRERIAS_ESTRICTAS = ("pygam", "scikit-learn", "numpy", "scipy")
 
 def archivos_de_version(version: int) -> tuple[str, ...]:
     """Archivos de contenido (con sha256 en el manifest) de un artefacto del formato ``version``."""
-    return ARCHIVOS_CONTENIDO_V1 if version < 2 else ARCHIVOS_CONTENIDO
+    if version < 2:
+        return ARCHIVOS_CONTENIDO_V1
+    return ARCHIVOS_CONTENIDO_V3 if version < 4 else ARCHIVOS_CONTENIDO
 
 # Tipos de variable (esquema de entrada y controles).
 CONTINUA, BINARIA, ORDINAL, CATEGORICA = "continua", "binaria", "ordinal", "categorica"
@@ -624,3 +632,63 @@ def controles_desde_diccionario(datos: Any) -> Controles:
         ))
     _lanzar(CONTROLES, problemas)
     return Controles(controles, version)
+
+
+# --- Registro de decisiones (formato 4) ---------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class DecisionRegistrada:
+    """Un valor elegido sin un humano al entrenar: qué se decidió (``clave`` = ``valor``), por qué
+    (``motivo``), la alternativa descartada si la hay y si el usuario debería revisarlo (``advertencia``)."""
+
+    etapa: str
+    clave: str
+    valor: Any
+    motivo: str
+    alternativa: Any = None
+    advertencia: bool = False
+
+
+@dataclass(frozen=True)
+class RegistroDecisiones:
+    """``registro_decisiones.json``: las políticas con las que se entrenó y cada decisión automática."""
+
+    politicas: dict[str, Any]
+    decisiones: list[DecisionRegistrada]
+    version_formato: int = VERSION_FORMATO
+
+    def a_diccionario(self) -> dict[str, Any]:
+        return a_diccionario_serializable(self)
+
+    @property
+    def advertencias(self) -> list[DecisionRegistrada]:
+        return [d for d in self.decisiones if d.advertencia]
+
+
+def registro_desde_diccionario(datos: Any) -> RegistroDecisiones:
+    """Raises: ErrorFormatoArtefacto con todos los problemas del registro."""
+    problemas: list[ProblemaFormato] = []
+    v = _Lector(problemas)
+    d = v.objeto(datos, "", {"version_formato", "politicas", "decisiones"})
+    version = v.campo(d, "version_formato", "", "entero")
+    if version is not None and (version not in VERSIONES_SOPORTADAS or version < 4):
+        v.error("version_formato", "El registro de decisiones existe desde el formato 4.")
+    politicas = v.campo(d, "politicas", "", "dict") or {}
+    decisiones = []
+    campos = set(DecisionRegistrada.__dataclass_fields__)
+    for i, item in enumerate(v.campo(d, "decisiones", "", "lista") or []):
+        ruta = f"decisiones.{i}"
+        item = v.objeto(item, ruta, campos)
+        etapa = v.campo(item, "etapa", ruta, "texto")
+        clave = v.campo(item, "clave", ruta, "texto")
+        motivo = v.campo(item, "motivo", ruta, "texto")
+        advertencia = v.campo(item, "advertencia", ruta, "bool")
+        if "valor" not in item:
+            v.error(f"{ruta}.valor", "Falta el campo.")
+        decisiones.append(DecisionRegistrada(
+            etapa, clave, item.get("valor"), motivo, item.get("alternativa"), bool(advertencia),
+        ))
+    if problemas:
+        raise ErrorFormatoArtefacto(REGISTRO_DECISIONES, problemas)
+    return RegistroDecisiones(politicas, decisiones, version)
