@@ -35,3 +35,5 @@ Thumbs.db
 
 *.scotty
 !docs/artefactos/*.scotty
+# Resultados de medición (cifras locales, no se versionan)
+pc-app/herramientas/medicion/resultados/
