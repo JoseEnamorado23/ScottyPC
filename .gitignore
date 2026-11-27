@@ -33,7 +33,21 @@ Thumbs.db
 .idea/
 
 
+# --- Datos: ningún dato real en el repositorio (ver DATOS.md) -----------------------------------
+# Los datasets reales se descargan de su fuente (DATOS.md) y se dejan en local, fuera de git.
+# .githooks/pre-commit rechaza estas extensiones fuera de las carpetas permitidas aunque se use
+# `git add -f`. Las excepciones son los datos sintéticos, los fixtures de pruebas y la lista explícita
+# .githooks/datos_permitidos.txt (cada archivo con su entrada en DATOS.md; se añaden con `git add -f`).
+*.csv
+*.parquet
 *.scotty
-!docs/artefactos/*.scotty
+*.xlsx
+*.xls
+!pc-app/datasets_sinteticos/**/*.csv
+!pc-app/nucleo/tests/fixtures/**/*.csv
+!pc-app/nucleo/tests/fixtures/**/*.parquet
+!pc-app/nucleo/tests/fixtures/**/*.scotty
+# Datos de estudiantes de origen pendiente de confirmar (fuera del árbol desde la v0.7; ver DATOS.md).
+pc-app/datasets_prueba/dataset_2022_estudiantes.csv
 # Resultados de medición (cifras locales, no se versionan)
 pc-app/herramientas/medicion/resultados/

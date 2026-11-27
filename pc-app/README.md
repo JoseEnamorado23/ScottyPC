@@ -11,6 +11,10 @@ usuario de forma reproducible, recomienda la prueba de independencia, ejecuta PC
 bootstrap y caracteriza cada variable respecto al objetivo (causa directa, indirecta,
 consecuencia...) para identificar candidatas prescriptivas.
 
+**Datos:** el repositorio no contiene datos reales. De dónde descargar cada dataset público, su
+licencia y qué cambios se le hicieron está en [`DATOS.md`](../DATOS.md); para activar la protección
+contra datos reales, ver [Protección contra datos reales](#protección-contra-datos-reales).
+
 **El revisor solo informa y sugiere acciones: nunca modifica, corrige ni elimina datos.**
 Las transformaciones ocurren únicamente en la preparación, según las decisiones que el
 usuario revisa y confirma.

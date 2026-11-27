@@ -311,5 +311,6 @@ from pcapp_nucleo.artefacto import cargar_artefacto, verificar_golden
 a = cargar_artefacto('ruta.scotty'); print(a.avisos_carga); print(verificar_golden(a))"
 ```
 
-Los artefactos de los proyectos reales de ejemplo y sus informes están en
-[`docs/artefactos/`](artefactos/).
+Los informes (cifras agregadas) de los proyectos reales de ejemplo están en [`docs/artefactos/`](artefactos/).
+Sus `.scotty` ya no están en el repositorio porque llevan el train preparado con filas reales (ver
+[`DATOS.md`](../DATOS.md)): se regeneran desde los datasets públicos.
