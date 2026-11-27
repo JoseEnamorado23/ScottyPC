@@ -30,6 +30,7 @@ from pcapp_nucleo.cli_comun import (
     rutas_libres,
 )
 from pcapp_nucleo.cli_preparacion import cargar_desde_receta
+from pcapp_nucleo.etapas import plantilla_pc
 from pcapp_nucleo.exportacion import exportar
 from pcapp_nucleo.modelos import TipoHallazgo
 from pcapp_nucleo.pc_bootstrap import (
@@ -43,11 +44,10 @@ from pcapp_nucleo.pc_config import (
     ConfiguracionPC,
     ErrorConfiguracionPC,
     configuracion_desde_diccionario,
-    configuracion_por_defecto,
     validar_configuracion,
 )
 from pcapp_nucleo.revision import revisar_dataset
-from pcapp_nucleo.seleccion_prueba import formatear_duracion, recomendar_prueba
+from pcapp_nucleo.seleccion_prueba import formatear_duracion
 from pcapp_nucleo.utilidades import a_diccionario_serializable
 
 PUNTO_CONTROL = "punto_control.json"
@@ -69,13 +69,12 @@ def ejecutar_plantilla_pc(ruta_receta: Path) -> int:
     base = _base(ruta_receta)
     ruta_recomendacion = ruta_receta.with_name(f"{base}_recomendacion.json")
     recomendacion = leer_json(ruta_recomendacion, "recomendación") if ruta_recomendacion.is_file() else None
-    if recomendacion is not None:
-        prueba, max_k = recomendacion["prueba"], recomendacion.get("max_k_sugerido")
-        fuente = f"de {ruta_recomendacion.name}"
-    else:
-        prueba, max_k = recomendar_prueba(datos, estimar=False).prueba, None
-        fuente = "recomendada para estos datos (sin estimación de tiempo)"
-    configuracion = configuracion_por_defecto(list(datos.train.columns), datos.objetivo, prueba, max_k)
+    configuracion = plantilla_pc(datos, recomendacion)  # la misma regla que la app y que entrenar
+    prueba, max_k = configuracion.prueba, configuracion.max_k
+    fuente = (
+        f"de {ruta_recomendacion.name}" if recomendacion is not None
+        else "recomendada para estos datos (sin estimación de tiempo)"
+    )
     [salida] = rutas_libres(ruta_receta, ["_pc.json"], base=base)
     if not escribir_json(salida, a_diccionario_serializable(configuracion)):
         return SALIDA_ERROR

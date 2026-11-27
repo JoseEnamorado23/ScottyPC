@@ -33,6 +33,7 @@ from pcapp_nucleo.causal import (
 )
 from pcapp_nucleo.causal.aplicabilidad import ANALISIS, BLOQUEANTE, ProblemaAplicabilidad
 from pcapp_nucleo.causal.subgrafo import subgrafo_objetivo
+from pcapp_nucleo.etapas import diagnosticos_para_modelo
 from pcapp_nucleo.preparacion import DatosPreparados, calcular_sha256
 from pcapp_nucleo.utilidades import a_diccionario_serializable
 
@@ -63,9 +64,8 @@ class ServiciosModeloCausal:
         return self.archivos.leer_json(ruta), numero, calcular_sha256(ruta)
 
     def _diagnosticos(self, proyecto) -> list[dict[str, Any]]:
-        if "recomendacion" not in self.etapas.vigentes(proyecto.id):
-            return []
-        return self._leer(proyecto, "recomendacion.json").get("diagnosticos", [])
+        vigente = "recomendacion" in self.etapas.vigentes(proyecto.id)
+        return diagnosticos_para_modelo(self._leer(proyecto, "recomendacion.json") if vigente else None)
 
     @staticmethod
     def _configuracion_causal(datos: dict[str, Any] | None) -> ConfiguracionModeloCausal:

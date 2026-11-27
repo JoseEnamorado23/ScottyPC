@@ -425,7 +425,14 @@ python -m pcapp_nucleo sugerir-prueba <receta.json> [--sin-estimacion]
 python -m pcapp_nucleo plantilla-pc <receta.json>
 python -m pcapp_nucleo pc <receta.json> --config <pc.json> [--procesos N] [--modo adaptativo|secuencial|paralelo] [--reanudar]
 python -m pcapp_nucleo exportar-artefacto <carpeta_proyecto> <destino>
+python -m pcapp_nucleo entrenar --csv <archivo> --decisiones <decisiones.json> --salida <x.scotty>
+    [--max-procesos N] [--sin-evaluacion]
 ```
+
+`entrenar` recorre todo el flujo sin interfaz (las mismas funciones que usa la app) y escribe un
+artefacto `.scotty` de formato 4 con el registro de las decisiones tomadas sin un humano; ver
+[`docs/entrenar_sin_interfaz.md`](../docs/entrenar_sin_interfaz.md). Código de salida `130` si se cancela
+(Ctrl+C): no queda ningún archivo a medias.
 
 Ejemplo completo con un dataset real:
 

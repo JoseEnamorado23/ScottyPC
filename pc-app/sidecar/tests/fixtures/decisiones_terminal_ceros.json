@@ -1,0 +1,107 @@
+{
+  "eliminar_duplicados": false,
+  "acciones_hallazgos": {
+    "ceros_sospechosos:Embarazos": {
+      "accion": "conservar",
+      "opciones": [
+        "conservar",
+        "ceros_como_faltantes",
+        "ceros_como_faltantes_imputar_mediana"
+      ],
+      "descripcion": "Si el cero no es un valor posible para esta variable, trátelo como faltante.",
+      "requiere_confirmacion": true
+    },
+    "ceros_sospechosos:Glucosa": {
+      "accion": "conservar",
+      "opciones": [
+        "conservar",
+        "ceros_como_faltantes",
+        "ceros_como_faltantes_imputar_mediana"
+      ],
+      "descripcion": "Si el cero no es un valor posible para esta variable, trátelo como faltante.",
+      "requiere_confirmacion": true
+    },
+    "ceros_sospechosos:Presion": {
+      "accion": "conservar",
+      "opciones": [
+        "conservar",
+        "ceros_como_faltantes",
+        "ceros_como_faltantes_imputar_mediana"
+      ],
+      "descripcion": "Si el cero no es un valor posible para esta variable, trátelo como faltante.",
+      "requiere_confirmacion": true
+    },
+    "ceros_sospechosos:Pliegue": {
+      "accion": "conservar",
+      "opciones": [
+        "conservar",
+        "ceros_como_faltantes",
+        "ceros_como_faltantes_imputar_mediana"
+      ],
+      "descripcion": "Si el cero no es un valor posible para esta variable, trátelo como faltante.",
+      "requiere_confirmacion": true
+    },
+    "ceros_sospechosos:Insulina": {
+      "accion": "conservar",
+      "opciones": [
+        "conservar",
+        "ceros_como_faltantes",
+        "ceros_como_faltantes_imputar_mediana"
+      ],
+      "descripcion": "Si el cero no es un valor posible para esta variable, trátelo como faltante.",
+      "requiere_confirmacion": true
+    },
+    "ceros_sospechosos:IMC": {
+      "accion": "conservar",
+      "opciones": [
+        "conservar",
+        "ceros_como_faltantes",
+        "ceros_como_faltantes_imputar_mediana"
+      ],
+      "descripcion": "Si el cero no es un valor posible para esta variable, trátelo como faltante.",
+      "requiere_confirmacion": true
+    },
+    "distribucion_objetivo:Resultado": {
+      "accion": "conservar",
+      "opciones": [
+        "conservar"
+      ],
+      "descripcion": "",
+      "requiere_confirmacion": false
+    }
+  },
+  "columnas_excluidas": [],
+  "faltantes": {
+    "Glucosa": {
+      "ceros_como_faltantes": true,
+      "indicador_medido": false,
+      "imputacion": null
+    },
+    "Presion": {
+      "ceros_como_faltantes": true,
+      "indicador_medido": false,
+      "imputacion": null
+    },
+    "Pliegue": {
+      "ceros_como_faltantes": true,
+      "indicador_medido": false,
+      "imputacion": null
+    },
+    "Insulina": {
+      "ceros_como_faltantes": true,
+      "indicador_medido": false,
+      "imputacion": null
+    },
+    "IMC": {
+      "ceros_como_faltantes": true,
+      "indicador_medido": false,
+      "imputacion": null
+    }
+  },
+  "codificaciones": {},
+  "conversiones": [],
+  "logaritmos": [],
+  "normalizar": true,
+  "columnas_fecha_disponibles": [],
+  "notas": []
+}

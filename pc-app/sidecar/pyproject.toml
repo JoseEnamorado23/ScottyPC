@@ -31,4 +31,7 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
-addopts = "-ra"
+addopts = "-ra -m 'not lento'"
+markers = [
+    "lento: pruebas largas (equivalencia app ↔ entrenar sin interfaz); ejecutar con: pytest -m lento",
+]

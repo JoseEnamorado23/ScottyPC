@@ -91,7 +91,8 @@ class _ErrorArgumentos(Exception):
 
 class _FormatoAyuda(argparse.HelpFormatter):
     def add_usage(self, usage, actions, groups, prefix=None):  # noqa: ANN001
-        super().add_usage(usage, actions, groups, prefix or "uso: ")
+        # argparse pasa prefix='' al calcular el prog de los subcomandos: solo None lleva el prefijo.
+        super().add_usage(usage, actions, groups, "uso: " if prefix is None else prefix)
 
 
 class _Parser(argparse.ArgumentParser):
@@ -171,6 +172,17 @@ def construir_parser() -> argparse.ArgumentParser:
     artefacto = comandos.add_parser("exportar-artefacto", help=texto, description=texto)
     artefacto.add_argument("carpeta_proyecto", help="Carpeta del proyecto (<datos>/proyectos/<id>).")
     artefacto.add_argument("destino", help="Carpeta de destino, o ruta que termine en .scotty. No sobrescribe.")
+
+    texto = (
+        "Entrena sin interfaz, de un CSV a un artefacto .scotty, con las decisiones y políticas de un JSON "
+        "(ver docs/entrenar_sin_interfaz.md)."
+    )
+    entrenar = comandos.add_parser("entrenar", help=texto, description=texto)
+    entrenar.add_argument("--csv", required=True, help="Dataset (CSV o Excel).")
+    entrenar.add_argument("--decisiones", required=True, help="decisiones.json: objetivo, preparación, políticas...")
+    entrenar.add_argument("--salida", required=True, help="Ruta del artefacto (.scotty) o carpeta. No sobrescribe.")
+    entrenar.add_argument("--max-procesos", type=int, help="Tope de procesos (gana sobre el cálculo por memoria).")
+    entrenar.add_argument("--sin-evaluacion", action="store_true", help="No evaluar el prescriptor en test.")
     return parser
 
 
@@ -190,6 +202,14 @@ def main(argumentos: list[str] | None = None) -> int:
         return SALIDA_ERROR
     if opciones.comando == "revisar":
         return ejecutar_revisar(Path(opciones.archivo), opciones.objetivo, opciones.hoja)
+
+    if opciones.comando == "entrenar":
+        from pcapp_nucleo import cli_entrenar
+
+        return cli_entrenar.ejecutar_entrenar(
+            Path(opciones.csv), Path(opciones.decisiones), Path(opciones.salida), opciones.max_procesos,
+            opciones.sin_evaluacion,
+        )
 
     if opciones.comando == "exportar-artefacto":
         from pcapp_nucleo import cli_artefacto

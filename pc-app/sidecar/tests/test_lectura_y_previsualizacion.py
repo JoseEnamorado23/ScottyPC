@@ -2,10 +2,14 @@
 y previsualización de decisiones a partir de elecciones."""
 
 import json
+from pathlib import Path
 
 import pandas as pd
 
 from conftest import CEROS, crear_proyecto, ok
+from fixtures.datos_ceros import CEROS_FALTANTES, CEROS_LEGITIMOS, escribir_dataset_ceros
+
+FIXTURES = Path(__file__).parent / "fixtures"
 
 
 def test_revision_guardada(cliente, diabetes):
@@ -115,28 +119,28 @@ def test_previsualizar_eleccion_no_valida(cliente, diabetes):
     assert tipo.json()["error"]["detalles"][0]["campo"] == f"elecciones.{identificador}"
 
 
-def test_decisiones_de_la_app_coinciden_con_las_de_la_terminal(cliente, diabetes):
-    """Criterio de aceptación: confirmar los ceros como faltantes en la app da las mismas
-    decisiones que datasets_prueba/diabetes_decisiones.json (plantilla editada en la terminal).
-    Solo difiere ``acciones_hallazgos``: en la terminal se editó ``faltantes`` a mano. El
-    archivo es anterior a que la separación pasara a la receta: su ``separacion`` es la
-    antigua (estratificada por defecto) y se lee solo como valor inicial."""
-    terminal = json.loads((diabetes.parent / "diabetes_decisiones.json").read_text(encoding="utf-8"))
-    proyecto = crear_proyecto(cliente, diabetes)
-    informe = ok(cliente.post(f"/proyectos/{proyecto}/revision", json={"objetivo": "Outcome"}))
+def test_decisiones_de_la_app_coinciden_con_las_de_la_terminal(cliente, tmp_path):
+    """Criterio de aceptación: confirmar los ceros como faltantes en la app da las mismas decisiones que
+    la plantilla de la terminal editada a mano (``fixtures/decisiones_terminal_ceros.json``, generada con
+    la CLI real por ``fixtures/generar_decisiones_terminal.py`` sobre un dataset sintético).
+    Solo difiere ``acciones_hallazgos``: en la terminal se editó ``faltantes`` a mano."""
+    terminal = json.loads((FIXTURES / "decisiones_terminal_ceros.json").read_text(encoding="utf-8"))
+    proyecto = crear_proyecto(cliente, escribir_dataset_ceros(tmp_path))
+    informe = ok(cliente.post(f"/proyectos/{proyecto}/revision", json={"objetivo": "Resultado"}))
     elecciones = {
-        h["identificador"]: "ceros_como_faltantes" if h["columnas_involucradas"] != ["Pregnancies"] else "conservar"
+        h["identificador"]: "ceros_como_faltantes" if h["columnas_involucradas"] != [CEROS_LEGITIMOS] else "conservar"
         for h in informe["hallazgos"] if h["tipo"] == "ceros_sospechosos"
     }
+    assert len(elecciones) == len(CEROS_FALTANTES) + 1
 
     previsualizadas = ok(cliente.post(f"/proyectos/{proyecto}/decisiones/previsualizar", json={"elecciones": elecciones}))
     ok(cliente.put(f"/proyectos/{proyecto}/decisiones", json=previsualizadas))
     guardadas = ok(cliente.get(f"/proyectos/{proyecto}/decisiones"))
 
-    assert {k: v for k, v in guardadas.items() if k != "acciones_hallazgos"} == {
-        k: v for k, v in terminal.items() if k not in ("acciones_hallazgos", "separacion")
+    assert sorted(terminal["faltantes"]) == sorted(CEROS_FALTANTES)
+    assert {k: v for k, v in guardadas.items() if k not in ("acciones_hallazgos", "separacion")} == {
+        k: v for k, v in terminal.items() if k != "acciones_hallazgos"
     }
-    assert terminal["separacion"]["tipo"] == "estratificada"
 
 
 def test_previsualizar_marca_manual_de_ordinal(cliente, diabetes):

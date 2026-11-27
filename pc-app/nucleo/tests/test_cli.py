@@ -112,6 +112,7 @@ def test_ayuda_del_comando(capsys):
 
     assert codigo == 0
     assert "--objetivo" in salida and "--hoja" in salida
+    assert salida.startswith("uso: python -m pcapp_nucleo revisar") and "uso: uso:" not in salida
 
 
 # --- Casos válidos -----------------------------------------------------------------

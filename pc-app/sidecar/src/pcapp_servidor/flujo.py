@@ -14,9 +14,15 @@ from typing import Any
 import numpy as np
 import pandas as pd
 from pcapp_nucleo.analisis import analizar_dataset, resultado_a_diccionario
-from pcapp_nucleo.caracterizacion import caracterizar
 from pcapp_nucleo.carga import ErrorCarga, cargar_dataset, obtener_hojas_excel
-from pcapp_nucleo.exportacion import disposicion_por_niveles, exportar
+from pcapp_nucleo.etapas import (
+    ErrorDemasiadasColumnas,
+    cerrar_analisis_pc,
+    exigir_columnas_permitidas,
+    grupos_redundantes,
+    plantilla_pc,
+)
+from pcapp_nucleo.exportacion import disposicion_por_niveles
 from pcapp_nucleo.informe import (
     etiqueta_version,
     informe_html,
@@ -24,13 +30,12 @@ from pcapp_nucleo.informe import (
     resumen_decisiones,
     resumen_separacion,
 )
-from pcapp_nucleo.modelos import Hallazgo, InformeRevision, PerfilColumna, Severidad, TipoHallazgo
-from pcapp_nucleo.pc_bootstrap import ProgresoBootstrap, agregar, ejecutar_bootstrap, matriz_spearman
+from pcapp_nucleo.modelos import Hallazgo, InformeRevision, PerfilColumna, Severidad
+from pcapp_nucleo.pc_bootstrap import ProgresoBootstrap, ejecutar_bootstrap, matriz_spearman
 from pcapp_nucleo.pc_config import (
     ErrorConfiguracionPC,
     advertencias_configuracion,
     configuracion_desde_diccionario,
-    configuracion_por_defecto,
     problemas_configuracion,
 )
 from pcapp_nucleo.plantilla import (
@@ -413,9 +418,10 @@ class Servicios(ServiciosModeloCausal, ServiciosPrescripcion, ServiciosFormulas)
 
     def _exigir_columnas_permitidas(self, proyecto: Proyecto) -> None:
         """409 si hay demasiadas columnas para PC (la terminal solo advierte)."""
-        limite = self._limite_columnas(self._leer(proyecto, "receta.json"))
-        if limite.estado == "bloqueado":
-            raise conflicto("DEMASIADAS_COLUMNAS", limite.mensaje, {"columnas": limite.columnas})
+        try:
+            exigir_columnas_permitidas(receta_desde_diccionario(self._leer(proyecto, "receta.json")).columnas)
+        except ErrorDemasiadasColumnas as error:
+            raise conflicto("DEMASIADAS_COLUMNAS", error.limite.mensaje, {"columnas": error.limite.columnas}) from error
 
     @staticmethod
     def _resumen_preparacion(datos: DatosPreparados) -> dict[str, Any]:
@@ -546,15 +552,10 @@ class Servicios(ServiciosModeloCausal, ServiciosPrescripcion, ServiciosFormulas)
         """Todas las variables en un nivel y el objetivo al final, con la prueba recomendada."""
         proyecto = self.proyecto(proyecto_id)
         self.etapas.exigir(proyecto_id, "configuracion_pc")
-        prueba, max_k = None, None
-        if "recomendacion" in self.etapas.vigentes(proyecto_id):
-            recomendacion = self._leer(proyecto, "recomendacion.json")
-            prueba, max_k = recomendacion["prueba"], recomendacion.get("max_k_sugerido")
-        datos = self._datos_preparados(proyecto)
-        if prueba is None:
-            prueba = recomendar_prueba(datos, estimar=False).prueba
-        configuracion = configuracion_por_defecto(list(datos.train.columns), datos.objetivo, prueba, max_k)
-        return a_diccionario_serializable(configuracion)
+        recomendacion = (
+            self._leer(proyecto, "recomendacion.json") if "recomendacion" in self.etapas.vigentes(proyecto_id) else None
+        )
+        return a_diccionario_serializable(plantilla_pc(self._datos_preparados(proyecto), recomendacion))
 
     def _problemas_configuracion(self, proyecto: Proyecto, datos: dict[str, Any]):
         receta = self._leer(proyecto, "receta.json")
@@ -596,11 +597,7 @@ class Servicios(ServiciosModeloCausal, ServiciosPrescripcion, ServiciosFormulas)
     # --- Análisis PC (trabajo) -------------------------------------------------------------------
 
     def _grupos_redundantes(self, proyecto: Proyecto) -> list[list[str]]:
-        revision = self._leer(proyecto, "revision.json")
-        return [
-            h["columnas_involucradas"] for h in revision["hallazgos"]
-            if h["tipo"] == TipoHallazgo.GRUPO_REDUNDANTE
-        ]
+        return grupos_redundantes(self._leer(proyecto, "revision.json")["hallazgos"])
 
     def _funcion_pc(self, proyecto_id: str) -> FuncionTrabajo:
         def ejecutar(contexto: Contexto) -> str | None:
@@ -635,12 +632,9 @@ class Servicios(ServiciosModeloCausal, ServiciosPrescripcion, ServiciosFormulas)
                 raise invalido("CONFIGURACION_NO_VALIDA", str(error)) from error
             if not resultado.completo:
                 return f"Se completaron {resultado.corridas_completadas} de {resultado.corridas_totales} corridas."
-            spearman = matriz_spearman(datos.train, resultado.variables)
-            grafo = agregar(resultado, datos, configuracion, spearman)
-            caracterizacion = caracterizar(
-                grafo, resultado, configuracion.modificables, self._grupos_redundantes(proyecto)
+            caracterizacion = cerrar_analisis_pc(
+                carpeta, datos, configuracion, resultado, self._grupos_redundantes(proyecto)
             )
-            exportar(carpeta, configuracion, datos.receta, resultado, grafo, caracterizacion, spearman)
             self._indice_versiones(proyecto)
             self.etapas.registrar(proyecto_id, "analisis")
             return caracterizacion.mensaje

@@ -18,14 +18,13 @@ import pandas as pd
 from pcapp_nucleo.carga import ErrorCarga, cargar_dataset
 from pcapp_nucleo.causal import ErrorContrafactual, caso_desde_test, caso_desde_valores, descripcion_variables
 from pcapp_nucleo.causal.aplicabilidad import BLOQUEANTE
+from pcapp_nucleo.etapas import con_calibracion, contenido_prescripcion, meta_evaluacion, mu_efectivo
 from pcapp_nucleo.preparacion import ErrorPreparacion, preparar_nuevos, receta_desde_diccionario
 from pcapp_nucleo.prescripcion import (
-    AUTOMATICO,
     AVISO_PERMANENTE,
     CalibracionCancelada,
     ErrorConfiguracionPrescripcion,
     LoteCancelado,
-    ajustar_referencia,
     calibrar_mu,
     completar,
     configuracion_desde_diccionario,
@@ -128,11 +127,7 @@ class ServiciosPrescripcion:
 
     @staticmethod
     def _mu_efectivo(contenido: dict[str, Any]) -> float | None:
-        mu = contenido["configuracion"]["mu"]
-        if mu != AUTOMATICO:
-            return float(mu)
-        calibracion = contenido.get("calibracion")
-        return float(calibracion["mu"]) if calibracion else None
+        return mu_efectivo(contenido)[0]
 
     # --- Configuración y condiciones ------------------------------------------------------------
 
@@ -167,15 +162,7 @@ class ServiciosPrescripcion:
         errores = problemas_configuracion(modelo, configuracion)
         if errores:
             raise invalido("CONFIGURACION_NO_VALIDA", "Hay datos no válidos en la configuración.", a_diccionario_serializable(errores))
-        referencia = ajustar_referencia(datos_preparados.train, modelo.objetivo, modelo.binario)
-        contenido = {
-            "configuracion": a_diccionario_serializable(configuracion),
-            "modelo_causal": {"huella": modelo.datos["huella"], "version_resultado": modelo.datos["resultado_pc"]["version"]},
-            "referencia": a_diccionario_serializable(referencia),
-            "calibracion": None,
-            "semilla": modelo.semilla,
-            "guardada_en": ahora(),
-        }
+        contenido = contenido_prescripcion(modelo, configuracion, datos_preparados.train)
         self.etapas.preparar_escritura(proyecto_id, "prescripcion")
         carpeta = self._carpeta_prescripcion(proyecto)
         carpeta.mkdir(exist_ok=True)
@@ -243,7 +230,7 @@ class ServiciosPrescripcion:
                     )
             except CalibracionCancelada:
                 return None
-            contenido["calibracion"] = {**a_diccionario_serializable(resultado), "calibrada_en": ahora()}
+            contenido = con_calibracion(contenido, resultado)
             self.archivos.escribir_json(self._carpeta_prescripcion(proyecto) / ARCHIVO, contenido)
             return f"μ calibrado: {resultado.mu:g} ({resultado.alcanzables} casos alcanzables de train)."
 
@@ -417,10 +404,7 @@ class ServiciosPrescripcion:
             numero = self._siguiente(carpeta)
             destino = carpeta / str(numero)
             destino.mkdir()
-            meta = {
-                "numero": numero, "casos": evaluacion.casos, "mu": mu, "optimizador": configuracion.optimizador,
-                "tasa_exito": evaluacion.tasa_exito, "huella_modelo": modelo.datos["huella"], "creado_en": ahora(),
-            }
+            meta = meta_evaluacion(numero, evaluacion, mu, configuracion, modelo)
             self.archivos.escribir_json(destino / "meta.json", meta)
             self.archivos.escribir_json(destino / "evaluacion.json", a_diccionario_serializable(evaluacion))
             return f"Evaluación {numero}: éxito en el {100 * evaluacion.tasa_exito:.1f} % de {evaluacion.casos} casos."
