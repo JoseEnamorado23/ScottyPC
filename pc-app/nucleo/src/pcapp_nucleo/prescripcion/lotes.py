@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import time
 from collections.abc import Callable
-from concurrent.futures import Executor, FIRST_COMPLETED, wait
+from concurrent.futures import Executor
 from dataclasses import dataclass, field, replace
 from typing import Any
 
@@ -35,6 +35,7 @@ from pcapp_nucleo.prescripcion.optimizadores import crear_optimizador
 from pcapp_nucleo.prescripcion.prescriptor import ResultadoPrescripcion, prescribir_caso, prescribir_con_solucion
 from pcapp_nucleo.prescripcion.problema import ProblemaPrescripcion
 from pcapp_nucleo.prescripcion.referencia import ModeloReferencia, referencia_desde_diccionario
+from pcapp_nucleo.recursos import ejecutar_en_ventana
 from pcapp_nucleo.utilidades import a_diccionario_serializable
 
 CASOS_POR_BLOQUE = 20
@@ -67,18 +68,18 @@ def _en_bloques(
             hechos += len(bloque)
             avisar(hechos, len(filas))
     else:
-        pendientes = {ejecutor.submit(funcion, *argumentos, bloque): i for i, bloque in enumerate(bloques)}
-        while pendientes:
-            if cancelacion is not None and cancelacion.is_set():
-                for futuro in pendientes:
-                    futuro.cancel()
-                raise LoteCancelado()
-            listos, _ = wait(pendientes, timeout=0.5, return_when=FIRST_COMPLETED)
-            for futuro in listos:
-                i = pendientes.pop(futuro)
-                resultados[i] = futuro.result()
-                hechos += len(bloques[i])
-                avisar(hechos, len(filas))
+        def terminado(i: int, resultado: list[Any]) -> None:
+            nonlocal hechos
+            resultados[i] = resultado
+            hechos += len(bloques[i])
+            avisar(hechos, len(filas))
+
+        completo = ejecutar_en_ventana(
+            ejecutor, funcion, [(*argumentos, bloque) for bloque in bloques], terminado,
+            lambda: cancelacion is not None and cancelacion.is_set(),
+        )
+        if not completo:
+            raise LoteCancelado()
     return [r for bloque in resultados for r in bloque]
 
 

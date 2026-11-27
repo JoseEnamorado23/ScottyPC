@@ -13,7 +13,6 @@ solo lo marca con ``reciclar_al_liberar()``: se recicla cuando lo suelta el
 
 from __future__ import annotations
 
-import os
 import threading
 from collections.abc import Iterator
 from concurrent.futures import Executor, Future, ProcessPoolExecutor
@@ -21,6 +20,7 @@ from contextlib import contextmanager
 from typing import Any
 
 from pcapp_nucleo.pc_bootstrap import crear_grupo_procesos
+from pcapp_nucleo.recursos import calcular_procesos
 
 from pcapp_servidor.registro import REGISTRO
 
@@ -36,7 +36,10 @@ def _terminar(grupo: ProcessPoolExecutor) -> None:
 
 class GrupoProcesos:
     def __init__(self, procesos: int | None = None) -> None:
-        self.procesos = procesos or max(1, (os.cpu_count() or 2) - 1)
+        # Sin un valor explícito, el núcleo lo calcula con la memoria disponible (y SCOTTY_MAX_PROCESOS).
+        calculo = calcular_procesos(procesos)
+        self.procesos = calculo.procesos
+        self.motivo_procesos = calculo.motivo
         self._grupo: ProcessPoolExecutor | None = None
         self._cerrado = False
         self._usuarios = 0
@@ -73,7 +76,7 @@ class GrupoProcesos:
             if self._cerrado:
                 raise RuntimeError("El grupo de procesos está cerrado.")
             if self._grupo is None:
-                REGISTRO.info("Creando el grupo de %d procesos", self.procesos)
+                REGISTRO.info("Creando el grupo de %d procesos (%s)", self.procesos, self.motivo_procesos)
                 self._grupo = crear_grupo_procesos(self.procesos)
             return self._grupo
 
@@ -96,6 +99,7 @@ class EjecutorPerezoso(Executor):
 
     def __init__(self, grupo: GrupoProcesos) -> None:
         self._grupo = grupo
+        self.procesos = grupo.procesos  # para la ventana de bloques en vuelo (pcapp_nucleo.recursos)
 
     def submit(self, fn: Any, /, *args: Any, **kwargs: Any) -> Future:
         return self._grupo.obtener().submit(fn, *args, **kwargs)

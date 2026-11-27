@@ -7,7 +7,6 @@ tipos de TypeScript que se generan desde /openapi.json).
 
 from __future__ import annotations
 
-import os
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -364,7 +363,9 @@ class EvaluacionEleccion(BaseModel):
 
 
 def _procesos_por_defecto() -> int:
-    return max(1, (os.cpu_count() or 2) - 1)
+    from pcapp_nucleo.recursos import calcular_procesos
+
+    return calcular_procesos().procesos
 
 
 class OrientacionManual(_Entrada):

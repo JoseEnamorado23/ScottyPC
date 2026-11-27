@@ -21,7 +21,7 @@ La prescripción final usa multiarranque, y el informe lo indica.
 from __future__ import annotations
 
 from collections.abc import Callable
-from concurrent.futures import Executor, FIRST_COMPLETED, wait
+from concurrent.futures import Executor
 from dataclasses import dataclass
 from typing import Any
 
@@ -35,6 +35,7 @@ from pcapp_nucleo.prescripcion.configuracion import ConfiguracionPrescripcion, c
 from pcapp_nucleo.prescripcion.optimizadores import GradienteProximal, optimizar_caso
 from pcapp_nucleo.prescripcion.prescriptor import semilla_de_caso
 from pcapp_nucleo.prescripcion.problema import ProblemaPrescripcion
+from pcapp_nucleo.recursos import ejecutar_en_ventana
 from pcapp_nucleo.utilidades import a_diccionario_serializable
 
 NOTA_CALIBRACION = (
@@ -126,21 +127,18 @@ def calibrar_mu(
             avisar(hechos, len(train))
     else:
         modelo_json, configuracion_json = modelo.datos, a_diccionario_serializable(configuracion)
-        pendientes = {
-            ejecutor.submit(_calibrar_bloque, modelo_json, configuracion_json, bloque, rejilla): i
-            for i, bloque in enumerate(bloques)
-        }
-        while pendientes:
-            if cancelacion is not None and cancelacion.is_set():
-                for futuro in pendientes:
-                    futuro.cancel()
-                raise CalibracionCancelada()
-            listos, _ = wait(pendientes, timeout=0.5, return_when=FIRST_COMPLETED)
-            for futuro in listos:
-                i = pendientes.pop(futuro)
-                resultados[i] = futuro.result()
-                hechos += len(bloques[i])
-                avisar(hechos, len(train))
+        def terminado(i: int, resultado: list[tuple[bool, bool, list[bool]]]) -> None:
+            nonlocal hechos
+            resultados[i] = resultado
+            hechos += len(bloques[i])
+            avisar(hechos, len(train))
+
+        completo = ejecutar_en_ventana(
+            ejecutor, _calibrar_bloque, [(modelo_json, configuracion_json, b, rejilla) for b in bloques], terminado,
+            lambda: cancelacion is not None and cancelacion.is_set(),
+        )
+        if not completo:
+            raise CalibracionCancelada()
 
     filas = [r for bloque in resultados for r in bloque]
     ya_cumplen = sum(1 for cumple, _, _ in filas if cumple)

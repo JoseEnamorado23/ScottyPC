@@ -7,7 +7,6 @@ posterior puede causar algo de un nivel anterior.
 
 from __future__ import annotations
 
-import os
 from dataclasses import dataclass, field, fields
 from typing import Any
 
@@ -20,7 +19,10 @@ class ErrorConfiguracionPC(Exception):
 
 
 def _procesos_por_defecto() -> int:
-    return max(1, (os.cpu_count() or 2) - 1)
+    """Núcleos − 1, limitado por la memoria disponible (``pcapp_nucleo.recursos.calcular_procesos``)."""
+    from pcapp_nucleo.recursos import calcular_procesos
+
+    return calcular_procesos().procesos
 
 
 @dataclass(frozen=True)

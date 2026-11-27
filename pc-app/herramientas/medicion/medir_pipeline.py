@@ -165,7 +165,14 @@ def trabajador(args: argparse.Namespace) -> int:
     ruta = ruta_dataset(nombre, Path(args.datos_web))
     temporal = Path(args.temporal)
     temporal.mkdir(parents=True, exist_ok=True)
-    procesos = max(1, args.procesos)
+    if args.procesos == 0:  # la regla de pcapp_nucleo.recursos (con el tope SCOTTY_LIMITE_MEMORIA_MB del orquestador)
+        from pcapp_nucleo.recursos import calcular_procesos
+
+        calculo = calcular_procesos()
+        procesos = calculo.procesos
+        _emitir(evento="procesos", procesos=procesos, motivo=calculo.motivo)
+    else:
+        procesos = max(1, args.procesos)
     pool = None
 
     with _Etapa("carga") as e:
@@ -248,6 +255,10 @@ def trabajador(args: argparse.Namespace) -> int:
             aristas=len(grafo.aristas), tipos_aristas={k: int(v) for k, v in tipos.items()}, ciclos=len(grafo.ciclos),
             causas_directas=sum(1 for v in caracterizacion.variables if v.categoria == "causa_directa"),
         )
+
+    if args.hasta_pc:
+        _emitir(evento="completo")
+        return 0
 
     # Aplicabilidad del modelo causal (y, si hace falta, la heurística de medición).
     problemas = evaluar_aplicabilidad(contenido, datos)
@@ -442,7 +453,11 @@ def ejecutar_corrida(dataset: str, filas: int | None, args: argparse.Namespace) 
         comando.append("--sin-estimar")
     if args.sin_evaluacion:
         comando.append("--sin-evaluacion")
+    if args.hasta_pc:
+        comando.append("--hasta-pc")
     entorno = {**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUNBUFFERED": "1"}
+    if args.procesos == 0:  # la regla de procesos ve el mismo tope que aplica el orquestador
+        entorno["SCOTTY_LIMITE_MEMORIA_MB"] = str(args.limite_rss_mb)
     inicio = time.perf_counter()
     hijo = subprocess.Popen(comando, stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=str(PC_APP), env=entorno,
                             text=True, encoding="utf-8", errors="replace")
@@ -586,7 +601,8 @@ def orquestador(args: argparse.Namespace) -> int:
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("--corrida", action="append", default=[], help="dataset:filas (dropout:500, factores:completo...).")
-    p.add_argument("--procesos", type=int, default=1)
+    p.add_argument("--procesos", type=int, default=1, help="0 = la regla de memoria de pcapp_nucleo.recursos.")
+    p.add_argument("--hasta-pc", action="store_true", help="Detenerse tras la etapa de PC.")
     p.add_argument("--corridas", type=int, default=100, help="Corridas de bootstrap (por defecto 100).")
     p.add_argument("--sin-estimar", action="store_true", help="No estimar el tiempo de PC en la selección de prueba.")
     p.add_argument("--sin-evaluacion", action="store_true", help="Omitir la evaluación del prescriptor.")
