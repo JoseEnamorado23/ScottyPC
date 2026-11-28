@@ -220,8 +220,12 @@ valores (el nombre de la columna es solo una señal más).
 }
 ```
 
-- **Inmutables**: variables que nada puede causar (edad, sexo, lugar de origen). Se derivan las aristas prohibidas
-  `X → inmutable` para toda variable X. En una categórica en one-hot se aplica a cada una de sus columnas.
+- **Inmutables**: variables que nunca cambian (edad, sexo, lugar de origen). Se derivan las aristas prohibidas
+  `X → inmutable` para toda variable X **no inmutable**. Entre dos inmutables (p. ej. la educación de la madre y la
+  del padre) la arista se permite y se orienta como cualquier otra (conocimiento previo, PC y `por_ajuste`); su
+  orientación por ajuste no es advertencia, porque no está en un camino de una variable accionable al objetivo. En
+  una categórica en one-hot se aplica a cada una de sus columnas. Antes de este cambio dos inmutables quedaban sin
+  arista: en DropOut, con 10 inmutables, se perdían 29 aristas entre ellos.
 - **Objetivo**: regla automática, siempre activa: el objetivo no causa nada (`objetivo → X` prohibida para toda X).
 - **Prohibidas**: un sentido concreto (`A → B`); para prohibir la arista entera, se declaran los dos sentidos.
 - **Obligatorias**: `A → B` queda en el grafo final orientada así, aunque PC la encuentre en menos corridas que el

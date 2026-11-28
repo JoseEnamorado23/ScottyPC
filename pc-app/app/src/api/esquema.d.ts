@@ -1714,7 +1714,7 @@ export interface components {
         ConocimientoPrevio: {
             /**
              * Inmutables
-             * @description Columnas que nada puede causar (no reciben aristas): edad, sexo, origen…
+             * @description Columnas que nunca cambian (edad, sexo, origen…): solo otra inmutable puede causarlas.
              */
             inmutables?: string[];
             /**

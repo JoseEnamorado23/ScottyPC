@@ -7,8 +7,10 @@ causal-learn) y otra vez al agregar, así que actúa antes de cualquier orientac
 Reglas automáticas (siempre, también sin conocimiento declarado):
 
 - **objetivo**: la variable objetivo no causa ninguna otra (se prohíbe objetivo → X para toda X);
-- **inmutable**: una variable que nunca cambia (sexo, edad de ingreso, lugar de nacimiento...) no tiene causas en
-  el modelo: se prohíbe X → inmutable para toda X (dos inmutables quedan sin arista entre sí).
+- **inmutable**: una variable que nunca cambia (sexo, edad de ingreso, lugar de nacimiento...) no recibe aristas de
+  variables no inmutables: se prohíbe X → inmutable para toda X no inmutable. Entre dos inmutables sí puede haber
+  arista (p. ej. la educación de la madre y la del padre); se orienta como cualquier otra (conocimiento previo, PC y
+  ``por_ajuste``, que no advierte por ella: no está en un camino de una variable accionable al objetivo).
 
 Las columnas se traducen a las de PC: una columna con one-hot (o con indicador de faltante) aporta todas sus
 columnas preparadas. Una arista obligatoria debe unir dos columnas que en PC sean una sola variable cada una.
@@ -185,12 +187,14 @@ def derivar(
     otras = [v for v in variables if v != objetivo]
     prohibir(OBJETIVO, objetivo, [(objetivo, v) for v in otras],
              f"'{objetivo}' es el objetivo: el modelo explica sus causas, así que no puede causar otras variables.")
+    de_inmutables = {p for i in conocimiento.inmutables if i in grupos for p in grupos[i]}
     for inmutable in conocimiento.inmutables:
         if inmutable not in grupos:
             continue
         propias = grupos[inmutable]
-        prohibir(INMUTABLE, inmutable, [(v, p) for p in propias for v in variables],
-                 f"'{inmutable}' está marcada como inmutable (nunca cambia): ninguna variable puede causarla.")
+        prohibir(INMUTABLE, inmutable, [(v, p) for p in propias for v in variables if v not in de_inmutables],
+                 f"'{inmutable}' está marcada como inmutable (nunca cambia): ninguna variable que no sea inmutable "
+                 "puede causarla.")
     for a in conocimiento.prohibidas:
         if a.origen not in grupos or a.destino not in grupos:
             continue

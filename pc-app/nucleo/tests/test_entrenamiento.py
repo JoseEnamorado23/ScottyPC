@@ -391,7 +391,10 @@ def test_conocimiento_previo_queda_en_el_registro_y_se_respeta(tmp_path):
     assert any(par[1].startswith("Sede=") for par in sede.valor["aristas_prohibidas"])
     assert claves["conocimiento:objetivo"].valor["regla"] == "objetivo"
     for a in resultado.grafo["aristas"]:
-        assert a["destino"] != "Edad" and not a["destino"].startswith("Sede=") and a["origen"] != "Y"
+        inmutable = lambda v: v == "Edad" or v.startswith("Sede=")  # noqa: E731
+        # Un inmutable solo puede recibir aristas de otro inmutable (regla v0.7).
+        assert not inmutable(a["destino"]) or inmutable(a["origen"])
+        assert a["origen"] != "Y"
 
 
 def test_conocimiento_previo_contradictorio_o_duplicado(tmp_path):

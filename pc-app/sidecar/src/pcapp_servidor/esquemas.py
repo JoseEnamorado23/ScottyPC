@@ -258,7 +258,7 @@ class AristaConocida(_Entrada):
 
 class ConocimientoPrevio(_Entrada):
     inmutables: list[str] = Field(
-        default_factory=list, description="Columnas que nada puede causar (no reciben aristas): edad, sexo, origen…")
+        default_factory=list, description="Columnas que nunca cambian (edad, sexo, origen…): solo otra inmutable puede causarlas.")
     prohibidas: list[AristaConocida] = []
     obligatorias: list[AristaConocida] = []
 

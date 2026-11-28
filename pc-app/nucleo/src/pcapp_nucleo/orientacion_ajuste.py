@@ -26,7 +26,8 @@ dirección en el bootstrap y, si también empata, por orden alfabético; y la de
 advertencia: los datos no distinguen la dirección.
 
 Una arista orientada así que queda en un camino de una variable modificable al objetivo también es
-advertencia: de ella depende el efecto que el prescriptor atribuye a una intervención.
+advertencia: de ella depende el efecto que el prescriptor atribuye a una intervención. Una arista entre dos
+inmutables nunca es advertencia (ninguna variable accionable llega a ellas).
 """
 
 from __future__ import annotations
@@ -59,10 +60,11 @@ class OrientacionPorAjuste:
     empate: bool
     en_camino_modificable: bool
     filas: int
+    entre_inmutables: bool = False  # las dos son inmutables: no está en un camino accionable → objetivo
 
     @property
     def advertencia(self) -> bool:
-        return self.empate or self.en_camino_modificable
+        return (self.empate or self.en_camino_modificable) and not self.entre_inmutables
 
     def a_orientacion_manual(self) -> dict[str, Any]:
         return {"origen": self.origen, "destino": self.destino, "justificacion": "Orientada automáticamente (por_ajuste): " + self.motivo}
@@ -204,9 +206,12 @@ def orientar_por_ajuste(
     final.add_nodes_from(variables)
     final.add_edges_from((x["origen"], x["destino"]) for x in aristas if x["tipo"] != "sin_orientar")
     llegan = nx.ancestors(final, objetivo) | {objetivo} if objetivo in final else {objetivo}
+    inmutables = {p[1] for r in conocimiento.get("reglas", []) if r.get("regla") == "inmutable" for p in r["aristas"]}
     salida = []
     for o in decididas:
         alcanzado = {m for m in modificables if m in final and (m == o.origen or nx.has_path(final, m, o.origen))}
         en_camino = bool(alcanzado) and o.destino in llegan
-        salida.append(OrientacionPorAjuste(**{**o.__dict__, "en_camino_modificable": en_camino}))
+        entre = o.origen in inmutables and o.destino in inmutables
+        salida.append(OrientacionPorAjuste(**{**o.__dict__, "en_camino_modificable": en_camino and not entre,
+                                              "entre_inmutables": entre}))
     return salida

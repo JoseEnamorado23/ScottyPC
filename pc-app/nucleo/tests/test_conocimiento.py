@@ -50,9 +50,11 @@ def test_reglas_automaticas_objetivo_e_inmutables():
     efectivo = derivar(ConocimientoPrevio(inmutables=["sexo", "edad"]), variables, {}, "Y")
     prohibidas = {tuple(p) for p in efectivo.prohibidas}
     assert {("Y", v) for v in ("sexo", "edad", "trabajo")} <= prohibidas
-    # Nada causa a un inmutable (tampoco otro inmutable): dos inmutables quedan sin arista posible.
-    assert {(v, "sexo") for v in ("edad", "trabajo", "Y")} <= prohibidas
-    assert ("sexo", "edad") in prohibidas and ("edad", "sexo") in prohibidas
+    # Ninguna variable no inmutable causa a un inmutable; entre dos inmutables la arista se permite (en los dos
+    # sentidos: la orientan PC y por_ajuste como cualquier otra).
+    assert {(v, "sexo") for v in ("trabajo", "Y")} <= prohibidas
+    assert {(v, "edad") for v in ("trabajo", "Y")} <= prohibidas
+    assert ("sexo", "edad") not in prohibidas and ("edad", "sexo") not in prohibidas
     assert ("sexo", "trabajo") not in prohibidas
     reglas = {(r.regla, r.sujeto) for r in efectivo.reglas}
     assert reglas == {("objetivo", "Y"), ("inmutable", "sexo"), ("inmutable", "edad")}
@@ -65,7 +67,8 @@ def test_one_hot_se_traduce_a_todas_sus_columnas():
     efectivo = derivar(ConocimientoPrevio(inmutables=["sede"], prohibidas=[AristaConocida("nota", "Y")]),
                        variables, origenes, "Y")
     prohibidas = {tuple(p) for p in efectivo.prohibidas}
-    assert {("nota", "sede=B"), ("nota", "sede=C"), ("sede=B", "sede=C"), ("nota", "Y")} <= prohibidas
+    assert {("nota", "sede=B"), ("nota", "sede=C"), ("nota", "Y")} <= prohibidas
+    assert ("sede=B", "sede=C") not in prohibidas  # las dos columnas del inmutable son inmutables
 
 
 @pytest.mark.parametrize("conocimiento, mensaje", [
@@ -187,7 +190,7 @@ def test_inmutable_con_one_hot():
         normalizar=False, codificaciones={"sede": Codificacion("one_hot")},
         conocimiento_previo=ConocimientoPrevio(inmutables=["sede"])))
     _, grafo, _ = _correr(preparados)
-    assert not [a for a in grafo.aristas if a.destino.startswith("sede=")]
+    assert not [a for a in grafo.aristas if a.destino.startswith("sede=") and not a.origen.startswith("sede=")]
 
 
 # --- Ciclos de la orientación por mayoría (v0.7) -----------------------------------------------------------------
@@ -215,3 +218,42 @@ def test_un_ciclo_de_la_mayoria_deja_sin_orientar_su_flecha_mas_debil():
     antes = dict(aristas)
     _romper_ciclos(aristas, ["a", "b", "c", "d", "e"], avisos)
     assert aristas == antes and len(avisos) == 1
+
+
+def test_entre_inmutables_hay_aristas_y_por_ajuste_no_advierte():
+    """Regla v0.7: dos inmutables correlacionados (educación de la madre y del padre) conservan su arista; nada que no
+    sea inmutable puede causarlos, y orientar la arista entre ellos por ajuste no es advertencia."""
+    from pcapp_nucleo.orientacion_ajuste import orientar_por_ajuste
+    from pcapp_nucleo.pc_config import configuracion_por_defecto
+    from pcapp_nucleo.utilidades import a_diccionario_serializable
+
+    rng = np.random.default_rng(3)
+    n = 3000
+    madre = rng.normal(size=n)
+    padre = 0.8 * madre + rng.normal(size=n)
+    trabajo = rng.normal(size=n)
+    y = 0.6 * padre + 0.6 * trabajo + rng.normal(size=n)
+    datos = pd.DataFrame({"madre": madre, "padre": padre, "trabajo": trabajo, "Y": y})
+    variables = list(datos.columns)
+
+    efectivo = derivar(ConocimientoPrevio(inmutables=["madre", "padre"]), variables, {}, "Y")
+    prohibidas = {tuple(p) for p in efectivo.prohibidas}
+    assert ("madre", "padre") not in prohibidas and ("padre", "madre") not in prohibidas
+    assert {("trabajo", "madre"), ("trabajo", "padre"), ("Y", "madre"), ("Y", "padre")} <= prohibidas
+
+    # madre — padre sin orientar en el subgrafo del objetivo: empate de BIC (Markov-equivalentes), que fuera de dos
+    # inmutables sería advertencia; aquí no lo es.
+    contenido = {
+        "variables": variables, "configuracion": a_diccionario_serializable(configuracion_por_defecto(variables, "Y")),
+        "conocimiento": efectivo.a_diccionario(),
+        "aristas": [
+            {"origen": "madre", "destino": "padre", "tipo": "sin_orientar", "frecuencia_origen_destino": 0.4,
+             "frecuencia_destino_origen": 0.4},
+            {"origen": "padre", "destino": "Y", "tipo": "dirigida", "frecuencia_origen_destino": 1.0,
+             "frecuencia_destino_origen": 0.0},
+            {"origen": "trabajo", "destino": "Y", "tipo": "dirigida", "frecuencia_origen_destino": 1.0,
+             "frecuencia_destino_origen": 0.0},
+        ],
+    }
+    (o,) = orientar_por_ajuste(contenido, datos, "Y", modificables=["trabajo"])
+    assert o.entre_inmutables and o.empate and not o.advertencia

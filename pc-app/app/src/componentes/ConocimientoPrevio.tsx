@@ -24,7 +24,7 @@ export function ConocimientoPrevio({ columnas, objetivo, conocimiento, cambiarIn
       <Title order={4}>Conocimiento previo</Title>
       <MultiSelect
         label="Variables inmutables"
-        description="Variables que ninguna otra puede causar (edad, sexo, lugar de origen…). PC no les dejará recibir aristas en ninguna corrida del bootstrap."
+        description="Variables que nunca cambian (edad, sexo, lugar de origen…). Solo otra inmutable puede causarlas: PC no les dejará recibir aristas de las demás en ninguna corrida del bootstrap."
         placeholder={inmutables.length ? undefined : "Ninguna marcada"}
         data={columnas}
         value={inmutables}
@@ -45,7 +45,7 @@ export function ConocimientoPrevio({ columnas, objetivo, conocimiento, cambiarIn
           )}
           {inmutables.map((c) => (
             <List.Item key={c}>
-              cualquier variable → <b>{c}</b>: está marcada como inmutable.
+              cualquier variable no inmutable → <b>{c}</b>: está marcada como inmutable.
             </List.Item>
           ))}
           {prohibidas.map((a) => (
