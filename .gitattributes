@@ -1,2 +1,5 @@
 # Los hooks son scripts de sh: siempre con fin de línea LF (con CRLF fallan).
 .githooks/* text eol=lf
+
+# Corpus de sugerencia de esquema: codificación, BOM y fines de línea exactos (latin-1, UTF-8 con BOM).
+pc-app/nucleo/tests/fixtures/detectores/casos/*.csv -text

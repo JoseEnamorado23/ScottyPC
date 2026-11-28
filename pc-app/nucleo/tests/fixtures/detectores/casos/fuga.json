@@ -1,0 +1,43 @@
+{
+  "descripcion": "Fuga de información: copia y casi copia del objetivo, una nota que lo separa por completo y un motivo de retiro que solo existe para una clase (posterior al resultado).",
+  "objetivo": "aprobado",
+  "columnas": {
+    "horas_estudio": {
+      "tipo": "discreta",
+      "confianza_minima": "alta",
+      "sin_advertencias": true
+    },
+    "aprobado_copia": {
+      "tipo": "binaria",
+      "confianza_minima": "alta",
+      "advertencias": [
+        "fuga_informacion"
+      ]
+    },
+    "aprobado_casi": {
+      "tipo": "binaria",
+      "confianza_minima": "alta",
+      "advertencias": [
+        "fuga_informacion"
+      ]
+    },
+    "nota_final": {
+      "tipo": "continua",
+      "confianza_minima": "alta",
+      "advertencias": [
+        "fuga_informacion"
+      ]
+    },
+    "motivo_retiro": {
+      "tipo": "nominal",
+      "confianza_minima": "baja",
+      "advertencias": [
+        "posterior_al_resultado"
+      ]
+    },
+    "aprobado": {
+      "tipo": "binaria",
+      "confianza_minima": "alta"
+    }
+  }
+}

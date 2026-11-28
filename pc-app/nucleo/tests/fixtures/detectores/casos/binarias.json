@@ -1,0 +1,34 @@
+{
+  "descripcion": "Binarias en todas sus formas; 'deporte' mezcla mayúsculas, tildes y espacios.",
+  "objetivo": null,
+  "columnas": {
+    "beca": {
+      "tipo": "binaria",
+      "confianza_minima": "alta"
+    },
+    "trabaja": {
+      "tipo": "binaria",
+      "confianza_minima": "alta"
+    },
+    "repitente": {
+      "tipo": "binaria",
+      "confianza_minima": "alta"
+    },
+    "transporte": {
+      "tipo": "binaria",
+      "confianza_minima": "alta"
+    },
+    "resultado": {
+      "tipo": "binaria",
+      "confianza_minima": "alta"
+    },
+    "deporte": {
+      "tipo": "binaria",
+      "confianza_minima": "media"
+    },
+    "sexo": {
+      "tipo": "binaria",
+      "confianza_minima": "alta"
+    }
+  }
+}

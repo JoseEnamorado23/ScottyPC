@@ -1,0 +1,42 @@
+{
+  "descripcion": "Enteros que son cantidades reales; los conteos pequeños y el estrato son ambiguos entre cantidad discreta y escala ordinal.",
+  "objetivo": null,
+  "columnas": {
+    "edad": {
+      "tipo": "discreta",
+      "confianza_minima": "alta"
+    },
+    "materias_reprobadas": {
+      "tipo": "discreta",
+      "tipos_aceptables": [
+        "ordinal"
+      ],
+      "confianza_minima": "baja",
+      "ambigua": true
+    },
+    "hijos": {
+      "tipo": "discreta",
+      "tipos_aceptables": [
+        "ordinal"
+      ],
+      "confianza_minima": "baja",
+      "ambigua": true
+    },
+    "horas_estudio": {
+      "tipo": "discreta",
+      "confianza_minima": "alta"
+    },
+    "estrato": {
+      "tipo": "ordinal",
+      "tipos_aceptables": [
+        "discreta"
+      ],
+      "confianza_minima": "baja",
+      "ambigua": true
+    },
+    "creditos_inscritos": {
+      "tipo": "discreta",
+      "confianza_minima": "alta"
+    }
+  }
+}

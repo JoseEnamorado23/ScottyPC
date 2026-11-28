@@ -1,0 +1,401 @@
+satisfaccion,frecuencia,acuerdo,calidad,nivel_sucio,categoria_premio,ingreso_rango,rango_edad,puntaje_texto,nivel_curso
+Muy alto,A veces,Neutral,malo, MEDIO,Oro,20k-40k,11-15, 36 ,Nivel 2
+Muy bajo,Siempre,Disagree,regular,Bajo,Bronce,<20k,16-20, 78 ,Nivel 2
+Muy bajo,A veces,Neutral,excelente,medio,Platino,60k+,6-10, 99 ,Nivel 1
+Bajo,A veces,Disagree,bueno,medio,Platino,<20k,16-20, 98 ,Nivel 2
+Muy bajo,Nunca,Neutral,regular, MEDIO,Oro,<20k,11-15, 86 ,Nivel 5
+Muy alto,Nunca,Disagree,excelente,medio,Oro,<20k,11-15, 48 ,Nivel 1
+Muy alto,Nunca,Strongly disagree,regular,bajo ,Oro,40k-60k,16-20, 37 ,Nivel 5
+Medio,A veces,Disagree,regular, MEDIO,Oro,40k-60k,16-20, 62 ,Nivel 5
+Muy bajo,A veces,Strongly disagree,excelente, MEDIO,Platino,<20k,11-15, 44 ,Nivel 1
+Muy bajo,Siempre,Strongly agree,excelente,alto,Oro,60k+,6-10, 21 ,Nivel 2
+Bajo,Nunca,Disagree,bueno,bajo ,Platino,60k+,6-10, 97 ,Nivel 2
+Medio,A veces,Strongly disagree,excelente,Bajo,Plata,<20k,6-10, 84 ,Nivel 5
+Alto,A veces,Disagree,regular,alto,Bronce,<20k,0-5, 65 ,Nivel 3
+Medio,A veces,Disagree,excelente,Bajo,Oro,60k+,6-10, 49 ,Nivel 4
+Bajo,Nunca,Agree,bueno,bajo ,Oro,40k-60k,6-10, 59 ,Nivel 4
+Muy bajo,A veces,Agree,regular,Alto,Plata,60k+,11-15, 68 ,Nivel 5
+Alto,Nunca,Disagree,malo,bajo ,Bronce,40k-60k,16-20, 53 ,Nivel 5
+Alto,A veces,Disagree,regular,medio,Platino,<20k,0-5, 36 ,Nivel 1
+Muy bajo,Nunca,Disagree,excelente,Alto,Oro,60k+,16-20, 96 ,Nivel 4
+Muy bajo,Siempre,Disagree,malo,Alto,Plata,40k-60k,0-5, 73 ,Nivel 5
+Medio,Siempre,Strongly disagree,regular, MEDIO,Plata,20k-40k,11-15, 36 ,Nivel 3
+Bajo,Nunca,Strongly agree,bueno,alto,Bronce,40k-60k,6-10, 59 ,Nivel 1
+Muy alto,Nunca,Agree,bueno, MEDIO,Bronce,60k+,6-10, 34 ,Nivel 3
+Medio,Siempre,Strongly agree,malo,medio,Plata,<20k,0-5, 99 ,Nivel 5
+Medio,Siempre,Strongly agree,regular,alto,Oro,<20k,0-5, 57 ,Nivel 5
+Medio,Siempre,Disagree,regular,Alto,Plata,60k+,6-10, 95 ,Nivel 1
+Alto,Nunca,Disagree,bueno,medio,Platino,60k+,16-20, 53 ,Nivel 3
+Medio,Siempre,Strongly disagree,malo,medio,Platino,<20k,0-5, 65 ,Nivel 5
+Muy bajo,A veces,Disagree,regular,Bajo,Oro,40k-60k,6-10, 52 ,Nivel 3
+Alto,Nunca,Neutral,regular,medio,Plata,<20k,6-10, 33 ,Nivel 1
+Alto,Siempre,Strongly agree,bueno,bajo ,Bronce,60k+,11-15, 65 ,Nivel 1
+Muy alto,Nunca,Neutral,malo,medio,Platino,40k-60k,6-10, 43 ,Nivel 1
+Alto,Nunca,Neutral,bueno,alto,Oro,60k+,0-5, 56 ,Nivel 4
+Bajo,Siempre,Disagree,malo,alto,Bronce,40k-60k,11-15, 63 ,Nivel 3
+Bajo,Nunca,Strongly agree,excelente,medio,Platino,<20k,6-10, 56 ,Nivel 4
+Alto,A veces,Neutral,regular, MEDIO,Bronce,60k+,16-20, 84 ,Nivel 1
+Alto,Siempre,Neutral,malo,alto,Oro,20k-40k,16-20, 52 ,Nivel 2
+Alto,Nunca,Agree,regular, MEDIO,Plata,40k-60k,6-10, 91 ,Nivel 1
+Muy alto,Nunca,Strongly agree,malo, MEDIO,Platino,20k-40k,0-5, 22 ,Nivel 4
+Bajo,A veces,Strongly agree,bueno, MEDIO,Oro,<20k,6-10, 90 ,Nivel 2
+Muy alto,Siempre,Neutral,regular,medio,Platino,40k-60k,16-20, 33 ,Nivel 2
+Muy bajo,A veces,Disagree,malo,medio,Oro,20k-40k,16-20, 82 ,Nivel 1
+Muy bajo,Nunca,Disagree,regular,bajo ,Platino,40k-60k,11-15, 37 ,Nivel 2
+Muy alto,Nunca,Agree,regular,Bajo,Plata,60k+,0-5, 56 ,Nivel 3
+Muy alto,A veces,Strongly agree,regular,medio,Bronce,40k-60k,6-10, 66 ,Nivel 3
+Bajo,A veces,Strongly disagree,regular,medio,Plata,20k-40k,11-15, 65 ,Nivel 4
+Muy bajo,A veces,Strongly agree,bueno, MEDIO,Platino,40k-60k,16-20, 83 ,Nivel 5
+Bajo,A veces,Strongly disagree,malo,Bajo,Platino,<20k,0-5, 40 ,Nivel 3
+Muy bajo,Nunca,Neutral,malo,Bajo,Plata,60k+,16-20, 74 ,Nivel 1
+Muy alto,Siempre,Strongly disagree,regular, MEDIO,Bronce,60k+,0-5, 64 ,Nivel 3
+Alto,A veces,Strongly disagree,regular,Alto,Platino,60k+,16-20, 95 ,Nivel 3
+Medio,Nunca,Strongly disagree,bueno, MEDIO,Platino,<20k,16-20, 49 ,Nivel 2
+Bajo,Siempre,Strongly disagree,malo,alto,Bronce,20k-40k,6-10, 84 ,Nivel 1
+Medio,Siempre,Agree,regular,medio,Plata,20k-40k,11-15, 64 ,Nivel 3
+Muy bajo,A veces,Neutral,malo,Alto,Bronce,60k+,6-10, 61 ,Nivel 3
+Alto,A veces,Disagree,bueno,medio,Oro,60k+,6-10, 22 ,Nivel 4
+Medio,A veces,Agree,excelente,bajo ,Plata,40k-60k,11-15, 41 ,Nivel 3
+Muy bajo,A veces,Neutral,excelente,medio,Platino,60k+,16-20, 27 ,Nivel 5
+Bajo,A veces,Disagree,malo,Bajo,Bronce,60k+,6-10, 36 ,Nivel 3
+Alto,A veces,Neutral,malo,Bajo,Plata,<20k,16-20, 72 ,Nivel 3
+Medio,A veces,Neutral,bueno,alto,Bronce,60k+,0-5, 95 ,Nivel 3
+Bajo,Nunca,Disagree,malo,bajo ,Bronce,<20k,11-15, 54 ,Nivel 5
+Bajo,Nunca,Agree,bueno,alto,Bronce,40k-60k,6-10, 78 ,Nivel 2
+Muy bajo,Siempre,Strongly disagree,regular,Alto,Bronce,20k-40k,6-10, 37 ,Nivel 2
+Alto,A veces,Strongly disagree,bueno,bajo ,Oro,<20k,0-5, 34 ,Nivel 4
+Alto,Nunca,Strongly disagree,bueno, MEDIO,Bronce,40k-60k,0-5, 97 ,Nivel 4
+Medio,Siempre,Agree,regular,Bajo,Oro,60k+,0-5, 72 ,Nivel 1
+Muy alto,A veces,Strongly agree,regular,Alto,Bronce,60k+,16-20, 21 ,Nivel 4
+Muy alto,Nunca,Agree,malo,alto,Bronce,60k+,0-5, 83 ,Nivel 2
+Bajo,Nunca,Disagree,bueno,medio,Plata,<20k,16-20, 95 ,Nivel 1
+Alto,Nunca,Neutral,regular,bajo ,Bronce,20k-40k,0-5, 43 ,Nivel 3
+Alto,A veces,Neutral,malo,medio,Oro,20k-40k,0-5, 87 ,Nivel 5
+Bajo,A veces,Strongly disagree,regular,Alto,Oro,40k-60k,0-5, 49 ,Nivel 4
+Bajo,Siempre,Disagree,regular,Alto,Plata,20k-40k,6-10, 20 ,Nivel 5
+Medio,Siempre,Strongly disagree,excelente,bajo ,Oro,40k-60k,16-20, 91 ,Nivel 3
+Alto,Siempre,Agree,malo,alto,Platino,20k-40k,0-5, 89 ,Nivel 1
+Bajo,Nunca,Strongly agree,regular,alto,Oro,60k+,6-10, 70 ,Nivel 2
+Alto,Nunca,Agree,bueno,Bajo,Platino,40k-60k,16-20, 77 ,Nivel 4
+Alto,A veces,Strongly agree,regular,Bajo,Platino,40k-60k,0-5, 26 ,Nivel 1
+Bajo,A veces,Disagree,bueno,Bajo,Platino,40k-60k,6-10, 37 ,Nivel 3
+Bajo,Nunca,Strongly disagree,regular,Bajo,Platino,60k+,16-20, 68 ,Nivel 5
+Muy alto,Siempre,Neutral,regular,Bajo,Platino,20k-40k,0-5, 74 ,Nivel 1
+Muy alto,Siempre,Neutral,regular, MEDIO,Platino,20k-40k,6-10, 55 ,Nivel 4
+Alto,Nunca,Disagree,excelente,bajo ,Plata,60k+,16-20, 94 ,Nivel 2
+Muy bajo,A veces,Agree,regular, MEDIO,Bronce,40k-60k,6-10, 74 ,Nivel 1
+Alto,A veces,Neutral,malo,Bajo,Platino,20k-40k,6-10, 25 ,Nivel 1
+Bajo,A veces,Agree,malo,alto,Bronce,<20k,6-10, 99 ,Nivel 2
+Muy alto,Siempre,Neutral,malo,alto,Bronce,40k-60k,0-5, 43 ,Nivel 5
+Muy alto,A veces,Strongly agree,regular,medio,Plata,20k-40k,16-20, 53 ,Nivel 5
+Medio,Siempre,Neutral,regular,Bajo,Bronce,60k+,0-5, 30 ,Nivel 5
+Muy alto,Nunca,Agree,regular,Alto,Bronce,40k-60k,16-20, 93 ,Nivel 5
+Alto,A veces,Strongly agree,bueno, MEDIO,Bronce,20k-40k,0-5, 89 ,Nivel 4
+Bajo,Nunca,Strongly agree,regular,medio,Bronce,60k+,6-10, 57 ,Nivel 2
+Muy alto,A veces,Strongly agree,excelente,alto,Plata,<20k,6-10, 30 ,Nivel 1
+Bajo,A veces,Neutral,bueno,bajo ,Bronce,<20k,16-20, 38 ,Nivel 5
+Muy bajo,Siempre,Strongly disagree,bueno, MEDIO,Oro,<20k,6-10, 28 ,Nivel 4
+Medio,Siempre,Agree,regular,medio,Oro,<20k,0-5, 36 ,Nivel 4
+Muy alto,A veces,Disagree,malo,bajo ,Bronce,60k+,11-15, 27 ,Nivel 2
+Alto,Siempre,Disagree,regular,bajo ,Plata,40k-60k,0-5, 39 ,Nivel 5
+Bajo,A veces,Strongly disagree,bueno,bajo ,Plata,60k+,16-20, 86 ,Nivel 3
+Muy alto,Siempre,Strongly disagree,malo,Alto,Bronce,60k+,6-10, 57 ,Nivel 1
+Medio,A veces,Disagree,malo, MEDIO,Oro,40k-60k,0-5, 35 ,Nivel 1
+Bajo,Nunca,Strongly disagree,malo,alto,Bronce,<20k,6-10, 93 ,Nivel 4
+Muy bajo,Siempre,Strongly agree,excelente,bajo ,Platino,<20k,0-5, 97 ,Nivel 5
+Bajo,A veces,Strongly disagree,malo,medio,Plata,20k-40k,11-15, 77 ,Nivel 3
+Alto,A veces,Agree,regular, MEDIO,Oro,20k-40k,16-20, 22 ,Nivel 2
+Alto,A veces,Neutral,bueno, MEDIO,Plata,20k-40k,16-20, 56 ,Nivel 1
+Bajo,A veces,Neutral,malo, MEDIO,Bronce,60k+,11-15, 56 ,Nivel 4
+Alto,A veces,Neutral,excelente,alto,Bronce,60k+,16-20, 26 ,Nivel 4
+Muy alto,A veces,Strongly disagree,malo,Bajo,Bronce,40k-60k,16-20, 30 ,Nivel 1
+Muy bajo,Nunca,Strongly disagree,malo,bajo ,Plata,<20k,6-10, 22 ,Nivel 3
+Bajo,Siempre,Strongly agree,excelente,alto,Oro,20k-40k,0-5, 34 ,Nivel 1
+Medio,Siempre,Strongly agree,malo, MEDIO,Platino,60k+,0-5, 75 ,Nivel 5
+Medio,Nunca,Agree,excelente,alto,Platino,60k+,11-15, 34 ,Nivel 4
+Bajo,A veces,Strongly disagree,excelente,medio,Bronce,20k-40k,0-5, 88 ,Nivel 1
+Bajo,Nunca,Disagree,malo,medio,Platino,60k+,6-10, 64 ,Nivel 4
+Muy bajo,Nunca,Neutral,malo,bajo ,Oro,20k-40k,0-5, 91 ,Nivel 1
+Alto,Nunca,Agree,excelente,Bajo,Oro,20k-40k,0-5, 37 ,Nivel 4
+Muy alto,A veces,Strongly disagree,malo, MEDIO,Bronce,40k-60k,6-10, 61 ,Nivel 2
+Muy bajo,Siempre,Strongly disagree,excelente,alto,Bronce,40k-60k,6-10, 47 ,Nivel 2
+Alto,Nunca,Agree,excelente, MEDIO,Bronce,<20k,6-10, 70 ,Nivel 4
+Muy bajo,Siempre,Strongly disagree,regular, MEDIO,Bronce,60k+,16-20, 89 ,Nivel 4
+Muy bajo,Siempre,Neutral,malo,Bajo,Oro,20k-40k,0-5, 55 ,Nivel 4
+Alto,Nunca,Agree,malo, MEDIO,Bronce,60k+,16-20, 68 ,Nivel 5
+Muy bajo,Nunca,Strongly agree,bueno,medio,Platino,20k-40k,0-5, 25 ,Nivel 1
+Alto,Nunca,Strongly disagree,malo,bajo ,Plata,60k+,16-20, 20 ,Nivel 5
+Bajo,A veces,Strongly agree,bueno, MEDIO,Plata,<20k,16-20, 73 ,Nivel 4
+Medio,Nunca,Strongly disagree,regular,alto,Oro,60k+,0-5, 41 ,Nivel 4
+Muy alto,A veces,Strongly disagree,excelente,medio,Plata,<20k,11-15, 73 ,Nivel 3
+Muy alto,A veces,Neutral,malo,Alto,Bronce,<20k,6-10, 68 ,Nivel 3
+Medio,Siempre,Strongly disagree,excelente,bajo ,Bronce,<20k,16-20, 90 ,Nivel 1
+Bajo,A veces,Agree,malo,bajo ,Oro,20k-40k,0-5, 45 ,Nivel 3
+Bajo,A veces,Disagree,bueno,bajo ,Oro,60k+,0-5, 22 ,Nivel 4
+Muy alto,Siempre,Neutral,regular, MEDIO,Plata,<20k,0-5, 27 ,Nivel 5
+Medio,A veces,Agree,bueno,alto,Platino,20k-40k,6-10, 46 ,Nivel 1
+Muy bajo,Nunca,Strongly disagree,excelente, MEDIO,Platino,40k-60k,16-20, 28 ,Nivel 2
+Muy alto,Siempre,Strongly agree,regular,medio,Oro,60k+,6-10, 31 ,Nivel 5
+Muy alto,Siempre,Disagree,malo, MEDIO,Oro,40k-60k,0-5, 48 ,Nivel 3
+Muy alto,A veces,Strongly disagree,malo,bajo ,Platino,20k-40k,0-5, 51 ,Nivel 1
+Alto,A veces,Agree,excelente,Alto,Platino,60k+,16-20, 69 ,Nivel 2
+Muy alto,A veces,Neutral,bueno,bajo ,Plata,<20k,11-15, 94 ,Nivel 3
+Alto,Siempre,Disagree,regular,alto,Plata,<20k,16-20, 57 ,Nivel 3
+Medio,Siempre,Strongly disagree,malo,Alto,Oro,20k-40k,0-5, 62 ,Nivel 2
+Muy alto,Siempre,Strongly disagree,bueno,Bajo,Oro,<20k,6-10, 38 ,Nivel 2
+Alto,Nunca,Neutral,excelente,alto,Plata,60k+,16-20, 80 ,Nivel 4
+Alto,Siempre,Strongly disagree,bueno,alto,Platino,<20k,11-15, 32 ,Nivel 5
+Bajo,Nunca,Agree,excelente,Bajo,Plata,<20k,11-15, 89 ,Nivel 3
+Alto,A veces,Disagree,excelente,alto,Bronce,<20k,16-20, 44 ,Nivel 5
+Muy alto,A veces,Disagree,bueno,Alto,Plata,20k-40k,6-10, 89 ,Nivel 1
+Muy bajo,A veces,Strongly agree,malo,bajo ,Platino,60k+,11-15, 90 ,Nivel 2
+Medio,A veces,Disagree,regular,alto,Bronce,40k-60k,6-10, 27 ,Nivel 3
+Bajo,A veces,Strongly disagree,regular,alto,Oro,40k-60k,16-20, 26 ,Nivel 4
+Muy bajo,Nunca,Agree,excelente,medio,Bronce,20k-40k,11-15, 66 ,Nivel 3
+Muy bajo,Nunca,Neutral,bueno,alto,Platino,<20k,11-15, 25 ,Nivel 4
+Bajo,A veces,Strongly agree,malo, MEDIO,Oro,40k-60k,11-15, 37 ,Nivel 2
+Muy bajo,A veces,Strongly agree,bueno,Alto,Plata,40k-60k,0-5, 26 ,Nivel 5
+Alto,Nunca,Strongly disagree,excelente,Alto,Oro,60k+,0-5, 53 ,Nivel 5
+Bajo,Siempre,Agree,regular,Bajo,Plata,40k-60k,16-20, 64 ,Nivel 4
+Alto,Nunca,Strongly disagree,excelente,bajo ,Bronce,20k-40k,11-15, 91 ,Nivel 3
+Muy alto,Siempre,Disagree,regular, MEDIO,Oro,20k-40k,11-15, 22 ,Nivel 2
+Medio,A veces,Neutral,bueno,bajo ,Platino,20k-40k,16-20, 29 ,Nivel 1
+Muy bajo,Nunca,Agree,malo,Alto,Oro,<20k,6-10, 44 ,Nivel 4
+Muy bajo,A veces,Disagree,malo,Alto,Plata,<20k,11-15, 59 ,Nivel 1
+Bajo,A veces,Strongly disagree,bueno,medio,Oro,40k-60k,0-5, 44 ,Nivel 2
+Medio,Nunca,Strongly disagree,bueno,bajo ,Plata,20k-40k,16-20, 25 ,Nivel 4
+Medio,Nunca,Neutral,excelente,Bajo,Platino,40k-60k,6-10, 53 ,Nivel 3
+Bajo,Siempre,Neutral,excelente,alto,Oro,60k+,6-10, 26 ,Nivel 1
+Muy alto,Nunca,Disagree,excelente,Alto,Bronce,<20k,11-15, 54 ,Nivel 1
+Medio,Siempre,Agree,regular, MEDIO,Plata,<20k,0-5, 92 ,Nivel 1
+Muy alto,Nunca,Strongly agree,regular, MEDIO,Oro,40k-60k,6-10, 87 ,Nivel 1
+Muy alto,A veces,Disagree,malo,alto,Plata,60k+,11-15, 34 ,Nivel 4
+Alto,Siempre,Strongly agree,excelente,bajo ,Plata,<20k,11-15, 44 ,Nivel 5
+Muy bajo,Nunca,Agree,malo, MEDIO,Plata,20k-40k,0-5, 55 ,Nivel 2
+Bajo,Siempre,Agree,excelente, MEDIO,Platino,20k-40k,6-10, 32 ,Nivel 3
+Alto,A veces,Strongly disagree,bueno,medio,Oro,20k-40k,11-15, 38 ,Nivel 5
+Medio,A veces,Disagree,regular,Bajo,Platino,40k-60k,11-15, 82 ,Nivel 3
+Muy alto,Siempre,Strongly agree,regular,bajo ,Platino,<20k,11-15, 85 ,Nivel 2
+Alto,A veces,Agree,malo, MEDIO,Plata,40k-60k,16-20, 37 ,Nivel 4
+Muy alto,Siempre,Disagree,regular,Alto,Platino,<20k,16-20, 98 ,Nivel 4
+Muy bajo,A veces,Strongly agree,excelente,Bajo,Plata,20k-40k,0-5, 31 ,Nivel 1
+Bajo,Nunca,Disagree,bueno, MEDIO,Bronce,<20k,11-15, 37 ,Nivel 3
+Alto,Siempre,Disagree,excelente,alto,Platino,60k+,11-15, 21 ,Nivel 4
+Alto,Siempre,Agree,excelente,bajo ,Plata,20k-40k,16-20, 91 ,Nivel 2
+Bajo,Siempre,Neutral,bueno,Bajo,Platino,20k-40k,16-20, 96 ,Nivel 4
+Muy bajo,Siempre,Neutral,bueno,alto,Platino,40k-60k,6-10, 40 ,Nivel 3
+Medio,Nunca,Strongly disagree,excelente, MEDIO,Platino,40k-60k,0-5, 73 ,Nivel 1
+Muy bajo,Nunca,Strongly disagree,malo,medio,Plata,60k+,6-10, 40 ,Nivel 5
+Alto,Nunca,Strongly disagree,regular,bajo ,Platino,20k-40k,6-10, 70 ,Nivel 5
+Muy alto,A veces,Strongly agree,bueno,medio,Oro,60k+,0-5, 46 ,Nivel 2
+Alto,Siempre,Agree,bueno, MEDIO,Platino,40k-60k,16-20, 27 ,Nivel 3
+Muy bajo,Nunca,Neutral,malo,alto,Plata,<20k,16-20, 49 ,Nivel 4
+Medio,A veces,Strongly disagree,malo, MEDIO,Plata,40k-60k,11-15, 86 ,Nivel 3
+Bajo,Siempre,Strongly agree,regular, MEDIO,Oro,40k-60k,6-10, 60 ,Nivel 1
+Medio,A veces,Agree,regular,alto,Plata,40k-60k,6-10, 24 ,Nivel 2
+Alto,Siempre,Strongly disagree,excelente,Alto,Plata,60k+,6-10, 90 ,Nivel 2
+Muy bajo,Siempre,Strongly disagree,excelente,bajo ,Bronce,60k+,6-10, 75 ,Nivel 1
+Muy bajo,A veces,Disagree,malo,medio,Bronce,40k-60k,16-20, 70 ,Nivel 5
+Medio,A veces,Agree,malo,alto,Plata,60k+,0-5, 86 ,Nivel 2
+Alto,Nunca,Agree,regular,bajo ,Oro,40k-60k,16-20, 27 ,Nivel 5
+Muy bajo,Siempre,Agree,malo, MEDIO,Bronce,60k+,11-15, 56 ,Nivel 1
+Muy alto,Nunca,Strongly disagree,bueno,Alto,Platino,60k+,11-15, 69 ,Nivel 2
+Medio,A veces,Strongly agree,malo,alto,Oro,<20k,16-20, 35 ,Nivel 4
+Muy alto,Siempre,Strongly disagree,bueno,Alto,Bronce,40k-60k,11-15, 32 ,Nivel 1
+Medio,Nunca,Disagree,regular, MEDIO,Oro,60k+,16-20, 98 ,Nivel 4
+Alto,Siempre,Neutral,excelente,Alto,Oro,60k+,6-10, 39 ,Nivel 2
+Alto,Nunca,Disagree,bueno,Bajo,Platino,40k-60k,11-15, 23 ,Nivel 5
+Medio,Siempre,Disagree,excelente,Alto,Oro,20k-40k,0-5, 47 ,Nivel 2
+Bajo,Siempre,Disagree,bueno,alto,Oro,<20k,6-10, 41 ,Nivel 1
+Alto,Siempre,Neutral,excelente,Alto,Plata,<20k,6-10, 34 ,Nivel 4
+Muy bajo,Nunca,Agree,excelente,Bajo,Plata,<20k,0-5, 69 ,Nivel 4
+Alto,Siempre,Strongly agree,excelente,medio,Platino,20k-40k,11-15, 23 ,Nivel 3
+Medio,Siempre,Agree,bueno,Alto,Plata,<20k,6-10, 70 ,Nivel 4
+Muy bajo,Nunca,Neutral,bueno, MEDIO,Platino,20k-40k,6-10, 54 ,Nivel 2
+Bajo,Siempre,Strongly disagree,bueno,alto,Oro,20k-40k,0-5, 35 ,Nivel 3
+Muy bajo,Siempre,Disagree,excelente,alto,Bronce,<20k,11-15, 73 ,Nivel 1
+Alto,Nunca,Disagree,bueno,bajo ,Oro,40k-60k,6-10, 41 ,Nivel 4
+Alto,Siempre,Neutral,bueno,Bajo,Plata,60k+,16-20, 88 ,Nivel 5
+Bajo,Nunca,Strongly disagree,bueno,bajo ,Platino,60k+,0-5, 52 ,Nivel 1
+Muy alto,Siempre,Agree,malo, MEDIO,Platino,<20k,16-20, 82 ,Nivel 5
+Bajo,A veces,Disagree,malo,medio,Oro,60k+,6-10, 98 ,Nivel 4
+Bajo,Nunca,Disagree,bueno, MEDIO,Oro,40k-60k,6-10, 29 ,Nivel 4
+Muy alto,Nunca,Agree,malo,alto,Plata,60k+,16-20, 99 ,Nivel 2
+Muy bajo,Siempre,Strongly agree,bueno,Bajo,Platino,40k-60k,6-10, 28 ,Nivel 1
+Bajo,A veces,Strongly agree,bueno,alto,Plata,60k+,6-10, 27 ,Nivel 3
+Muy bajo,A veces,Disagree,regular,bajo ,Plata,<20k,6-10, 32 ,Nivel 3
+Bajo,A veces,Strongly agree,malo, MEDIO,Oro,60k+,16-20, 88 ,Nivel 4
+Alto,Nunca,Neutral,regular,alto,Bronce,20k-40k,0-5, 65 ,Nivel 1
+Bajo,Siempre,Strongly disagree,regular,medio,Bronce,60k+,11-15, 51 ,Nivel 2
+Medio,Nunca,Agree,bueno,alto,Bronce,40k-60k,16-20, 94 ,Nivel 3
+Medio,Nunca,Neutral,bueno,Alto,Plata,40k-60k,16-20, 40 ,Nivel 5
+Muy bajo,A veces,Agree,malo,bajo ,Platino,<20k,6-10, 73 ,Nivel 4
+Muy bajo,Siempre,Strongly agree,bueno,Bajo,Platino,<20k,16-20, 54 ,Nivel 1
+Bajo,A veces,Disagree,malo,Bajo,Platino,60k+,0-5, 42 ,Nivel 3
+Medio,Nunca,Neutral,malo,alto,Platino,40k-60k,0-5, 24 ,Nivel 5
+Muy bajo,Siempre,Strongly agree,bueno,Alto,Platino,60k+,16-20, 65 ,Nivel 1
+Muy alto,Siempre,Disagree,regular,alto,Oro,20k-40k,6-10, 78 ,Nivel 5
+Muy alto,A veces,Strongly disagree,bueno,Bajo,Bronce,20k-40k,16-20, 36 ,Nivel 5
+Medio,Nunca,Agree,malo,bajo ,Oro,40k-60k,0-5, 76 ,Nivel 5
+Alto,Nunca,Neutral,bueno,Bajo,Bronce,<20k,0-5, 93 ,Nivel 2
+Alto,Siempre,Strongly agree,bueno,medio,Plata,20k-40k,0-5, 39 ,Nivel 3
+Muy bajo,Nunca,Neutral,regular,medio,Platino,40k-60k,11-15, 59 ,Nivel 5
+Muy alto,Nunca,Strongly disagree,bueno,Alto,Oro,60k+,11-15, 22 ,Nivel 4
+Muy bajo,Siempre,Agree,malo,medio,Bronce,<20k,0-5, 92 ,Nivel 1
+Muy alto,A veces,Neutral,malo,medio,Plata,20k-40k,0-5, 79 ,Nivel 4
+Muy alto,A veces,Agree,bueno,medio,Plata,60k+,0-5, 46 ,Nivel 5
+Alto,Siempre,Strongly disagree,regular,Bajo,Oro,20k-40k,11-15, 98 ,Nivel 5
+Muy bajo,Nunca,Disagree,excelente, MEDIO,Plata,<20k,11-15, 52 ,Nivel 2
+Muy alto,A veces,Strongly disagree,malo,Bajo,Platino,<20k,16-20, 30 ,Nivel 4
+Muy alto,Nunca,Strongly agree,bueno,Alto,Plata,60k+,16-20, 22 ,Nivel 3
+Muy alto,Siempre,Neutral,bueno,bajo ,Platino,60k+,6-10, 98 ,Nivel 1
+Alto,A veces,Disagree,malo,bajo ,Oro,20k-40k,16-20, 67 ,Nivel 3
+Bajo,Nunca,Disagree,regular,Bajo,Bronce,60k+,11-15, 64 ,Nivel 3
+Medio,A veces,Neutral,regular, MEDIO,Oro,<20k,16-20, 59 ,Nivel 4
+Medio,A veces,Strongly agree,excelente, MEDIO,Bronce,60k+,0-5, 38 ,Nivel 1
+Muy alto,A veces,Neutral,excelente, MEDIO,Bronce,<20k,6-10, 69 ,Nivel 3
+Bajo,A veces,Disagree,regular,Alto,Oro,<20k,16-20, 81 ,Nivel 3
+Medio,Nunca,Neutral,bueno,Bajo,Oro,60k+,0-5, 69 ,Nivel 4
+Bajo,Nunca,Strongly disagree,bueno,medio,Platino,20k-40k,16-20, 81 ,Nivel 1
+Medio,A veces,Neutral,malo,Alto,Bronce,60k+,6-10, 22 ,Nivel 3
+Medio,Siempre,Agree,bueno,alto,Oro,60k+,11-15, 48 ,Nivel 3
+Medio,Siempre,Neutral,regular,Alto,Platino,<20k,16-20, 71 ,Nivel 2
+Bajo,A veces,Disagree,excelente, MEDIO,Platino,60k+,16-20, 65 ,Nivel 4
+Medio,Siempre,Strongly disagree,malo, MEDIO,Bronce,60k+,16-20, 82 ,Nivel 2
+Alto,Nunca,Strongly disagree,bueno, MEDIO,Plata,<20k,11-15, 37 ,Nivel 1
+Muy bajo,A veces,Strongly disagree,regular,Alto,Platino,<20k,16-20, 99 ,Nivel 2
+Medio,Nunca,Strongly agree,excelente,Bajo,Bronce,20k-40k,11-15, 67 ,Nivel 2
+Alto,A veces,Strongly agree,excelente,Bajo,Oro,<20k,6-10, 74 ,Nivel 5
+Muy bajo,A veces,Strongly disagree,bueno,alto,Platino,<20k,0-5, 35 ,Nivel 1
+Alto,Nunca,Strongly agree,bueno,medio,Platino,60k+,11-15, 73 ,Nivel 4
+Medio,Nunca,Strongly disagree,malo,Alto,Platino,60k+,16-20, 49 ,Nivel 2
+Muy alto,Siempre,Disagree,bueno,medio,Oro,20k-40k,0-5, 65 ,Nivel 2
+Bajo,Nunca,Neutral,regular,alto,Plata,60k+,6-10, 83 ,Nivel 2
+Bajo,A veces,Agree,excelente, MEDIO,Platino,20k-40k,6-10, 65 ,Nivel 5
+Alto,Nunca,Strongly disagree,bueno,alto,Platino,60k+,11-15, 83 ,Nivel 1
+Muy alto,Nunca,Disagree,bueno,Bajo,Oro,20k-40k,6-10, 97 ,Nivel 1
+Muy bajo,Nunca,Agree,regular,Bajo,Oro,60k+,6-10, 73 ,Nivel 2
+Muy bajo,Nunca,Agree,malo,alto,Bronce,40k-60k,0-5, 20 ,Nivel 2
+Muy bajo,Siempre,Strongly disagree,bueno,medio,Platino,20k-40k,0-5, 92 ,Nivel 4
+Bajo,A veces,Neutral,bueno,alto,Platino,40k-60k,11-15, 45 ,Nivel 5
+Medio,A veces,Strongly disagree,malo, MEDIO,Oro,20k-40k,6-10, 82 ,Nivel 3
+Medio,A veces,Neutral,excelente, MEDIO,Platino,60k+,11-15, 33 ,Nivel 5
+Medio,Siempre,Strongly agree,bueno,Alto,Oro,40k-60k,16-20, 68 ,Nivel 1
+Muy alto,A veces,Disagree,excelente, MEDIO,Bronce,<20k,11-15, 63 ,Nivel 5
+Alto,Siempre,Neutral,regular,Bajo,Platino,20k-40k,11-15, 73 ,Nivel 3
+Muy bajo,Siempre,Strongly disagree,malo,bajo ,Platino,60k+,11-15, 60 ,Nivel 3
+Bajo,Nunca,Strongly agree,excelente,medio,Plata,60k+,0-5, 30 ,Nivel 1
+Muy bajo,A veces,Neutral,bueno,medio,Platino,40k-60k,16-20, 37 ,Nivel 5
+Muy bajo,Nunca,Strongly agree,malo,medio,Oro,20k-40k,11-15, 23 ,Nivel 1
+Muy alto,Nunca,Agree,regular,Bajo,Bronce,60k+,0-5, 30 ,Nivel 4
+Muy alto,Nunca,Agree,regular, MEDIO,Platino,20k-40k,16-20, 39 ,Nivel 3
+Medio,A veces,Neutral,malo,Alto,Bronce,60k+,0-5, 35 ,Nivel 4
+Bajo,Nunca,Strongly disagree,excelente,Bajo,Bronce,60k+,0-5, 80 ,Nivel 1
+Muy alto,Nunca,Agree,excelente,Alto,Plata,20k-40k,16-20, 39 ,Nivel 5
+Muy bajo,A veces,Agree,regular,Alto,Plata,20k-40k,0-5, 98 ,Nivel 3
+Muy bajo,A veces,Strongly agree,bueno,alto,Bronce,60k+,0-5, 36 ,Nivel 3
+Bajo,Siempre,Strongly disagree,regular,Bajo,Plata,20k-40k,16-20, 37 ,Nivel 1
+Bajo,Nunca,Neutral,regular,bajo ,Platino,20k-40k,11-15, 99 ,Nivel 4
+Bajo,Nunca,Strongly disagree,regular, MEDIO,Oro,<20k,11-15, 98 ,Nivel 4
+Bajo,A veces,Strongly disagree,bueno, MEDIO,Plata,20k-40k,0-5, 88 ,Nivel 4
+Bajo,A veces,Strongly agree,malo,Bajo,Plata,60k+,16-20, 85 ,Nivel 5
+Alto,Nunca,Agree,bueno,alto,Plata,20k-40k,16-20, 78 ,Nivel 4
+Medio,Siempre,Disagree,regular,bajo ,Platino,40k-60k,6-10, 33 ,Nivel 5
+Alto,Nunca,Agree,excelente, MEDIO,Oro,60k+,11-15, 23 ,Nivel 3
+Muy alto,Siempre,Agree,excelente,bajo ,Bronce,20k-40k,11-15, 63 ,Nivel 4
+Muy alto,Siempre,Neutral,bueno,bajo ,Bronce,60k+,16-20, 71 ,Nivel 4
+Muy bajo,Nunca,Neutral,excelente,medio,Plata,60k+,0-5, 41 ,Nivel 4
+Alto,Siempre,Strongly agree,malo,Alto,Bronce,<20k,11-15, 87 ,Nivel 1
+Medio,Nunca,Agree,regular,Alto,Bronce,60k+,0-5, 79 ,Nivel 5
+Muy alto,A veces,Strongly agree,malo,bajo ,Bronce,40k-60k,16-20, 60 ,Nivel 3
+Alto,Siempre,Agree,bueno,Alto,Bronce,<20k,11-15, 48 ,Nivel 1
+Muy bajo,A veces,Strongly agree,excelente,bajo ,Plata,60k+,6-10, 24 ,Nivel 2
+Muy alto,A veces,Strongly agree,excelente, MEDIO,Oro,<20k,16-20, 51 ,Nivel 1
+Muy alto,Nunca,Strongly agree,regular,alto,Bronce,40k-60k,0-5, 48 ,Nivel 4
+Muy alto,A veces,Neutral,excelente,Alto,Bronce,60k+,11-15, 65 ,Nivel 2
+Muy bajo,A veces,Neutral,excelente,bajo ,Bronce,20k-40k,16-20, 82 ,Nivel 3
+Muy bajo,A veces,Strongly agree,malo,medio,Platino,60k+,0-5, 43 ,Nivel 5
+Alto,A veces,Strongly disagree,regular,bajo ,Bronce,60k+,6-10, 82 ,Nivel 2
+Medio,Siempre,Strongly agree,malo,medio,Platino,40k-60k,0-5, 83 ,Nivel 3
+Muy bajo,A veces,Disagree,regular,Bajo,Platino,20k-40k,11-15, 63 ,Nivel 2
+Muy alto,Nunca,Neutral,excelente,Alto,Bronce,40k-60k,16-20, 68 ,Nivel 3
+Bajo,Siempre,Strongly agree,malo,alto,Platino,20k-40k,16-20, 82 ,Nivel 1
+Muy bajo,Siempre,Neutral,regular,alto,Platino,<20k,6-10, 24 ,Nivel 2
+Muy alto,Siempre,Strongly disagree,excelente,Alto,Oro,60k+,11-15, 58 ,Nivel 1
+Medio,Siempre,Neutral,excelente, MEDIO,Bronce,20k-40k,0-5, 65 ,Nivel 3
+Muy bajo,Siempre,Agree,excelente, MEDIO,Bronce,60k+,0-5, 87 ,Nivel 4
+Muy bajo,A veces,Agree,bueno,alto,Oro,<20k,6-10, 55 ,Nivel 4
+Muy alto,Siempre,Strongly disagree,malo,bajo ,Plata,<20k,0-5, 70 ,Nivel 2
+Alto,A veces,Strongly disagree,excelente,medio,Bronce,<20k,16-20, 94 ,Nivel 3
+Muy alto,Siempre,Strongly agree,malo,Alto,Oro,20k-40k,6-10, 60 ,Nivel 4
+Muy alto,Nunca,Neutral,malo, MEDIO,Bronce,<20k,6-10, 96 ,Nivel 1
+Bajo,A veces,Disagree,excelente, MEDIO,Bronce,60k+,16-20, 45 ,Nivel 5
+Medio,A veces,Agree,excelente, MEDIO,Oro,40k-60k,0-5, 24 ,Nivel 2
+Bajo,Siempre,Strongly agree,excelente,Bajo,Oro,<20k,6-10, 86 ,Nivel 2
+Muy bajo,Nunca,Disagree,excelente,medio,Platino,40k-60k,0-5, 81 ,Nivel 2
+Bajo,Nunca,Neutral,bueno,alto,Platino,60k+,6-10, 67 ,Nivel 1
+Muy bajo,A veces,Disagree,malo,bajo ,Bronce,20k-40k,0-5, 69 ,Nivel 1
+Muy bajo,Siempre,Strongly disagree,regular,medio,Plata,20k-40k,0-5, 73 ,Nivel 1
+Medio,Siempre,Strongly disagree,bueno,alto,Bronce,40k-60k,16-20, 60 ,Nivel 1
+Muy alto,A veces,Neutral,bueno, MEDIO,Platino,<20k,0-5, 27 ,Nivel 4
+Muy alto,A veces,Strongly agree,malo, MEDIO,Plata,<20k,6-10, 28 ,Nivel 4
+Alto,Nunca,Strongly disagree,excelente,medio,Oro,<20k,0-5, 56 ,Nivel 3
+Bajo,Siempre,Strongly agree,excelente,medio,Platino,<20k,6-10, 91 ,Nivel 1
+Muy bajo,Nunca,Strongly disagree,excelente,medio,Plata,60k+,11-15, 77 ,Nivel 4
+Alto,Nunca,Strongly agree,regular,alto,Plata,<20k,0-5, 71 ,Nivel 2
+Alto,Siempre,Disagree,regular,bajo ,Oro,40k-60k,6-10, 84 ,Nivel 2
+Medio,Siempre,Agree,bueno,Alto,Platino,40k-60k,6-10, 70 ,Nivel 4
+Muy bajo,A veces,Neutral,bueno,Bajo,Oro,40k-60k,0-5, 50 ,Nivel 4
+Bajo,Nunca,Agree,excelente,Alto,Oro,60k+,16-20, 96 ,Nivel 4
+Muy alto,Siempre,Strongly disagree,excelente, MEDIO,Bronce,40k-60k,11-15, 75 ,Nivel 1
+Alto,Nunca,Strongly disagree,malo,Alto,Plata,<20k,16-20, 29 ,Nivel 2
+Medio,Siempre,Strongly disagree,excelente,Bajo,Oro,60k+,6-10, 68 ,Nivel 4
+Bajo,Siempre,Strongly agree,excelente,Alto,Platino,60k+,6-10, 50 ,Nivel 1
+Muy alto,Siempre,Strongly disagree,malo,bajo ,Oro,<20k,0-5, 36 ,Nivel 1
+Bajo,Nunca,Neutral,malo,medio,Bronce,20k-40k,6-10, 22 ,Nivel 5
+Medio,A veces,Neutral,excelente,medio,Bronce,<20k,11-15, 22 ,Nivel 2
+Alto,Nunca,Agree,malo, MEDIO,Oro,<20k,16-20, 42 ,Nivel 4
+Medio,Siempre,Strongly disagree,excelente,Alto,Platino,40k-60k,11-15, 34 ,Nivel 2
+Medio,Nunca,Strongly disagree,regular,alto,Bronce,20k-40k,6-10, 99 ,Nivel 4
+Muy bajo,Nunca,Strongly disagree,malo,alto,Oro,40k-60k,11-15, 61 ,Nivel 1
+Alto,Siempre,Agree,regular,Bajo,Oro,60k+,6-10, 50 ,Nivel 4
+Bajo,Nunca,Disagree,excelente,bajo ,Oro,60k+,0-5, 42 ,Nivel 5
+Medio,Nunca,Strongly disagree,bueno,Bajo,Platino,<20k,0-5, 86 ,Nivel 4
+Medio,Nunca,Strongly disagree,excelente,medio,Platino,<20k,0-5, 22 ,Nivel 4
+Muy bajo,Nunca,Strongly agree,malo,bajo ,Bronce,20k-40k,6-10, 88 ,Nivel 1
+Bajo,Siempre,Strongly disagree,regular,Bajo,Bronce,40k-60k,11-15, 55 ,Nivel 1
+Medio,Siempre,Agree,bueno,bajo ,Bronce,20k-40k,16-20, 63 ,Nivel 1
+Muy bajo,Siempre,Neutral,regular,alto,Plata,<20k,16-20, 62 ,Nivel 4
+Muy alto,Siempre,Neutral,excelente,alto,Oro,40k-60k,11-15, 86 ,Nivel 5
+Bajo,A veces,Strongly disagree,malo,medio,Bronce,<20k,0-5, 74 ,Nivel 1
+Medio,A veces,Agree,excelente,medio,Platino,20k-40k,16-20, 37 ,Nivel 2
+Muy bajo,A veces,Strongly disagree,regular,bajo ,Oro,20k-40k,6-10, 20 ,Nivel 1
+Muy alto,Nunca,Disagree,regular,alto,Oro,<20k,6-10, 26 ,Nivel 4
+Medio,Nunca,Strongly disagree,bueno,alto,Platino,60k+,11-15, 93 ,Nivel 1
+Muy bajo,Siempre,Neutral,regular,medio,Platino,<20k,11-15, 36 ,Nivel 4
+Bajo,Siempre,Strongly disagree,malo,Bajo,Plata,40k-60k,6-10, 59 ,Nivel 1
+Bajo,Siempre,Strongly disagree,bueno,bajo ,Plata,60k+,0-5, 27 ,Nivel 3
+Bajo,Nunca,Neutral,regular,Alto,Oro,<20k,6-10, 74 ,Nivel 3
+Alto,Siempre,Disagree,bueno,alto,Platino,40k-60k,6-10, 27 ,Nivel 1
+Muy alto,Siempre,Neutral,excelente,alto,Platino,20k-40k,16-20, 96 ,Nivel 1
+Alto,A veces,Disagree,excelente,alto,Bronce,60k+,6-10, 23 ,Nivel 3
+Muy bajo,Nunca,Disagree,bueno,alto,Oro,<20k,6-10, 46 ,Nivel 1
+Medio,A veces,Strongly disagree,bueno,Bajo,Platino,60k+,6-10, 25 ,Nivel 3
+Medio,Siempre,Neutral,bueno, MEDIO,Platino,60k+,0-5, 60 ,Nivel 3
+Alto,Siempre,Neutral,regular,Alto,Plata,40k-60k,16-20, 28 ,Nivel 2
+Muy alto,Siempre,Neutral,regular,bajo ,Oro,60k+,16-20, 45 ,Nivel 1
+Muy alto,A veces,Strongly disagree,regular,medio,Platino,60k+,0-5, 63 ,Nivel 3
+Muy alto,Nunca,Neutral,regular,Bajo,Bronce,<20k,0-5, 52 ,Nivel 2
+Alto,Nunca,Strongly disagree,bueno,bajo ,Bronce,20k-40k,11-15, 44 ,Nivel 3
+Medio,A veces,Strongly disagree,malo,medio,Plata,20k-40k,6-10, 78 ,Nivel 1
+Medio,Nunca,Disagree,bueno, MEDIO,Plata,20k-40k,6-10, 99 ,Nivel 1
+Muy bajo,Siempre,Agree,regular, MEDIO,Oro,<20k,11-15, 33 ,Nivel 3
+Medio,A veces,Strongly agree,malo,Alto,Platino,60k+,16-20, 70 ,Nivel 2
+Medio,Siempre,Strongly disagree,bueno,Bajo,Bronce,40k-60k,0-5, 75 ,Nivel 1
+Alto,Siempre,Agree,regular,bajo ,Platino,20k-40k,0-5, 94 ,Nivel 2
+Medio,A veces,Strongly agree,malo,Bajo,Platino,40k-60k,6-10, 29 ,Nivel 2
+Bajo,A veces,Neutral,malo,medio,Plata,20k-40k,6-10, 78 ,Nivel 3
+Medio,Nunca,Strongly agree,bueno,Bajo,Oro,60k+,16-20, 66 ,Nivel 2
+Alto,Siempre,Strongly disagree,regular,medio,Plata,20k-40k,11-15, 91 ,Nivel 1
+Muy bajo,A veces,Strongly disagree,regular,bajo ,Oro,<20k,6-10, 35 ,Nivel 5
+Alto,Nunca,Strongly disagree,regular,medio,Platino,20k-40k,6-10, 95 ,Nivel 3

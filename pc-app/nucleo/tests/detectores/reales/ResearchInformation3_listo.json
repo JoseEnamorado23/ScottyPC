@@ -1,0 +1,168 @@
+{
+  "dataset": "ResearchInformation3_listo.csv",
+  "estado": "pendiente_revision",
+  "objetivo": "Clase",
+  "nota": "Sin filas de datos: solo nombres de columna, tipos y motivos agregados. 'tipo_propuesto' es una propuesta a revisar; cambie 'estado' a 'aprobada' cuando esté revisado.",
+  "filas": 493,
+  "formato": {
+    "separador": ",",
+    "codificacion": "utf-8",
+    "separador_decimal": ".",
+    "con_bom": false
+  },
+  "tasa_confianza_alta": 0.5,
+  "columnas": {
+    "Genero": {
+      "sugerido": {
+        "tipo": "binaria",
+        "confianza": "alta",
+        "tratamiento": "numerica",
+        "pregunta": false,
+        "motivo": "Solo tiene dos valores: 0 y 1."
+      },
+      "tipo_propuesto": "binaria"
+    },
+    "Nota_HSC": {
+      "sugerido": {
+        "tipo": "continua",
+        "confianza": "alta",
+        "tratamiento": "numerica",
+        "pregunta": false,
+        "motivo": "Tiene 74 valores decimales distintos en 493 filas."
+      },
+      "tipo_propuesto": "continua"
+    },
+    "Nota_SSC": {
+      "sugerido": {
+        "tipo": "continua",
+        "confianza": "alta",
+        "tratamiento": "numerica",
+        "pregunta": false,
+        "motivo": "Tiene 67 valores decimales distintos en 493 filas."
+      },
+      "tipo_propuesto": "continua"
+    },
+    "Ingreso": {
+      "sugerido": {
+        "tipo": "ordinal",
+        "confianza": "baja",
+        "tratamiento": "ordinal",
+        "pregunta": true,
+        "motivo": "Tiene 4 valores enteros distintos (0 a 3) en 493 filas: pueden ser una escala ordenada, un conteo o códigos."
+      },
+      "tipo_propuesto": "ordinal",
+      "nota": "Franjas de ingreso codificadas 0-3 (a confirmar con el diccionario)."
+    },
+    "Origen": {
+      "sugerido": {
+        "tipo": "binaria",
+        "confianza": "alta",
+        "tratamiento": "numerica",
+        "pregunta": false,
+        "motivo": "Solo tiene dos valores: 0 y 1."
+      },
+      "tipo_propuesto": "binaria"
+    },
+    "Computadoras": {
+      "sugerido": {
+        "tipo": "ordinal",
+        "confianza": "baja",
+        "tratamiento": "ordinal",
+        "pregunta": true,
+        "motivo": "Tiene 5 valores enteros distintos (1 a 5) en 493 filas: pueden ser una escala ordenada, un conteo o códigos."
+      },
+      "tipo_propuesto": "ordinal",
+      "tipos_aceptables": [
+        "discreta"
+      ],
+      "nota": "Nivel 1-5 (a confirmar)."
+    },
+    "Preparacion": {
+      "sugerido": {
+        "tipo": "ordinal",
+        "confianza": "baja",
+        "tratamiento": "ordinal",
+        "pregunta": true,
+        "motivo": "Tiene 3 valores enteros distintos (0 a 2) en 493 filas: pueden ser una escala ordenada, un conteo o códigos."
+      },
+      "tipo_propuesto": "ordinal",
+      "nota": "Niveles 0-2 (a confirmar)."
+    },
+    "Videojuegos": {
+      "sugerido": {
+        "tipo": "ordinal",
+        "confianza": "baja",
+        "tratamiento": "ordinal",
+        "pregunta": true,
+        "motivo": "Tiene 3 valores enteros distintos (0 a 2) en 493 filas: pueden ser una escala ordenada, un conteo o códigos."
+      },
+      "tipo_propuesto": "ordinal",
+      "nota": "Niveles 0-2 (a confirmar)."
+    },
+    "Asistencia": {
+      "sugerido": {
+        "tipo": "ordinal",
+        "confianza": "baja",
+        "tratamiento": "ordinal",
+        "pregunta": true,
+        "motivo": "Tiene 4 valores enteros distintos (0 a 3) en 493 filas: pueden ser una escala ordenada, un conteo o códigos."
+      },
+      "tipo_propuesto": "ordinal",
+      "nota": "Niveles 0-3 (a confirmar)."
+    },
+    "Trabaja": {
+      "sugerido": {
+        "tipo": "binaria",
+        "confianza": "alta",
+        "tratamiento": "numerica",
+        "pregunta": false,
+        "motivo": "Solo tiene dos valores: 0 y 1."
+      },
+      "tipo_propuesto": "binaria"
+    },
+    "Ingles": {
+      "sugerido": {
+        "tipo": "ordinal",
+        "confianza": "baja",
+        "tratamiento": "ordinal",
+        "pregunta": true,
+        "motivo": "Tiene 5 valores enteros distintos (1 a 5) en 493 filas: pueden ser una escala ordenada, un conteo o códigos."
+      },
+      "tipo_propuesto": "ordinal",
+      "nota": "Nivel 1-5 (a confirmar)."
+    },
+    "Extracurriculares": {
+      "sugerido": {
+        "tipo": "binaria",
+        "confianza": "alta",
+        "tratamiento": "numerica",
+        "pregunta": false,
+        "motivo": "Solo tiene dos valores: 0 y 1."
+      },
+      "tipo_propuesto": "binaria"
+    },
+    "Semestre": {
+      "sugerido": {
+        "tipo": "discreta",
+        "confianza": "media",
+        "tratamiento": "numerica",
+        "pregunta": true,
+        "motivo": "Tiene 11 valores enteros distintos (2 a 12) en 493 filas; cubren el 100 % del rango, pero la frecuencia no baja de forma regular al alejarse del valor más común: puede ser una cantidad o códigos."
+      },
+      "tipo_propuesto": "discreta",
+      "tipos_aceptables": [
+        "ordinal"
+      ]
+    },
+    "Clase": {
+      "sugerido": {
+        "tipo": "binaria",
+        "confianza": "alta",
+        "tratamiento": "numerica",
+        "pregunta": false,
+        "motivo": "Solo tiene dos valores: 0 y 1."
+      },
+      "tipo_propuesto": "binaria"
+    }
+  }
+}

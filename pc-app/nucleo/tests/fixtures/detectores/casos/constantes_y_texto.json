@@ -1,0 +1,38 @@
+{
+  "descripcion": "Constante, casi constante (99 %), texto libre largo y una columna con tipos mezclados.",
+  "objetivo": null,
+  "columnas": {
+    "pais": {
+      "tipo": "constante",
+      "confianza_minima": "alta",
+      "excluida": true
+    },
+    "estado": {
+      "tipo": "casi_constante",
+      "confianza_minima": "alta",
+      "excluida": true
+    },
+    "observacion": {
+      "tipo": "texto_libre",
+      "confianza_minima": "alta",
+      "excluida": true
+    },
+    "mixta": {
+      "tipo": "nominal",
+      "tipos_aceptables": [
+        "texto_libre",
+        "identificador",
+        "discreta"
+      ],
+      "confianza_minima": "baja",
+      "ambigua": true,
+      "advertencias": [
+        "tipos_mezclados"
+      ]
+    },
+    "puntaje": {
+      "tipo": "continua",
+      "confianza_minima": "alta"
+    }
+  }
+}

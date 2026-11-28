@@ -1,0 +1,31 @@
+{
+  "descripcion": "Fechas en varios formatos; 'fecha_ambigua' tiene todos los días <= 12 (dd/mm o mm/dd).",
+  "objetivo": null,
+  "columnas": {
+    "fecha_iso": {
+      "tipo": "fecha",
+      "confianza_minima": "alta",
+      "excluida": true
+    },
+    "fecha_dmy": {
+      "tipo": "fecha",
+      "confianza_minima": "alta",
+      "excluida": true
+    },
+    "fecha_mdy": {
+      "tipo": "fecha",
+      "confianza_minima": "alta",
+      "excluida": true
+    },
+    "fecha_ambigua": {
+      "tipo": "fecha",
+      "confianza_minima": "media",
+      "ambigua": true
+    },
+    "fecha_hora": {
+      "tipo": "fecha",
+      "confianza_minima": "alta",
+      "excluida": true
+    }
+  }
+}

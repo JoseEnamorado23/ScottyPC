@@ -1,0 +1,32 @@
+{
+  "descripcion": "Códigos numéricos que son categorías: programa, estado civil 1-6, nacionalidad 1-21 con un valor dominante, modo de ingreso y ocupación.",
+  "objetivo": "resultado",
+  "columnas": {
+    "programa": {
+      "tipo": "nominal",
+      "confianza_minima": "media"
+    },
+    "estado_civil": {
+      "tipo": "nominal",
+      "confianza_minima": "baja",
+      "ambigua": true
+    },
+    "nacionalidad": {
+      "tipo": "nominal",
+      "confianza_minima": "baja",
+      "ambigua": true
+    },
+    "modo_ingreso": {
+      "tipo": "nominal",
+      "confianza_minima": "media"
+    },
+    "ocupacion_madre": {
+      "tipo": "nominal",
+      "confianza_minima": "media"
+    },
+    "resultado": {
+      "tipo": "binaria",
+      "confianza_minima": "alta"
+    }
+  }
+}

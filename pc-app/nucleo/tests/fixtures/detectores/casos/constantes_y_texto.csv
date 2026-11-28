@@ -1,0 +1,301 @@
+pais,estado,observacion,mixta,puntaje
+Colombia,activo,El estudiante reportó que necesita apoyo adicional en matemáticas en la última reunión. Caso 0.,36,59.61
+Colombia,activo,El estudiante comentó que necesita apoyo adicional en matemáticas la semana pasada. Caso 1.,ninguno,52.99
+Colombia,activo,El tutor comentó que no pudo asistir por problemas de transporte según el acta de seguimiento. Caso 2.,alto,40.16
+Colombia,activo,El tutor reportó que tuvo dificultades con la plataforma virtual durante el semestre. Caso 3.,alto,45.72
+Colombia,activo,La docente manifestó que trabaja en las tardes y llega cansado según el acta de seguimiento. Caso 4.,9,43.42
+Colombia,activo,El grupo reportó que tuvo dificultades con la plataforma virtual según el acta de seguimiento. Caso 5.,ninguno,51.81
+Colombia,activo,El tutor indicó que trabaja en las tardes y llega cansado durante el semestre. Caso 6.,ninguno,38.33
+Colombia,activo,La docente indicó que mejoró mucho en el segundo corte en la última reunión. Caso 7.,33,48.21
+Colombia,activo,La familia indicó que tuvo dificultades con la plataforma virtual según el acta de seguimiento. Caso 8.,pendiente,56.93
+Colombia,activo,El estudiante indicó que pidió cambio de horario por motivos de salud la semana pasada. Caso 9.,pendiente,50.29
+Colombia,activo,El tutor indicó que mejoró mucho en el segundo corte durante el semestre. Caso 10.,8,40.86
+Colombia,activo,La familia indicó que tuvo dificultades con la plataforma virtual la semana pasada. Caso 11.,alto,43.84
+Colombia,activo,El grupo manifestó que mejoró mucho en el segundo corte en la última reunión. Caso 12.,56,51.24
+Colombia,activo,La familia reportó que necesita apoyo adicional en matemáticas en la última reunión. Caso 13.,alto,54.83
+Colombia,activo,El estudiante reportó que necesita apoyo adicional en matemáticas durante el semestre. Caso 14.,37,58.37
+Colombia,activo,El grupo reportó que no pudo asistir por problemas de transporte durante el semestre. Caso 15.,52,48.55
+Colombia,activo,El tutor manifestó que no pudo asistir por problemas de transporte según el acta de seguimiento. Caso 16.,sin revisar,36.83
+Colombia,activo,El estudiante reportó que pidió cambio de horario por motivos de salud la semana pasada. Caso 17.,sin revisar,64.25
+Colombia,activo,La familia reportó que no pudo asistir por problemas de transporte la semana pasada. Caso 18.,pendiente,52.98
+Colombia,activo,El tutor reportó que trabaja en las tardes y llega cansado según el acta de seguimiento. Caso 19.,27,54.06
+Colombia,activo,El estudiante manifestó que trabaja en las tardes y llega cansado la semana pasada. Caso 20.,sin revisar,53.06
+Colombia,activo,La familia indicó que trabaja en las tardes y llega cansado en la última reunión. Caso 21.,59,39.63
+Colombia,activo,El estudiante comentó que pidió cambio de horario por motivos de salud durante el semestre. Caso 22.,alto,46.81
+Colombia,activo,La docente manifestó que necesita apoyo adicional en matemáticas en la última reunión. Caso 23.,51,52.57
+Colombia,activo,El estudiante comentó que pidió cambio de horario por motivos de salud según el acta de seguimiento. Caso 24.,ninguno,60.33
+Colombia,activo,El tutor reportó que mejoró mucho en el segundo corte la semana pasada. Caso 25.,pendiente,50.60
+Colombia,activo,El estudiante reportó que no pudo asistir por problemas de transporte según el acta de seguimiento. Caso 26.,pendiente,18.80
+Colombia,activo,El tutor comentó que mejoró mucho en el segundo corte según el acta de seguimiento. Caso 27.,alto,47.59
+Colombia,activo,La docente manifestó que trabaja en las tardes y llega cansado durante el semestre. Caso 28.,ninguno,53.53
+Colombia,activo,El grupo reportó que tuvo dificultades con la plataforma virtual durante el semestre. Caso 29.,28,62.94
+Colombia,activo,El tutor reportó que mejoró mucho en el segundo corte en la última reunión. Caso 30.,sin revisar,57.11
+Colombia,activo,El tutor manifestó que tuvo dificultades con la plataforma virtual según el acta de seguimiento. Caso 31.,sin revisar,74.90
+Colombia,activo,El estudiante indicó que trabaja en las tardes y llega cansado durante el semestre. Caso 32.,ninguno,64.24
+Colombia,activo,El estudiante indicó que pidió cambio de horario por motivos de salud en la última reunión. Caso 33.,ninguno,63.48
+Colombia,activo,La familia indicó que tuvo dificultades con la plataforma virtual según el acta de seguimiento. Caso 34.,33,59.43
+Colombia,activo,El tutor manifestó que no pudo asistir por problemas de transporte en la última reunión. Caso 35.,sin revisar,36.18
+Colombia,activo,El grupo comentó que mejoró mucho en el segundo corte la semana pasada. Caso 36.,58,58.47
+Colombia,activo,El tutor manifestó que tuvo dificultades con la plataforma virtual durante el semestre. Caso 37.,ninguno,55.99
+Colombia,inactivo,El tutor manifestó que trabaja en las tardes y llega cansado durante el semestre. Caso 38.,13,44.74
+Colombia,inactivo,La docente manifestó que pidió cambio de horario por motivos de salud durante el semestre. Caso 39.,19,55.87
+Colombia,activo,El tutor manifestó que no pudo asistir por problemas de transporte durante el semestre. Caso 40.,sin revisar,54.18
+Colombia,activo,La docente indicó que trabaja en las tardes y llega cansado según el acta de seguimiento. Caso 41.,alto,45.35
+Colombia,activo,El grupo indicó que tuvo dificultades con la plataforma virtual durante el semestre. Caso 42.,29,48.77
+Colombia,activo,El grupo manifestó que necesita apoyo adicional en matemáticas en la última reunión. Caso 43.,alto,47.37
+Colombia,activo,La familia manifestó que trabaja en las tardes y llega cansado en la última reunión. Caso 44.,21,52.30
+Colombia,activo,El grupo reportó que necesita apoyo adicional en matemáticas según el acta de seguimiento. Caso 45.,ninguno,45.75
+Colombia,activo,El estudiante manifestó que trabaja en las tardes y llega cansado durante el semestre. Caso 46.,ninguno,55.45
+Colombia,activo,El tutor manifestó que mejoró mucho en el segundo corte en la última reunión. Caso 47.,43,30.82
+Colombia,activo,La familia indicó que pidió cambio de horario por motivos de salud según el acta de seguimiento. Caso 48.,14,47.18
+Colombia,activo,El estudiante manifestó que tuvo dificultades con la plataforma virtual en la última reunión. Caso 49.,35,33.15
+Colombia,activo,El tutor comentó que mejoró mucho en el segundo corte según el acta de seguimiento. Caso 50.,alto,45.17
+Colombia,activo,El estudiante comentó que mejoró mucho en el segundo corte la semana pasada. Caso 51.,53,55.17
+Colombia,activo,La docente manifestó que tuvo dificultades con la plataforma virtual durante el semestre. Caso 52.,alto,50.22
+Colombia,activo,La docente comentó que trabaja en las tardes y llega cansado según el acta de seguimiento. Caso 53.,58,48.89
+Colombia,activo,El estudiante reportó que tuvo dificultades con la plataforma virtual la semana pasada. Caso 54.,8,50.69
+Colombia,activo,El estudiante comentó que mejoró mucho en el segundo corte la semana pasada. Caso 55.,46,65.70
+Colombia,activo,El tutor comentó que tuvo dificultades con la plataforma virtual durante el semestre. Caso 56.,pendiente,38.94
+Colombia,activo,La familia comentó que necesita apoyo adicional en matemáticas en la última reunión. Caso 57.,alto,58.88
+Colombia,activo,El estudiante indicó que necesita apoyo adicional en matemáticas durante el semestre. Caso 58.,17,34.87
+Colombia,activo,El estudiante manifestó que trabaja en las tardes y llega cansado la semana pasada. Caso 59.,ninguno,45.33
+Colombia,activo,La familia comentó que tuvo dificultades con la plataforma virtual la semana pasada. Caso 60.,pendiente,51.64
+Colombia,activo,La familia indicó que no pudo asistir por problemas de transporte en la última reunión. Caso 61.,58,41.48
+Colombia,activo,El tutor manifestó que tuvo dificultades con la plataforma virtual según el acta de seguimiento. Caso 62.,ninguno,52.05
+Colombia,activo,La docente reportó que necesita apoyo adicional en matemáticas la semana pasada. Caso 63.,sin revisar,57.29
+Colombia,activo,El estudiante reportó que necesita apoyo adicional en matemáticas en la última reunión. Caso 64.,26,38.06
+Colombia,activo,El grupo comentó que tuvo dificultades con la plataforma virtual durante el semestre. Caso 65.,15,49.23
+Colombia,activo,La familia comentó que pidió cambio de horario por motivos de salud durante el semestre. Caso 66.,alto,46.23
+Colombia,activo,La familia comentó que mejoró mucho en el segundo corte según el acta de seguimiento. Caso 67.,51,30.60
+Colombia,activo,El estudiante indicó que necesita apoyo adicional en matemáticas en la última reunión. Caso 68.,40,48.13
+Colombia,activo,La docente comentó que no pudo asistir por problemas de transporte en la última reunión. Caso 69.,5,42.02
+Colombia,activo,El tutor indicó que no pudo asistir por problemas de transporte durante el semestre. Caso 70.,12,63.39
+Colombia,activo,El tutor indicó que tuvo dificultades con la plataforma virtual la semana pasada. Caso 71.,pendiente,41.24
+Colombia,activo,La docente reportó que no pudo asistir por problemas de transporte en la última reunión. Caso 72.,54,66.99
+Colombia,activo,El grupo reportó que trabaja en las tardes y llega cansado la semana pasada. Caso 73.,59,44.67
+Colombia,activo,El tutor manifestó que mejoró mucho en el segundo corte en la última reunión. Caso 74.,13,69.38
+Colombia,activo,El tutor comentó que trabaja en las tardes y llega cansado en la última reunión. Caso 75.,pendiente,55.39
+Colombia,activo,La familia reportó que no pudo asistir por problemas de transporte en la última reunión. Caso 76.,alto,54.54
+Colombia,activo,El tutor comentó que trabaja en las tardes y llega cansado según el acta de seguimiento. Caso 77.,ninguno,58.06
+Colombia,activo,La docente manifestó que necesita apoyo adicional en matemáticas la semana pasada. Caso 78.,ninguno,59.02
+Colombia,activo,La docente indicó que no pudo asistir por problemas de transporte durante el semestre. Caso 79.,ninguno,64.03
+Colombia,activo,El grupo manifestó que mejoró mucho en el segundo corte en la última reunión. Caso 80.,21,67.33
+Colombia,activo,La familia comentó que pidió cambio de horario por motivos de salud en la última reunión. Caso 81.,43,46.53
+Colombia,activo,La docente reportó que trabaja en las tardes y llega cansado en la última reunión. Caso 82.,sin revisar,37.50
+Colombia,activo,El estudiante reportó que tuvo dificultades con la plataforma virtual durante el semestre. Caso 83.,alto,23.28
+Colombia,activo,El tutor indicó que no pudo asistir por problemas de transporte durante el semestre. Caso 84.,pendiente,46.13
+Colombia,activo,La docente indicó que necesita apoyo adicional en matemáticas en la última reunión. Caso 85.,37,57.60
+Colombia,activo,La familia indicó que necesita apoyo adicional en matemáticas la semana pasada. Caso 86.,42,53.78
+Colombia,activo,El grupo comentó que tuvo dificultades con la plataforma virtual según el acta de seguimiento. Caso 87.,sin revisar,51.15
+Colombia,activo,La familia indicó que necesita apoyo adicional en matemáticas la semana pasada. Caso 88.,pendiente,46.50
+Colombia,activo,La docente comentó que no pudo asistir por problemas de transporte según el acta de seguimiento. Caso 89.,sin revisar,43.60
+Colombia,activo,El estudiante reportó que necesita apoyo adicional en matemáticas según el acta de seguimiento. Caso 90.,alto,47.16
+Colombia,activo,La familia indicó que tuvo dificultades con la plataforma virtual en la última reunión. Caso 91.,19,53.89
+Colombia,activo,La familia reportó que pidió cambio de horario por motivos de salud la semana pasada. Caso 92.,10,32.35
+Colombia,activo,El tutor reportó que necesita apoyo adicional en matemáticas durante el semestre. Caso 93.,ninguno,57.29
+Colombia,activo,El tutor indicó que trabaja en las tardes y llega cansado la semana pasada. Caso 94.,59,35.42
+Colombia,activo,El tutor manifestó que pidió cambio de horario por motivos de salud la semana pasada. Caso 95.,pendiente,48.42
+Colombia,activo,El estudiante comentó que no pudo asistir por problemas de transporte durante el semestre. Caso 96.,28,43.65
+Colombia,activo,La familia indicó que trabaja en las tardes y llega cansado durante el semestre. Caso 97.,pendiente,46.30
+Colombia,activo,El estudiante comentó que tuvo dificultades con la plataforma virtual según el acta de seguimiento. Caso 98.,41,39.52
+Colombia,activo,La docente manifestó que no pudo asistir por problemas de transporte en la última reunión. Caso 99.,51,38.44
+Colombia,activo,El estudiante reportó que no pudo asistir por problemas de transporte durante el semestre. Caso 100.,4,47.67
+Colombia,activo,La familia comentó que trabaja en las tardes y llega cansado la semana pasada. Caso 101.,pendiente,39.12
+Colombia,activo,La familia comentó que tuvo dificultades con la plataforma virtual durante el semestre. Caso 102.,3,74.55
+Colombia,activo,El tutor reportó que trabaja en las tardes y llega cansado según el acta de seguimiento. Caso 103.,12,45.79
+Colombia,activo,El grupo comentó que mejoró mucho en el segundo corte en la última reunión. Caso 104.,ninguno,43.38
+Colombia,activo,El grupo comentó que pidió cambio de horario por motivos de salud en la última reunión. Caso 105.,5,44.45
+Colombia,activo,El estudiante manifestó que no pudo asistir por problemas de transporte durante el semestre. Caso 106.,35,39.22
+Colombia,activo,El tutor manifestó que mejoró mucho en el segundo corte durante el semestre. Caso 107.,2,25.37
+Colombia,activo,La docente manifestó que trabaja en las tardes y llega cansado según el acta de seguimiento. Caso 108.,19,47.37
+Colombia,activo,El grupo comentó que no pudo asistir por problemas de transporte según el acta de seguimiento. Caso 109.,alto,53.04
+Colombia,activo,El estudiante reportó que no pudo asistir por problemas de transporte durante el semestre. Caso 110.,pendiente,34.89
+Colombia,activo,El estudiante indicó que pidió cambio de horario por motivos de salud durante el semestre. Caso 111.,ninguno,49.98
+Colombia,activo,El estudiante indicó que tuvo dificultades con la plataforma virtual durante el semestre. Caso 112.,sin revisar,37.83
+Colombia,activo,El grupo manifestó que mejoró mucho en el segundo corte durante el semestre. Caso 113.,46,49.57
+Colombia,activo,El grupo indicó que mejoró mucho en el segundo corte la semana pasada. Caso 114.,pendiente,53.52
+Colombia,activo,El grupo indicó que pidió cambio de horario por motivos de salud según el acta de seguimiento. Caso 115.,30,54.78
+Colombia,activo,La docente manifestó que pidió cambio de horario por motivos de salud en la última reunión. Caso 116.,2,54.28
+Colombia,activo,El estudiante indicó que trabaja en las tardes y llega cansado durante el semestre. Caso 117.,ninguno,42.88
+Colombia,activo,El tutor indicó que trabaja en las tardes y llega cansado según el acta de seguimiento. Caso 118.,50,58.72
+Colombia,activo,El tutor reportó que necesita apoyo adicional en matemáticas durante el semestre. Caso 119.,1,45.44
+Colombia,activo,La familia reportó que pidió cambio de horario por motivos de salud según el acta de seguimiento. Caso 120.,28,53.42
+Colombia,activo,El grupo comentó que no pudo asistir por problemas de transporte durante el semestre. Caso 121.,pendiente,56.96
+Colombia,activo,El grupo reportó que tuvo dificultades con la plataforma virtual en la última reunión. Caso 122.,8,46.88
+Colombia,activo,El tutor comentó que no pudo asistir por problemas de transporte según el acta de seguimiento. Caso 123.,ninguno,37.07
+Colombia,activo,El estudiante reportó que mejoró mucho en el segundo corte según el acta de seguimiento. Caso 124.,44,56.05
+Colombia,activo,El tutor reportó que necesita apoyo adicional en matemáticas durante el semestre. Caso 125.,59,38.74
+Colombia,activo,La docente comentó que tuvo dificultades con la plataforma virtual según el acta de seguimiento. Caso 126.,pendiente,41.00
+Colombia,activo,El grupo comentó que mejoró mucho en el segundo corte según el acta de seguimiento. Caso 127.,pendiente,38.89
+Colombia,activo,El grupo comentó que necesita apoyo adicional en matemáticas en la última reunión. Caso 128.,4,58.34
+Colombia,activo,El tutor comentó que necesita apoyo adicional en matemáticas durante el semestre. Caso 129.,alto,48.28
+Colombia,activo,El tutor indicó que mejoró mucho en el segundo corte en la última reunión. Caso 130.,36,27.42
+Colombia,activo,La familia manifestó que tuvo dificultades con la plataforma virtual según el acta de seguimiento. Caso 131.,alto,57.26
+Colombia,activo,La familia comentó que mejoró mucho en el segundo corte durante el semestre. Caso 132.,53,70.62
+Colombia,activo,La familia indicó que trabaja en las tardes y llega cansado durante el semestre. Caso 133.,44,67.91
+Colombia,activo,El estudiante comentó que pidió cambio de horario por motivos de salud durante el semestre. Caso 134.,2,44.23
+Colombia,activo,El estudiante manifestó que mejoró mucho en el segundo corte en la última reunión. Caso 135.,25,50.68
+Colombia,activo,La familia indicó que pidió cambio de horario por motivos de salud durante el semestre. Caso 136.,48,54.99
+Colombia,activo,El grupo reportó que mejoró mucho en el segundo corte durante el semestre. Caso 137.,pendiente,58.84
+Colombia,activo,El estudiante comentó que no pudo asistir por problemas de transporte durante el semestre. Caso 138.,12,50.25
+Colombia,activo,El grupo comentó que pidió cambio de horario por motivos de salud en la última reunión. Caso 139.,41,38.96
+Colombia,activo,La docente indicó que trabaja en las tardes y llega cansado en la última reunión. Caso 140.,sin revisar,57.45
+Colombia,activo,El estudiante comentó que mejoró mucho en el segundo corte según el acta de seguimiento. Caso 141.,42,56.05
+Colombia,activo,El grupo comentó que trabaja en las tardes y llega cansado en la última reunión. Caso 142.,2,36.59
+Colombia,activo,El estudiante manifestó que necesita apoyo adicional en matemáticas en la última reunión. Caso 143.,22,46.22
+Colombia,activo,La familia indicó que trabaja en las tardes y llega cansado según el acta de seguimiento. Caso 144.,18,52.58
+Colombia,activo,La familia indicó que necesita apoyo adicional en matemáticas en la última reunión. Caso 145.,56,49.86
+Colombia,activo,La familia manifestó que trabaja en las tardes y llega cansado según el acta de seguimiento. Caso 146.,ninguno,55.13
+Colombia,activo,La docente manifestó que necesita apoyo adicional en matemáticas según el acta de seguimiento. Caso 147.,pendiente,57.85
+Colombia,activo,La docente comentó que trabaja en las tardes y llega cansado según el acta de seguimiento. Caso 148.,sin revisar,55.31
+Colombia,activo,La docente manifestó que necesita apoyo adicional en matemáticas en la última reunión. Caso 149.,ninguno,48.74
+Colombia,activo,El tutor reportó que no pudo asistir por problemas de transporte durante el semestre. Caso 150.,51,36.40
+Colombia,activo,El grupo comentó que no pudo asistir por problemas de transporte en la última reunión. Caso 151.,56,56.04
+Colombia,activo,El grupo comentó que mejoró mucho en el segundo corte en la última reunión. Caso 152.,sin revisar,63.90
+Colombia,activo,El estudiante manifestó que mejoró mucho en el segundo corte según el acta de seguimiento. Caso 153.,pendiente,69.64
+Colombia,activo,El tutor manifestó que pidió cambio de horario por motivos de salud la semana pasada. Caso 154.,sin revisar,49.55
+Colombia,activo,La familia reportó que no pudo asistir por problemas de transporte en la última reunión. Caso 155.,29,49.52
+Colombia,activo,El estudiante comentó que necesita apoyo adicional en matemáticas según el acta de seguimiento. Caso 156.,16,64.34
+Colombia,activo,La familia reportó que pidió cambio de horario por motivos de salud durante el semestre. Caso 157.,24,64.27
+Colombia,activo,El grupo indicó que trabaja en las tardes y llega cansado en la última reunión. Caso 158.,58,53.28
+Colombia,activo,El grupo reportó que mejoró mucho en el segundo corte según el acta de seguimiento. Caso 159.,sin revisar,57.00
+Colombia,activo,La docente indicó que necesita apoyo adicional en matemáticas durante el semestre. Caso 160.,56,42.26
+Colombia,activo,El grupo comentó que no pudo asistir por problemas de transporte en la última reunión. Caso 161.,alto,55.71
+Colombia,activo,La docente manifestó que pidió cambio de horario por motivos de salud según el acta de seguimiento. Caso 162.,21,41.61
+Colombia,activo,El tutor indicó que no pudo asistir por problemas de transporte en la última reunión. Caso 163.,sin revisar,48.41
+Colombia,activo,El estudiante indicó que trabaja en las tardes y llega cansado según el acta de seguimiento. Caso 164.,26,48.63
+Colombia,activo,La familia manifestó que tuvo dificultades con la plataforma virtual en la última reunión. Caso 165.,46,45.17
+Colombia,activo,El estudiante reportó que mejoró mucho en el segundo corte en la última reunión. Caso 166.,alto,28.74
+Colombia,activo,La familia indicó que mejoró mucho en el segundo corte según el acta de seguimiento. Caso 167.,59,41.60
+Colombia,activo,El estudiante reportó que mejoró mucho en el segundo corte la semana pasada. Caso 168.,45,53.19
+Colombia,activo,El tutor comentó que pidió cambio de horario por motivos de salud la semana pasada. Caso 169.,pendiente,49.25
+Colombia,activo,La docente reportó que necesita apoyo adicional en matemáticas según el acta de seguimiento. Caso 170.,3,45.92
+Colombia,activo,El tutor indicó que pidió cambio de horario por motivos de salud durante el semestre. Caso 171.,7,54.15
+Colombia,activo,El tutor comentó que no pudo asistir por problemas de transporte según el acta de seguimiento. Caso 172.,4,56.75
+Colombia,activo,El tutor reportó que no pudo asistir por problemas de transporte en la última reunión. Caso 173.,32,58.33
+Colombia,activo,El grupo reportó que tuvo dificultades con la plataforma virtual durante el semestre. Caso 174.,sin revisar,41.78
+Colombia,activo,El tutor reportó que no pudo asistir por problemas de transporte la semana pasada. Caso 175.,alto,50.06
+Colombia,activo,La familia manifestó que necesita apoyo adicional en matemáticas en la última reunión. Caso 176.,15,46.50
+Colombia,activo,El grupo reportó que mejoró mucho en el segundo corte la semana pasada. Caso 177.,10,41.06
+Colombia,activo,El tutor comentó que mejoró mucho en el segundo corte durante el semestre. Caso 178.,alto,34.87
+Colombia,activo,El estudiante manifestó que mejoró mucho en el segundo corte durante el semestre. Caso 179.,18,48.85
+Colombia,activo,El grupo reportó que pidió cambio de horario por motivos de salud la semana pasada. Caso 180.,44,41.11
+Colombia,activo,El estudiante indicó que pidió cambio de horario por motivos de salud la semana pasada. Caso 181.,18,71.37
+Colombia,activo,El estudiante reportó que tuvo dificultades con la plataforma virtual en la última reunión. Caso 182.,33,48.85
+Colombia,activo,El estudiante reportó que trabaja en las tardes y llega cansado en la última reunión. Caso 183.,5,47.59
+Colombia,activo,El estudiante indicó que necesita apoyo adicional en matemáticas durante el semestre. Caso 184.,ninguno,45.86
+Colombia,activo,El estudiante manifestó que mejoró mucho en el segundo corte según el acta de seguimiento. Caso 185.,55,68.59
+Colombia,activo,El tutor manifestó que no pudo asistir por problemas de transporte según el acta de seguimiento. Caso 186.,41,40.41
+Colombia,activo,El estudiante manifestó que pidió cambio de horario por motivos de salud según el acta de seguimiento. Caso 187.,pendiente,48.22
+Colombia,activo,El grupo manifestó que trabaja en las tardes y llega cansado durante el semestre. Caso 188.,47,42.14
+Colombia,activo,El tutor indicó que no pudo asistir por problemas de transporte según el acta de seguimiento. Caso 189.,34,48.59
+Colombia,activo,La docente reportó que necesita apoyo adicional en matemáticas la semana pasada. Caso 190.,sin revisar,49.48
+Colombia,activo,La familia comentó que trabaja en las tardes y llega cansado según el acta de seguimiento. Caso 191.,pendiente,60.82
+Colombia,activo,La familia comentó que trabaja en las tardes y llega cansado en la última reunión. Caso 192.,9,35.67
+Colombia,activo,El tutor manifestó que no pudo asistir por problemas de transporte la semana pasada. Caso 193.,33,49.62
+Colombia,activo,El tutor indicó que trabaja en las tardes y llega cansado según el acta de seguimiento. Caso 194.,pendiente,66.00
+Colombia,activo,El estudiante manifestó que trabaja en las tardes y llega cansado en la última reunión. Caso 195.,alto,44.73
+Colombia,activo,El grupo manifestó que tuvo dificultades con la plataforma virtual en la última reunión. Caso 196.,sin revisar,48.06
+Colombia,activo,El tutor comentó que pidió cambio de horario por motivos de salud en la última reunión. Caso 197.,40,40.96
+Colombia,activo,El grupo comentó que trabaja en las tardes y llega cansado durante el semestre. Caso 198.,27,23.65
+Colombia,activo,La familia indicó que trabaja en las tardes y llega cansado en la última reunión. Caso 199.,alto,48.79
+Colombia,activo,La familia comentó que no pudo asistir por problemas de transporte durante el semestre. Caso 200.,pendiente,61.59
+Colombia,activo,El grupo comentó que tuvo dificultades con la plataforma virtual la semana pasada. Caso 201.,alto,45.15
+Colombia,activo,La docente reportó que pidió cambio de horario por motivos de salud durante el semestre. Caso 202.,53,31.37
+Colombia,activo,El tutor indicó que necesita apoyo adicional en matemáticas en la última reunión. Caso 203.,ninguno,52.50
+Colombia,activo,El tutor comentó que necesita apoyo adicional en matemáticas durante el semestre. Caso 204.,45,50.62
+Colombia,activo,El grupo comentó que pidió cambio de horario por motivos de salud en la última reunión. Caso 205.,sin revisar,59.84
+Colombia,activo,La docente reportó que tuvo dificultades con la plataforma virtual durante el semestre. Caso 206.,sin revisar,58.94
+Colombia,activo,El grupo indicó que no pudo asistir por problemas de transporte en la última reunión. Caso 207.,5,47.13
+Colombia,activo,El grupo reportó que no pudo asistir por problemas de transporte la semana pasada. Caso 208.,22,53.83
+Colombia,activo,El estudiante manifestó que pidió cambio de horario por motivos de salud en la última reunión. Caso 209.,pendiente,31.84
+Colombia,activo,La familia comentó que necesita apoyo adicional en matemáticas en la última reunión. Caso 210.,ninguno,60.97
+Colombia,activo,El grupo indicó que necesita apoyo adicional en matemáticas la semana pasada. Caso 211.,33,51.69
+Colombia,activo,La docente reportó que necesita apoyo adicional en matemáticas en la última reunión. Caso 212.,59,60.68
+Colombia,activo,El tutor comentó que trabaja en las tardes y llega cansado la semana pasada. Caso 213.,pendiente,60.46
+Colombia,activo,El tutor manifestó que trabaja en las tardes y llega cansado la semana pasada. Caso 214.,sin revisar,46.96
+Colombia,activo,El estudiante reportó que tuvo dificultades con la plataforma virtual según el acta de seguimiento. Caso 215.,58,48.34
+Colombia,activo,La docente comentó que trabaja en las tardes y llega cansado según el acta de seguimiento. Caso 216.,ninguno,41.08
+Colombia,activo,El estudiante comentó que tuvo dificultades con la plataforma virtual según el acta de seguimiento. Caso 217.,52,29.17
+Colombia,activo,El tutor manifestó que trabaja en las tardes y llega cansado según el acta de seguimiento. Caso 218.,pendiente,48.51
+Colombia,activo,El estudiante comentó que trabaja en las tardes y llega cansado en la última reunión. Caso 219.,ninguno,51.37
+Colombia,activo,La familia comentó que tuvo dificultades con la plataforma virtual en la última reunión. Caso 220.,4,38.97
+Colombia,activo,El estudiante reportó que trabaja en las tardes y llega cansado según el acta de seguimiento. Caso 221.,sin revisar,56.95
+Colombia,activo,El grupo manifestó que no pudo asistir por problemas de transporte la semana pasada. Caso 222.,52,50.81
+Colombia,activo,La familia indicó que trabaja en las tardes y llega cansado durante el semestre. Caso 223.,pendiente,54.37
+Colombia,activo,La docente manifestó que necesita apoyo adicional en matemáticas en la última reunión. Caso 224.,pendiente,42.13
+Colombia,activo,El tutor comentó que pidió cambio de horario por motivos de salud en la última reunión. Caso 225.,13,32.18
+Colombia,activo,El tutor manifestó que mejoró mucho en el segundo corte la semana pasada. Caso 226.,ninguno,57.61
+Colombia,activo,El tutor indicó que mejoró mucho en el segundo corte la semana pasada. Caso 227.,ninguno,55.94
+Colombia,activo,El grupo manifestó que trabaja en las tardes y llega cansado según el acta de seguimiento. Caso 228.,30,48.73
+Colombia,activo,El estudiante indicó que trabaja en las tardes y llega cansado la semana pasada. Caso 229.,31,45.62
+Colombia,activo,La docente comentó que mejoró mucho en el segundo corte según el acta de seguimiento. Caso 230.,5,47.06
+Colombia,activo,El estudiante manifestó que no pudo asistir por problemas de transporte la semana pasada. Caso 231.,14,48.46
+Colombia,activo,El grupo indicó que no pudo asistir por problemas de transporte según el acta de seguimiento. Caso 232.,ninguno,44.74
+Colombia,activo,El grupo reportó que necesita apoyo adicional en matemáticas durante el semestre. Caso 233.,ninguno,29.72
+Colombia,activo,El tutor manifestó que necesita apoyo adicional en matemáticas la semana pasada. Caso 234.,ninguno,57.67
+Colombia,activo,El grupo reportó que trabaja en las tardes y llega cansado la semana pasada. Caso 235.,1,34.88
+Colombia,activo,El tutor indicó que pidió cambio de horario por motivos de salud la semana pasada. Caso 236.,sin revisar,46.50
+Colombia,activo,La docente manifestó que mejoró mucho en el segundo corte durante el semestre. Caso 237.,pendiente,46.76
+Colombia,activo,El tutor comentó que trabaja en las tardes y llega cansado según el acta de seguimiento. Caso 238.,pendiente,52.44
+Colombia,inactivo,El tutor reportó que mejoró mucho en el segundo corte durante el semestre. Caso 239.,pendiente,33.70
+Colombia,activo,El grupo indicó que mejoró mucho en el segundo corte la semana pasada. Caso 240.,ninguno,61.91
+Colombia,activo,La docente indicó que pidió cambio de horario por motivos de salud en la última reunión. Caso 241.,15,56.40
+Colombia,activo,El tutor comentó que tuvo dificultades con la plataforma virtual la semana pasada. Caso 242.,38,57.55
+Colombia,activo,El tutor manifestó que trabaja en las tardes y llega cansado según el acta de seguimiento. Caso 243.,alto,62.53
+Colombia,activo,El grupo indicó que tuvo dificultades con la plataforma virtual en la última reunión. Caso 244.,ninguno,41.88
+Colombia,activo,La familia indicó que pidió cambio de horario por motivos de salud en la última reunión. Caso 245.,30,18.51
+Colombia,activo,El estudiante comentó que tuvo dificultades con la plataforma virtual en la última reunión. Caso 246.,sin revisar,53.20
+Colombia,activo,El estudiante comentó que no pudo asistir por problemas de transporte según el acta de seguimiento. Caso 247.,sin revisar,63.01
+Colombia,activo,El tutor reportó que no pudo asistir por problemas de transporte según el acta de seguimiento. Caso 248.,ninguno,61.52
+Colombia,activo,El grupo indicó que necesita apoyo adicional en matemáticas la semana pasada. Caso 249.,6,44.55
+Colombia,activo,La docente manifestó que mejoró mucho en el segundo corte durante el semestre. Caso 250.,8,48.99
+Colombia,activo,El grupo reportó que necesita apoyo adicional en matemáticas en la última reunión. Caso 251.,14,52.77
+Colombia,activo,La docente manifestó que mejoró mucho en el segundo corte en la última reunión. Caso 252.,19,31.85
+Colombia,activo,La docente indicó que mejoró mucho en el segundo corte en la última reunión. Caso 253.,54,43.26
+Colombia,activo,La familia reportó que pidió cambio de horario por motivos de salud en la última reunión. Caso 254.,24,43.57
+Colombia,activo,La familia manifestó que tuvo dificultades con la plataforma virtual durante el semestre. Caso 255.,alto,65.77
+Colombia,activo,El grupo reportó que mejoró mucho en el segundo corte en la última reunión. Caso 256.,54,43.43
+Colombia,activo,La docente indicó que pidió cambio de horario por motivos de salud la semana pasada. Caso 257.,alto,65.66
+Colombia,activo,La docente reportó que necesita apoyo adicional en matemáticas según el acta de seguimiento. Caso 258.,ninguno,50.09
+Colombia,activo,El grupo reportó que pidió cambio de horario por motivos de salud en la última reunión. Caso 259.,ninguno,33.20
+Colombia,activo,El grupo indicó que no pudo asistir por problemas de transporte según el acta de seguimiento. Caso 260.,ninguno,72.14
+Colombia,activo,El tutor manifestó que no pudo asistir por problemas de transporte en la última reunión. Caso 261.,54,40.26
+Colombia,activo,El grupo manifestó que mejoró mucho en el segundo corte en la última reunión. Caso 262.,34,56.17
+Colombia,activo,El grupo reportó que mejoró mucho en el segundo corte la semana pasada. Caso 263.,41,67.06
+Colombia,activo,El tutor manifestó que trabaja en las tardes y llega cansado en la última reunión. Caso 264.,57,44.65
+Colombia,activo,El grupo comentó que no pudo asistir por problemas de transporte la semana pasada. Caso 265.,24,37.69
+Colombia,activo,La docente comentó que trabaja en las tardes y llega cansado según el acta de seguimiento. Caso 266.,ninguno,60.41
+Colombia,activo,La familia manifestó que necesita apoyo adicional en matemáticas la semana pasada. Caso 267.,24,50.65
+Colombia,activo,El tutor reportó que mejoró mucho en el segundo corte en la última reunión. Caso 268.,ninguno,37.73
+Colombia,activo,La familia manifestó que mejoró mucho en el segundo corte durante el semestre. Caso 269.,49,39.19
+Colombia,activo,La familia comentó que trabaja en las tardes y llega cansado según el acta de seguimiento. Caso 270.,4,46.10
+Colombia,activo,La familia manifestó que mejoró mucho en el segundo corte según el acta de seguimiento. Caso 271.,44,59.64
+Colombia,activo,El estudiante reportó que no pudo asistir por problemas de transporte durante el semestre. Caso 272.,pendiente,47.13
+Colombia,activo,El estudiante manifestó que tuvo dificultades con la plataforma virtual durante el semestre. Caso 273.,pendiente,56.55
+Colombia,activo,La familia indicó que mejoró mucho en el segundo corte en la última reunión. Caso 274.,alto,66.53
+Colombia,activo,La familia reportó que necesita apoyo adicional en matemáticas durante el semestre. Caso 275.,alto,62.69
+Colombia,activo,La familia manifestó que no pudo asistir por problemas de transporte la semana pasada. Caso 276.,9,64.38
+Colombia,activo,El tutor manifestó que pidió cambio de horario por motivos de salud en la última reunión. Caso 277.,pendiente,62.32
+Colombia,activo,El tutor indicó que pidió cambio de horario por motivos de salud durante el semestre. Caso 278.,pendiente,33.91
+Colombia,activo,La familia indicó que pidió cambio de horario por motivos de salud según el acta de seguimiento. Caso 279.,48,62.23
+Colombia,activo,La familia comentó que no pudo asistir por problemas de transporte según el acta de seguimiento. Caso 280.,3,53.29
+Colombia,activo,La docente comentó que tuvo dificultades con la plataforma virtual según el acta de seguimiento. Caso 281.,21,48.76
+Colombia,activo,El tutor manifestó que necesita apoyo adicional en matemáticas según el acta de seguimiento. Caso 282.,48,39.15
+Colombia,activo,El estudiante comentó que no pudo asistir por problemas de transporte durante el semestre. Caso 283.,ninguno,34.11
+Colombia,activo,El estudiante indicó que mejoró mucho en el segundo corte durante el semestre. Caso 284.,sin revisar,38.89
+Colombia,activo,El tutor reportó que mejoró mucho en el segundo corte en la última reunión. Caso 285.,alto,49.79
+Colombia,activo,El tutor manifestó que no pudo asistir por problemas de transporte la semana pasada. Caso 286.,48,38.25
+Colombia,activo,La familia reportó que necesita apoyo adicional en matemáticas la semana pasada. Caso 287.,sin revisar,41.84
+Colombia,activo,La docente comentó que necesita apoyo adicional en matemáticas en la última reunión. Caso 288.,45,43.83
+Colombia,activo,El grupo indicó que trabaja en las tardes y llega cansado según el acta de seguimiento. Caso 289.,40,56.67
+Colombia,activo,El tutor comentó que pidió cambio de horario por motivos de salud la semana pasada. Caso 290.,alto,47.05
+Colombia,activo,El tutor indicó que pidió cambio de horario por motivos de salud la semana pasada. Caso 291.,pendiente,48.54
+Colombia,activo,La familia manifestó que trabaja en las tardes y llega cansado durante el semestre. Caso 292.,sin revisar,63.26
+Colombia,activo,La docente reportó que trabaja en las tardes y llega cansado en la última reunión. Caso 293.,alto,46.79
+Colombia,activo,El grupo comentó que tuvo dificultades con la plataforma virtual la semana pasada. Caso 294.,pendiente,55.99
+Colombia,activo,El tutor comentó que pidió cambio de horario por motivos de salud en la última reunión. Caso 295.,pendiente,39.43
+Colombia,activo,El tutor comentó que trabaja en las tardes y llega cansado la semana pasada. Caso 296.,sin revisar,53.29
+Colombia,activo,El estudiante reportó que necesita apoyo adicional en matemáticas durante el semestre. Caso 297.,3,51.20
+Colombia,activo,El estudiante manifestó que tuvo dificultades con la plataforma virtual en la última reunión. Caso 298.,sin revisar,51.75
+Colombia,activo,La familia manifestó que no pudo asistir por problemas de transporte la semana pasada. Caso 299.,18,45.34

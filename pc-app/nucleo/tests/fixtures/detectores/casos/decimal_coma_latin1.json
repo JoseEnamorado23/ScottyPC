@@ -1,0 +1,33 @@
+{
+  "descripcion": "Separador ';', coma decimal (también con puntos de miles) y codificación latin-1.",
+  "objetivo": null,
+  "formato": {
+    "separador": ";",
+    "codificacion": [
+      "cp1252",
+      "latin-1"
+    ],
+    "separador_decimal": ","
+  },
+  "columnas": {
+    "estatura": {
+      "tipo": "continua",
+      "confianza_minima": "alta"
+    },
+    "promedio": {
+      "tipo": "continua",
+      "confianza_minima": "alta"
+    },
+    "ciudad": {
+      "tipo": "nominal",
+      "confianza_minima": "alta"
+    },
+    "ingreso": {
+      "tipo": "continua",
+      "tipos_aceptables": [
+        "discreta"
+      ],
+      "confianza_minima": "alta"
+    }
+  }
+}

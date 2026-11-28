@@ -1,0 +1,301 @@
+beca,trabaja,repitente,transporte,resultado,deporte,sexo
+no,1,False,S,Dropout,No,F
+no,0,True,N,Graduate,Sí,M
+no,0,False,N,Dropout,si,F
+no,1,False,S,Graduate,si,F
+no,0,False,N,Dropout,si,F
+no,1,False,N,Graduate,Sí,M
+no,0,True,N,Graduate,no ,M
+sí,0,True,S,Graduate,No,M
+sí,0,True,N,Graduate,si,F
+no,1,False,N,Dropout,No,F
+sí,0,False,S,Graduate,Sí,M
+sí,0,True,N,Graduate,No,F
+no,0,True,N,Graduate,no ,M
+no,1,True,S,Dropout,Sí,F
+no,0,True,S,Graduate,No,M
+sí,1,True,N,Graduate,no ,M
+no,1,True,S,Graduate,Sí,M
+no,0,True,N,Graduate,no ,F
+sí,1,True,N,Graduate,Sí,M
+no,1,False,S,Graduate,No,M
+sí,0,False,N,Graduate,si,M
+no,1,True,S,Graduate,no ,F
+sí,0,False,N,Dropout,Sí,M
+sí,1,False,S,Dropout,no ,F
+no,1,True,N,Dropout,Sí,F
+sí,1,False,N,Dropout,si,F
+sí,0,False,N,Dropout,si,M
+no,0,True,S,Graduate,no ,F
+no,0,True,S,Graduate,si,F
+no,0,False,S,Dropout,si,M
+no,1,True,N,Graduate,No,F
+sí,0,True,S,Graduate,si,M
+no,1,False,S,Graduate,no ,M
+no,0,False,N,Dropout,no ,F
+no,1,False,S,Graduate,no ,F
+no,0,False,N,Graduate,Sí,M
+no,0,False,N,Graduate,si,F
+sí,1,True,N,Graduate,No,M
+sí,0,False,N,Graduate,si,M
+no,1,False,N,Graduate,no ,M
+sí,1,False,S,Graduate,No,M
+no,1,True,N,Dropout,No,M
+sí,0,True,S,Graduate,No,M
+no,1,False,S,Dropout,si,F
+sí,1,False,N,Graduate,si,M
+no,1,False,S,Dropout,no ,M
+sí,0,False,N,Dropout,no ,F
+sí,1,False,S,Dropout,si,M
+no,0,False,N,Dropout,No,M
+sí,0,True,N,Dropout,No,F
+sí,1,True,S,Graduate,No,F
+sí,1,False,S,Graduate,No,F
+no,1,False,N,Dropout,no ,M
+no,0,True,N,Graduate,Sí,F
+sí,0,True,S,Dropout,si,M
+no,1,True,N,Dropout,Sí,F
+no,0,False,S,Graduate,no ,M
+sí,1,False,N,Dropout,no ,F
+sí,0,True,S,Graduate,Sí,F
+sí,0,False,N,Dropout,Sí,M
+sí,1,True,N,Graduate,si,M
+no,1,True,N,Graduate,no ,M
+no,0,True,S,Graduate,no ,F
+no,0,False,S,Graduate,si,M
+no,1,True,N,Dropout,si,M
+no,1,False,S,Dropout,no ,M
+no,0,True,N,Dropout,si,F
+no,0,True,N,Graduate,No,F
+sí,0,True,S,Graduate,no ,F
+sí,1,False,N,Dropout,No,M
+no,0,True,S,Graduate,No,F
+no,0,True,S,Graduate,no ,M
+sí,0,False,S,Dropout,no ,M
+sí,0,False,N,Dropout,Sí,F
+sí,1,False,S,Dropout,Sí,M
+no,0,False,N,Graduate,No,M
+sí,0,True,N,Graduate,Sí,F
+sí,0,True,S,Dropout,No,M
+sí,0,False,S,Graduate,no ,F
+sí,1,True,S,Graduate,No,F
+no,1,False,N,Graduate,si,F
+no,1,True,S,Dropout,si,M
+sí,1,False,S,Dropout,no ,F
+no,0,True,N,Graduate,Sí,M
+no,1,False,N,Dropout,Sí,F
+sí,1,False,S,Dropout,no ,M
+no,1,False,S,Dropout,No,F
+sí,0,False,S,Dropout,no ,F
+sí,1,False,S,Dropout,no ,F
+sí,1,True,N,Dropout,si,F
+no,1,True,N,Dropout,Sí,M
+sí,0,True,S,Dropout,no ,F
+no,0,True,N,Graduate,si,M
+sí,1,True,N,Dropout,Sí,F
+no,0,True,N,Dropout,no ,M
+no,1,False,N,Dropout,si,M
+sí,0,False,S,Graduate,No,M
+no,1,True,S,Dropout,no ,F
+sí,1,True,N,Dropout,si,F
+sí,1,False,N,Graduate,Sí,M
+no,0,True,S,Graduate,no ,M
+no,1,True,N,Dropout,No,M
+sí,1,True,S,Graduate,Sí,F
+sí,1,False,N,Graduate,No,F
+sí,1,False,N,Graduate,si,M
+no,1,True,S,Graduate,no ,M
+sí,0,False,S,Dropout,no ,F
+no,0,False,S,Graduate,no ,M
+sí,0,True,S,Dropout,Sí,M
+no,1,False,S,Graduate,Sí,M
+no,1,True,N,Dropout,no ,M
+sí,1,True,S,Graduate,No,F
+no,1,True,S,Graduate,No,M
+sí,1,False,N,Dropout,No,F
+sí,0,True,S,Dropout,no ,M
+sí,1,False,S,Dropout,No,M
+sí,0,False,S,Dropout,no ,F
+no,1,False,S,Graduate,si,M
+sí,0,True,N,Dropout,Sí,F
+sí,1,False,S,Dropout,no ,F
+no,1,True,S,Dropout,No,M
+sí,0,False,S,Graduate,si,M
+sí,1,False,S,Graduate,Sí,M
+no,1,False,S,Graduate,No,M
+no,0,False,S,Dropout,No,M
+no,0,True,S,Graduate,si,M
+sí,0,True,N,Dropout,Sí,M
+sí,1,False,N,Dropout,si,F
+sí,0,False,S,Graduate,si,F
+sí,0,True,S,Graduate,no ,M
+sí,0,True,S,Graduate,Sí,F
+no,0,False,S,Dropout,Sí,F
+no,0,True,N,Graduate,no ,F
+sí,0,True,N,Graduate,no ,M
+sí,0,False,S,Graduate,No,F
+sí,1,True,S,Graduate,Sí,M
+no,1,False,N,Dropout,No,M
+no,0,False,S,Dropout,no ,M
+sí,1,False,N,Graduate,Sí,F
+no,0,False,S,Graduate,No,F
+sí,0,False,S,Dropout,no ,M
+sí,1,False,N,Graduate,si,F
+no,1,False,S,Graduate,si,F
+sí,0,True,N,Graduate,no ,F
+sí,0,True,N,Graduate,Sí,M
+no,1,True,S,Dropout,no ,F
+sí,0,False,S,Graduate,Sí,M
+no,1,False,N,Graduate,no ,F
+sí,1,True,S,Dropout,Sí,F
+sí,1,True,N,Graduate,No,M
+sí,1,False,S,Graduate,si,F
+no,1,False,N,Graduate,no ,M
+sí,1,False,S,Graduate,no ,F
+sí,1,True,S,Graduate,si,F
+no,1,True,N,Graduate,no ,F
+no,1,True,N,Dropout,no ,F
+sí,0,True,S,Graduate,Sí,M
+no,0,False,N,Graduate,no ,M
+no,0,False,S,Dropout,si,M
+no,1,True,S,Dropout,No,M
+no,0,True,N,Dropout,no ,F
+sí,1,False,S,Graduate,si,F
+sí,1,False,S,Graduate,Sí,M
+no,1,True,N,Dropout,no ,M
+no,0,False,N,Dropout,no ,F
+sí,0,False,S,Graduate,si,F
+no,0,False,S,Graduate,Sí,M
+sí,0,False,S,Dropout,no ,M
+no,0,False,N,Graduate,Sí,M
+sí,0,True,N,Dropout,Sí,M
+no,0,False,N,Graduate,si,M
+no,1,True,N,Graduate,si,F
+no,1,True,N,Graduate,no ,M
+no,0,False,N,Dropout,Sí,M
+no,0,True,S,Graduate,si,F
+no,1,True,S,Graduate,no ,F
+sí,0,False,N,Dropout,No,M
+sí,0,True,N,Graduate,si,F
+sí,0,False,S,Dropout,Sí,F
+sí,1,False,N,Dropout,no ,F
+no,1,False,N,Graduate,No,M
+sí,0,True,S,Graduate,si,F
+no,1,True,S,Graduate,si,F
+sí,1,True,N,Dropout,si,F
+no,0,False,S,Graduate,si,F
+sí,0,True,N,Dropout,si,M
+sí,0,True,N,Dropout,si,F
+sí,0,False,N,Dropout,si,F
+no,0,False,S,Dropout,si,M
+no,0,False,S,Dropout,No,F
+no,0,True,N,Dropout,Sí,F
+sí,1,False,N,Graduate,No,M
+no,0,True,N,Graduate,Sí,F
+no,0,False,S,Dropout,no ,M
+no,0,True,N,Dropout,si,F
+no,0,True,N,Dropout,si,M
+sí,1,False,S,Dropout,si,M
+no,1,False,N,Graduate,Sí,F
+no,1,False,S,Dropout,No,M
+no,0,False,N,Graduate,no ,M
+no,0,False,N,Dropout,Sí,F
+sí,1,True,N,Graduate,no ,M
+no,0,False,S,Graduate,Sí,M
+sí,1,False,S,Dropout,No,F
+no,1,True,S,Graduate,si,M
+no,0,False,S,Graduate,Sí,F
+sí,0,True,S,Graduate,si,M
+sí,1,False,S,Dropout,No,F
+no,1,False,S,Graduate,Sí,M
+no,0,False,S,Dropout,Sí,M
+sí,1,True,S,Graduate,No,M
+no,0,True,S,Dropout,si,F
+no,1,True,S,Dropout,si,M
+sí,0,True,N,Graduate,si,F
+sí,0,False,S,Dropout,no ,F
+no,1,True,N,Graduate,Sí,F
+no,1,False,S,Graduate,si,M
+sí,1,True,N,Dropout,No,F
+no,1,True,N,Graduate,No,M
+sí,0,False,S,Dropout,No,M
+sí,1,False,N,Graduate,no ,M
+sí,0,False,S,Graduate,si,F
+sí,1,False,N,Graduate,No,F
+sí,0,True,N,Graduate,Sí,F
+no,0,False,N,Dropout,si,M
+no,0,False,S,Dropout,No,F
+sí,1,False,N,Dropout,No,F
+no,1,True,S,Dropout,No,F
+sí,0,True,S,Graduate,Sí,F
+no,1,False,N,Dropout,no ,F
+no,1,True,N,Graduate,si,F
+no,1,False,S,Graduate,No,M
+no,0,False,S,Graduate,No,F
+sí,0,True,S,Graduate,Sí,F
+no,0,True,S,Graduate,si,F
+sí,0,True,S,Graduate,Sí,M
+no,0,True,N,Graduate,Sí,M
+no,0,True,N,Graduate,Sí,M
+sí,0,False,S,Graduate,no ,M
+no,1,False,N,Dropout,Sí,F
+no,1,False,N,Dropout,no ,M
+sí,1,False,S,Graduate,no ,M
+sí,0,True,N,Graduate,no ,M
+no,1,True,N,Dropout,Sí,M
+no,0,True,N,Graduate,Sí,F
+no,1,True,S,Graduate,si,F
+sí,1,True,S,Graduate,no ,F
+sí,1,True,N,Graduate,Sí,M
+sí,0,True,N,Dropout,si,F
+no,1,False,S,Dropout,No,M
+no,0,True,S,Graduate,Sí,F
+no,1,False,S,Graduate,no ,F
+no,1,True,N,Graduate,no ,M
+no,0,False,N,Dropout,No,F
+no,1,True,S,Dropout,No,F
+no,1,False,S,Graduate,No,F
+no,0,False,S,Dropout,no ,M
+sí,1,True,N,Dropout,Sí,M
+sí,0,False,S,Graduate,No,F
+sí,1,False,S,Graduate,Sí,M
+no,1,True,N,Graduate,no ,M
+no,1,True,N,Dropout,Sí,F
+sí,1,True,S,Dropout,No,M
+no,1,True,N,Graduate,si,F
+no,1,False,N,Graduate,No,M
+no,0,False,S,Dropout,Sí,F
+no,0,False,S,Dropout,si,M
+sí,0,False,N,Graduate,no ,F
+sí,1,False,N,Graduate,Sí,M
+no,0,False,N,Dropout,no ,F
+no,0,True,N,Dropout,si,F
+no,0,True,S,Graduate,no ,F
+no,1,True,S,Dropout,no ,M
+sí,1,True,S,Dropout,si,M
+sí,1,True,N,Dropout,si,M
+no,1,False,N,Graduate,si,M
+sí,1,False,S,Graduate,no ,M
+sí,1,True,N,Dropout,No,F
+no,0,False,S,Dropout,Sí,F
+no,1,True,S,Dropout,Sí,F
+no,0,False,N,Dropout,no ,M
+sí,1,True,N,Graduate,si,M
+no,0,False,N,Dropout,no ,M
+no,1,False,S,Dropout,No,M
+no,0,False,N,Graduate,si,M
+sí,1,False,N,Dropout,si,F
+sí,0,False,S,Graduate,si,F
+no,1,True,S,Graduate,si,M
+no,0,False,S,Graduate,no ,M
+no,1,True,N,Graduate,Sí,M
+sí,1,True,S,Graduate,no ,M
+no,0,False,N,Dropout,no ,M
+sí,1,True,N,Dropout,No,M
+no,1,True,N,Dropout,si,M
+sí,1,True,N,Dropout,si,M
+no,1,True,S,Dropout,si,M
+no,0,True,N,Graduate,Sí,F
+sí,0,False,N,Graduate,No,F
+sí,0,False,S,Graduate,no ,M
+no,0,False,N,Graduate,Sí,F

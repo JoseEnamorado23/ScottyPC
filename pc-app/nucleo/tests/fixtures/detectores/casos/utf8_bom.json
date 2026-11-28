@@ -1,0 +1,35 @@
+{
+  "descripcion": "UTF-8 con BOM, separador ',' y punto decimal; la primera columna no debe llevar el BOM.",
+  "objetivo": null,
+  "formato": {
+    "separador": ",",
+    "codificacion": [
+      "utf-8"
+    ],
+    "separador_decimal": ".",
+    "con_bom": true
+  },
+  "columnas": {
+    "jornada": {
+      "tipo": "nominal",
+      "tipos_aceptables": [
+        "ordinal"
+      ],
+      "confianza_minima": "baja",
+      "ambigua": true
+    },
+    "puntaje": {
+      "tipo": "continua",
+      "confianza_minima": "alta"
+    },
+    "año_ingreso": {
+      "tipo": "discreta",
+      "tipos_aceptables": [
+        "ordinal",
+        "nominal"
+      ],
+      "confianza_minima": "baja",
+      "ambigua": true
+    }
+  }
+}

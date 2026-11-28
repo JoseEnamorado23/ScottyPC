@@ -1,0 +1,99 @@
+{
+  "descripcion": "Escalas en texto: conocidas (ES/EN), con niveles faltantes, con espacios y mayúsculas inconsistentes, desconocidas, rangos y números guardados como texto.",
+  "objetivo": null,
+  "columnas": {
+    "satisfaccion": {
+      "tipo": "ordinal",
+      "confianza_minima": "alta",
+      "orden": [
+        "Muy bajo",
+        "Bajo",
+        "Medio",
+        "Alto",
+        "Muy alto"
+      ]
+    },
+    "frecuencia": {
+      "tipo": "ordinal",
+      "confianza_minima": "alta",
+      "orden": [
+        "Nunca",
+        "A veces",
+        "Siempre"
+      ]
+    },
+    "acuerdo": {
+      "tipo": "ordinal",
+      "confianza_minima": "alta",
+      "orden": [
+        "Strongly disagree",
+        "Disagree",
+        "Neutral",
+        "Agree",
+        "Strongly agree"
+      ]
+    },
+    "calidad": {
+      "tipo": "ordinal",
+      "confianza_minima": "alta",
+      "orden": [
+        "malo",
+        "regular",
+        "bueno",
+        "excelente"
+      ]
+    },
+    "nivel_sucio": {
+      "tipo": "ordinal",
+      "confianza_minima": "media",
+      "orden": [
+        "bajo",
+        "medio",
+        "alto"
+      ]
+    },
+    "categoria_premio": {
+      "tipo": "ordinal",
+      "tipos_aceptables": [
+        "nominal"
+      ],
+      "confianza_minima": "baja",
+      "ambigua": true
+    },
+    "ingreso_rango": {
+      "tipo": "ordinal",
+      "confianza_minima": "alta",
+      "orden": [
+        "<20k",
+        "20k-40k",
+        "40k-60k",
+        "60k+"
+      ]
+    },
+    "rango_edad": {
+      "tipo": "ordinal",
+      "confianza_minima": "alta",
+      "orden": [
+        "0-5",
+        "6-10",
+        "11-15",
+        "16-20"
+      ]
+    },
+    "puntaje_texto": {
+      "tipo": "discreta",
+      "confianza_minima": "media"
+    },
+    "nivel_curso": {
+      "tipo": "ordinal",
+      "confianza_minima": "media",
+      "orden": [
+        "Nivel 1",
+        "Nivel 2",
+        "Nivel 3",
+        "Nivel 4",
+        "Nivel 5"
+      ]
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "descripcion": "Cantidades anotadas con redondeo (pares, múltiplos de 5) y una medida con muchos valores poco repetidos: no son códigos aunque dejen huecos en el rango.",
+  "objetivo": null,
+  "columnas": {
+    "presion": {
+      "tipo": "discreta",
+      "confianza_minima": "alta"
+    },
+    "puntaje_5": {
+      "tipo": "discreta",
+      "tipos_aceptables": [
+        "ordinal"
+      ],
+      "confianza_minima": "media"
+    },
+    "insulina": {
+      "tipo": "discreta",
+      "tipos_aceptables": [
+        "continua"
+      ],
+      "confianza_minima": "media"
+    }
+  }
+}

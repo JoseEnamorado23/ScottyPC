@@ -1,0 +1,197 @@
+{
+  "dataset": "xAPI-Edu-Data.csv",
+  "estado": "pendiente_revision",
+  "objetivo": "Class",
+  "nota": "Sin filas de datos: solo nombres de columna, tipos y motivos agregados. 'tipo_propuesto' es una propuesta a revisar; cambie 'estado' a 'aprobada' cuando esté revisado.",
+  "filas": 480,
+  "formato": {
+    "separador": ",",
+    "codificacion": "utf-8",
+    "separador_decimal": ".",
+    "con_bom": false
+  },
+  "tasa_confianza_alta": 0.5882,
+  "columnas": {
+    "gender": {
+      "sugerido": {
+        "tipo": "binaria",
+        "confianza": "alta",
+        "tratamiento": "binaria",
+        "pregunta": false,
+        "motivo": "Solo tiene dos valores: F y M."
+      },
+      "tipo_propuesto": "binaria"
+    },
+    "NationalITy": {
+      "sugerido": {
+        "tipo": "nominal",
+        "confianza": "alta",
+        "tratamiento": "one_hot",
+        "pregunta": true,
+        "motivo": "Tiene 14 categorías de texto (Egypt, Iran, Iraq, Jordan, KW, Lybia, Morocco, Palestine…) sin números ni palabras que indiquen un orden."
+      },
+      "tipo_propuesto": "nominal"
+    },
+    "PlaceofBirth": {
+      "sugerido": {
+        "tipo": "nominal",
+        "confianza": "alta",
+        "tratamiento": "one_hot",
+        "pregunta": true,
+        "motivo": "Tiene 14 categorías de texto (Egypt, Iran, Iraq, Jordan, KuwaIT, Lybia, Morocco, Palestine…) sin números ni palabras que indiquen un orden."
+      },
+      "tipo_propuesto": "nominal"
+    },
+    "StageID": {
+      "sugerido": {
+        "tipo": "ordinal",
+        "confianza": "baja",
+        "tratamiento": "ordinal",
+        "pregunta": true,
+        "motivo": "Varios niveles (HighSchool, MiddleSchool) usan palabras de orden, pero no forman una escala conocida: el orden es una suposición."
+      },
+      "tipo_propuesto": "ordinal",
+      "nota": "lowerlevel < MiddleSchool < HighSchool."
+    },
+    "GradeID": {
+      "sugerido": {
+        "tipo": "ordinal",
+        "confianza": "media",
+        "tratamiento": "ordinal",
+        "pregunta": true,
+        "motivo": "Sus 10 niveles comparten un prefijo y se distinguen por un número: G-02 < G-04 < G-05 < G-06 < G-07 < G-08 < G-09 < G-10 < G-11 < G-12. No es una escala conocida: hay que confirmar el orden."
+      },
+      "tipo_propuesto": "ordinal",
+      "nota": "G-02 < ... < G-12."
+    },
+    "SectionID": {
+      "sugerido": {
+        "tipo": "nominal",
+        "confianza": "media",
+        "tratamiento": "one_hot",
+        "pregunta": true,
+        "motivo": "Sus niveles son letras o abreviaturas (A, B, C): pueden ser categorías o una escala (p. ej. notas A, B, C)."
+      },
+      "tipo_propuesto": "nominal",
+      "nota": "Secciones A, B, C."
+    },
+    "Topic": {
+      "sugerido": {
+        "tipo": "nominal",
+        "confianza": "alta",
+        "tratamiento": "one_hot",
+        "pregunta": true,
+        "motivo": "Tiene 12 categorías de texto (Arabic, Biology, Chemistry, English, French, Geology, History, IT…) sin números ni palabras que indiquen un orden."
+      },
+      "tipo_propuesto": "nominal"
+    },
+    "Semester": {
+      "sugerido": {
+        "tipo": "binaria",
+        "confianza": "alta",
+        "tratamiento": "binaria",
+        "pregunta": false,
+        "motivo": "Solo tiene dos valores: F y S."
+      },
+      "tipo_propuesto": "binaria"
+    },
+    "Relation": {
+      "sugerido": {
+        "tipo": "binaria",
+        "confianza": "alta",
+        "tratamiento": "binaria",
+        "pregunta": false,
+        "motivo": "Solo tiene dos valores: Father y Mum."
+      },
+      "tipo_propuesto": "binaria"
+    },
+    "raisedhands": {
+      "sugerido": {
+        "tipo": "discreta",
+        "confianza": "alta",
+        "tratamiento": "numerica",
+        "pregunta": false,
+        "motivo": "Tiene 82 valores enteros distintos (0 a 100) en 480 filas; cubren el 81 % del rango y ningún valor domina (los 3 más frecuentes suman el 19 %): es una cantidad. Los 11 picos están en valores redondos, como pasa con cantidades anotadas a mano."
+      },
+      "tipo_propuesto": "discreta"
+    },
+    "VisITedResources": {
+      "sugerido": {
+        "tipo": "discreta",
+        "confianza": "media",
+        "tratamiento": "numerica",
+        "pregunta": true,
+        "motivo": "Tiene 89 valores enteros distintos (0 a 99) en 480 filas; cubren el 89 % del rango, pero la frecuencia no baja de forma regular al alejarse del valor más común: puede ser una cantidad o códigos."
+      },
+      "tipo_propuesto": "discreta"
+    },
+    "AnnouncementsView": {
+      "sugerido": {
+        "tipo": "discreta",
+        "confianza": "alta",
+        "tratamiento": "numerica",
+        "pregunta": false,
+        "motivo": "Tiene 88 valores enteros distintos (0 a 98) en 480 filas; cubren el 89 % del rango y ningún valor domina (los 3 más frecuentes suman el 11 %): es una cantidad. Los 5 picos están en valores redondos, como pasa con cantidades anotadas a mano."
+      },
+      "tipo_propuesto": "discreta"
+    },
+    "Discussion": {
+      "sugerido": {
+        "tipo": "discreta",
+        "confianza": "alta",
+        "tratamiento": "numerica",
+        "pregunta": false,
+        "motivo": "Tiene 90 valores enteros distintos (1 a 99) en 480 filas; cubren el 91 % del rango y ningún valor domina (los 3 más frecuentes suman el 14 %): es una cantidad. Los 8 picos están en valores redondos, como pasa con cantidades anotadas a mano."
+      },
+      "tipo_propuesto": "discreta"
+    },
+    "ParentAnsweringSurvey": {
+      "sugerido": {
+        "tipo": "binaria",
+        "confianza": "alta",
+        "tratamiento": "binaria",
+        "pregunta": false,
+        "motivo": "Solo tiene dos valores: No y Yes."
+      },
+      "tipo_propuesto": "binaria"
+    },
+    "ParentschoolSatisfaction": {
+      "sugerido": {
+        "tipo": "binaria",
+        "confianza": "alta",
+        "tratamiento": "binaria",
+        "pregunta": false,
+        "motivo": "Solo tiene dos valores: Bad y Good."
+      },
+      "tipo_propuesto": "binaria"
+    },
+    "StudentAbsenceDays": {
+      "sugerido": {
+        "tipo": "binaria",
+        "confianza": "alta",
+        "tratamiento": "binaria",
+        "pregunta": false,
+        "motivo": "Solo tiene dos valores: Above-7 y Under-7."
+      },
+      "tipo_propuesto": "binaria",
+      "tipos_aceptables": [
+        "ordinal"
+      ],
+      "nota": "Under-7 / Above-7."
+    },
+    "Class": {
+      "sugerido": {
+        "tipo": "nominal",
+        "confianza": "media",
+        "tratamiento": "one_hot",
+        "pregunta": false,
+        "motivo": "Sus niveles son letras o abreviaturas (H, L, M): pueden ser categorías o una escala (p. ej. notas A, B, C)."
+      },
+      "tipo_propuesto": "ordinal",
+      "tipos_aceptables": [
+        "nominal"
+      ],
+      "nota": "Objetivo: L < M < H."
+    }
+  }
+}

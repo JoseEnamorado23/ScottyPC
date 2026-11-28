@@ -1,0 +1,50 @@
+{
+  "descripcion": "Identificadores secuenciales, alfanuméricos, UUID y documentos; 'codigo_grupo' e 'id_sede' tienen nombre de identificador pero no lo son.",
+  "objetivo": null,
+  "columnas": {
+    "consecutivo": {
+      "tipo": "identificador",
+      "confianza_minima": "alta",
+      "excluida": true
+    },
+    "codigo_estudiante": {
+      "tipo": "identificador",
+      "confianza_minima": "alta",
+      "excluida": true
+    },
+    "uuid": {
+      "tipo": "identificador",
+      "confianza_minima": "alta",
+      "excluida": true
+    },
+    "documento": {
+      "tipo": "identificador",
+      "tipos_aceptables": [
+        "dato_personal"
+      ],
+      "confianza_minima": "alta",
+      "excluida": true
+    },
+    "cedula_texto": {
+      "tipo": "dato_personal",
+      "tipos_aceptables": [
+        "identificador"
+      ],
+      "confianza_minima": "alta",
+      "excluida": true
+    },
+    "codigo_grupo": {
+      "tipo": "nominal",
+      "tipos_aceptables": [
+        "ordinal",
+        "discreta"
+      ],
+      "confianza_minima": "baja",
+      "ambigua": true
+    },
+    "id_sede": {
+      "tipo": "nominal",
+      "confianza_minima": "baja"
+    }
+  }
+}

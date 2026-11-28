@@ -1,0 +1,38 @@
+{
+  "descripcion": "Correos válidos y malformados, nombres completos y teléfonos colombianos (todo inventado).",
+  "objetivo": null,
+  "columnas": {
+    "nombre_completo": {
+      "tipo": "dato_personal",
+      "confianza_minima": "alta",
+      "excluida": true
+    },
+    "correo": {
+      "tipo": "dato_personal",
+      "confianza_minima": "alta",
+      "excluida": true
+    },
+    "correo_contacto": {
+      "tipo": "dato_personal",
+      "confianza_minima": "alta",
+      "excluida": true
+    },
+    "telefono": {
+      "tipo": "dato_personal",
+      "confianza_minima": "alta",
+      "excluida": true
+    },
+    "celular_numerico": {
+      "tipo": "dato_personal",
+      "tipos_aceptables": [
+        "identificador"
+      ],
+      "confianza_minima": "alta",
+      "excluida": true
+    },
+    "programa": {
+      "tipo": "nominal",
+      "confianza_minima": "alta"
+    }
+  }
+}

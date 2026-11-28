@@ -1,0 +1,404 @@
+{
+  "dataset": "DropOut.csv",
+  "estado": "pendiente_revision",
+  "objetivo": "Target",
+  "nota": "Sin filas de datos: solo nombres de columna, tipos y motivos agregados. 'tipo_propuesto' es una propuesta a revisar; cambie 'estado' a 'aprobada' cuando esté revisado.",
+  "filas": 4424,
+  "formato": {
+    "separador": ";",
+    "codificacion": "utf-8",
+    "separador_decimal": ".",
+    "con_bom": true
+  },
+  "tasa_confianza_alta": 0.6486,
+  "columnas": {
+    "Marital status": {
+      "sugerido": {
+        "tipo": "nominal",
+        "confianza": "baja",
+        "tratamiento": "one_hot",
+        "pregunta": true,
+        "motivo": "Tiene 6 valores enteros distintos (1 a 6) en 4.424 filas; la frecuencia sube y baja sin seguir el orden de los valores: pueden ser códigos de categoría."
+      },
+      "tipo_propuesto": "nominal",
+      "nota": "Códigos 1-6 (soltero, casado, viudo...): sin orden."
+    },
+    "Application mode": {
+      "sugerido": {
+        "tipo": "nominal",
+        "confianza": "alta",
+        "tratamiento": "one_hot",
+        "pregunta": true,
+        "motivo": "Tiene 18 valores enteros distintos (1 a 57) en 4.424 filas; ocupan solo el 32 % del rango y su frecuencia sube y baja sin patrón (6 picos): son códigos de categoría, no cantidades."
+      },
+      "tipo_propuesto": "nominal",
+      "nota": "Códigos de la vía de ingreso."
+    },
+    "Application order": {
+      "sugerido": {
+        "tipo": "ordinal",
+        "confianza": "baja",
+        "tratamiento": "ordinal",
+        "pregunta": true,
+        "motivo": "Tiene 8 valores enteros distintos (0 a 9) en 4.424 filas: pueden ser una escala ordenada, un conteo o códigos."
+      },
+      "tipo_propuesto": "ordinal",
+      "tipos_aceptables": [
+        "discreta"
+      ],
+      "nota": "Orden de preferencia de la solicitud (0 = primera)."
+    },
+    "Course": {
+      "sugerido": {
+        "tipo": "nominal",
+        "confianza": "alta",
+        "tratamiento": "one_hot",
+        "pregunta": true,
+        "motivo": "Tiene 17 valores enteros distintos (33 a 9.991) en 4.424 filas; ocupan solo el 0 % del rango y su frecuencia sube y baja sin patrón (17 picos): son códigos de categoría, no cantidades."
+      },
+      "tipo_propuesto": "nominal",
+      "nota": "Códigos de programa."
+    },
+    "Daytime/evening attendance\t": {
+      "sugerido": {
+        "tipo": "binaria",
+        "confianza": "alta",
+        "tratamiento": "numerica",
+        "pregunta": false,
+        "motivo": "Solo tiene dos valores: 0 y 1."
+      },
+      "tipo_propuesto": "binaria"
+    },
+    "Previous qualification": {
+      "sugerido": {
+        "tipo": "nominal",
+        "confianza": "alta",
+        "tratamiento": "one_hot",
+        "pregunta": true,
+        "motivo": "Tiene 17 valores enteros distintos (1 a 43) en 4.424 filas; ocupan solo el 40 % del rango y su frecuencia sube y baja sin patrón (4 picos): son códigos de categoría, no cantidades."
+      },
+      "tipo_propuesto": "nominal",
+      "nota": "Códigos de titulación previa."
+    },
+    "Previous qualification (grade)": {
+      "sugerido": {
+        "tipo": "continua",
+        "confianza": "alta",
+        "tratamiento": "numerica",
+        "pregunta": false,
+        "motivo": "Tiene 101 valores decimales distintos en 4.424 filas."
+      },
+      "tipo_propuesto": "continua"
+    },
+    "Nacionality": {
+      "sugerido": {
+        "tipo": "nominal",
+        "confianza": "alta",
+        "tratamiento": "one_hot",
+        "pregunta": true,
+        "motivo": "Tiene 21 valores enteros distintos (1 a 109) en 4.424 filas; ocupan solo el 19 % del rango y su frecuencia sube y baja sin patrón (6 picos): son códigos de categoría, no cantidades."
+      },
+      "tipo_propuesto": "nominal",
+      "nota": "Códigos de nacionalidad."
+    },
+    "Mother's qualification": {
+      "sugerido": {
+        "tipo": "nominal",
+        "confianza": "media",
+        "tratamiento": "one_hot",
+        "pregunta": true,
+        "motivo": "Tiene 29 valores enteros distintos (1 a 44) en 4.424 filas; la frecuencia sube y baja sin seguir el orden de los valores (4 picos claros): pueden ser códigos de categoría o una cantidad redondeada."
+      },
+      "tipo_propuesto": "nominal",
+      "nota": "Códigos de nivel educativo; el número no sigue el nivel."
+    },
+    "Father's qualification": {
+      "sugerido": {
+        "tipo": "nominal",
+        "confianza": "media",
+        "tratamiento": "one_hot",
+        "pregunta": true,
+        "motivo": "Tiene 34 valores enteros distintos (1 a 44) en 4.424 filas; la frecuencia sube y baja sin seguir el orden de los valores (3 picos claros): pueden ser códigos de categoría o una cantidad redondeada."
+      },
+      "tipo_propuesto": "nominal",
+      "nota": "Códigos de nivel educativo; el número no sigue el nivel."
+    },
+    "Mother's occupation": {
+      "sugerido": {
+        "tipo": "nominal",
+        "confianza": "alta",
+        "tratamiento": "one_hot",
+        "pregunta": true,
+        "motivo": "Tiene 32 valores enteros distintos (0 a 194) en 4.424 filas; ocupan solo el 16 % del rango y su frecuencia sube y baja sin patrón (6 picos): son códigos de categoría, no cantidades."
+      },
+      "tipo_propuesto": "nominal",
+      "nota": "Códigos de ocupación."
+    },
+    "Father's occupation": {
+      "sugerido": {
+        "tipo": "nominal",
+        "confianza": "alta",
+        "tratamiento": "one_hot",
+        "pregunta": true,
+        "motivo": "Tiene 46 valores enteros distintos (0 a 195) en 4.424 filas; ocupan solo el 23 % del rango y su frecuencia sube y baja sin patrón (7 picos): son códigos de categoría, no cantidades."
+      },
+      "tipo_propuesto": "nominal",
+      "nota": "Códigos de ocupación."
+    },
+    "Admission grade": {
+      "sugerido": {
+        "tipo": "continua",
+        "confianza": "alta",
+        "tratamiento": "numerica",
+        "pregunta": false,
+        "motivo": "Tiene 620 valores decimales distintos en 4.424 filas."
+      },
+      "tipo_propuesto": "continua"
+    },
+    "Displaced": {
+      "sugerido": {
+        "tipo": "binaria",
+        "confianza": "alta",
+        "tratamiento": "numerica",
+        "pregunta": false,
+        "motivo": "Solo tiene dos valores: 0 y 1."
+      },
+      "tipo_propuesto": "binaria"
+    },
+    "Educational special needs": {
+      "sugerido": {
+        "tipo": "binaria",
+        "confianza": "alta",
+        "tratamiento": "numerica",
+        "pregunta": false,
+        "motivo": "Solo tiene dos valores: 0 y 1."
+      },
+      "tipo_propuesto": "binaria"
+    },
+    "Debtor": {
+      "sugerido": {
+        "tipo": "binaria",
+        "confianza": "alta",
+        "tratamiento": "numerica",
+        "pregunta": false,
+        "motivo": "Solo tiene dos valores: 0 y 1."
+      },
+      "tipo_propuesto": "binaria"
+    },
+    "Tuition fees up to date": {
+      "sugerido": {
+        "tipo": "binaria",
+        "confianza": "alta",
+        "tratamiento": "numerica",
+        "pregunta": false,
+        "motivo": "Solo tiene dos valores: 0 y 1."
+      },
+      "tipo_propuesto": "binaria"
+    },
+    "Gender": {
+      "sugerido": {
+        "tipo": "binaria",
+        "confianza": "alta",
+        "tratamiento": "numerica",
+        "pregunta": false,
+        "motivo": "Solo tiene dos valores: 0 y 1."
+      },
+      "tipo_propuesto": "binaria"
+    },
+    "Scholarship holder": {
+      "sugerido": {
+        "tipo": "binaria",
+        "confianza": "alta",
+        "tratamiento": "numerica",
+        "pregunta": false,
+        "motivo": "Solo tiene dos valores: 0 y 1."
+      },
+      "tipo_propuesto": "binaria"
+    },
+    "Age at enrollment": {
+      "sugerido": {
+        "tipo": "discreta",
+        "confianza": "alta",
+        "tratamiento": "numerica",
+        "pregunta": false,
+        "motivo": "Tiene 46 valores enteros distintos (17 a 70) en 4.424 filas; cubren el 85 % del rango y la frecuencia baja de forma regular al alejarse del valor más común: es una cantidad."
+      },
+      "tipo_propuesto": "discreta"
+    },
+    "International": {
+      "sugerido": {
+        "tipo": "binaria",
+        "confianza": "alta",
+        "tratamiento": "numerica",
+        "pregunta": false,
+        "motivo": "Solo tiene dos valores: 0 y 1."
+      },
+      "tipo_propuesto": "binaria"
+    },
+    "Curricular units 1st sem (credited)": {
+      "sugerido": {
+        "tipo": "discreta",
+        "confianza": "alta",
+        "tratamiento": "numerica",
+        "pregunta": false,
+        "motivo": "Tiene 21 valores enteros distintos (0 a 20) en 4.424 filas; cubren el 100 % del rango y la frecuencia baja de forma regular al alejarse del valor más común: es una cantidad."
+      },
+      "tipo_propuesto": "discreta"
+    },
+    "Curricular units 1st sem (enrolled)": {
+      "sugerido": {
+        "tipo": "discreta",
+        "confianza": "alta",
+        "tratamiento": "numerica",
+        "pregunta": false,
+        "motivo": "Tiene 23 valores enteros distintos (0 a 26) en 4.424 filas; cubren el 85 % del rango y la frecuencia baja de forma regular al alejarse del valor más común: es una cantidad."
+      },
+      "tipo_propuesto": "discreta"
+    },
+    "Curricular units 1st sem (evaluations)": {
+      "sugerido": {
+        "tipo": "discreta",
+        "confianza": "alta",
+        "tratamiento": "numerica",
+        "pregunta": false,
+        "motivo": "Tiene 35 valores enteros distintos (0 a 45) en 4.424 filas; cubren el 76 % del rango y la frecuencia baja de forma regular al alejarse del valor más común: es una cantidad."
+      },
+      "tipo_propuesto": "discreta"
+    },
+    "Curricular units 1st sem (approved)": {
+      "sugerido": {
+        "tipo": "discreta",
+        "confianza": "media",
+        "tratamiento": "numerica",
+        "pregunta": true,
+        "motivo": "Tiene 23 valores enteros distintos (0 a 26) en 4.424 filas; cubren el 85 % del rango, pero la frecuencia no baja de forma regular al alejarse del valor más común: puede ser una cantidad o códigos."
+      },
+      "tipo_propuesto": "discreta"
+    },
+    "Curricular units 1st sem (grade)": {
+      "sugerido": {
+        "tipo": "continua",
+        "confianza": "alta",
+        "tratamiento": "numerica",
+        "pregunta": false,
+        "motivo": "Tiene 805 valores decimales distintos en 4.424 filas."
+      },
+      "tipo_propuesto": "continua"
+    },
+    "Curricular units 1st sem (without evaluations)": {
+      "sugerido": {
+        "tipo": "discreta",
+        "confianza": "alta",
+        "tratamiento": "numerica",
+        "pregunta": false,
+        "motivo": "Tiene 11 valores enteros distintos (0 a 12) en 4.424 filas; cubren el 85 % del rango y la frecuencia baja de forma regular al alejarse del valor más común: es una cantidad."
+      },
+      "tipo_propuesto": "discreta"
+    },
+    "Curricular units 2nd sem (credited)": {
+      "sugerido": {
+        "tipo": "discreta",
+        "confianza": "alta",
+        "tratamiento": "numerica",
+        "pregunta": false,
+        "motivo": "Tiene 19 valores enteros distintos (0 a 19) en 4.424 filas; cubren el 95 % del rango y la frecuencia baja de forma regular al alejarse del valor más común: es una cantidad."
+      },
+      "tipo_propuesto": "discreta"
+    },
+    "Curricular units 2nd sem (enrolled)": {
+      "sugerido": {
+        "tipo": "discreta",
+        "confianza": "alta",
+        "tratamiento": "numerica",
+        "pregunta": false,
+        "motivo": "Tiene 22 valores enteros distintos (0 a 23) en 4.424 filas; cubren el 92 % del rango y la frecuencia baja de forma regular al alejarse del valor más común: es una cantidad."
+      },
+      "tipo_propuesto": "discreta"
+    },
+    "Curricular units 2nd sem (evaluations)": {
+      "sugerido": {
+        "tipo": "discreta",
+        "confianza": "alta",
+        "tratamiento": "numerica",
+        "pregunta": false,
+        "motivo": "Tiene 30 valores enteros distintos (0 a 33) en 4.424 filas; cubren el 88 % del rango y la frecuencia baja de forma regular al alejarse del valor más común: es una cantidad."
+      },
+      "tipo_propuesto": "discreta"
+    },
+    "Curricular units 2nd sem (approved)": {
+      "sugerido": {
+        "tipo": "discreta",
+        "confianza": "media",
+        "tratamiento": "numerica",
+        "pregunta": true,
+        "motivo": "Tiene 20 valores enteros distintos (0 a 20) en 4.424 filas; cubren el 95 % del rango, pero la frecuencia no baja de forma regular al alejarse del valor más común: puede ser una cantidad o códigos."
+      },
+      "tipo_propuesto": "discreta"
+    },
+    "Curricular units 2nd sem (grade)": {
+      "sugerido": {
+        "tipo": "continua",
+        "confianza": "alta",
+        "tratamiento": "numerica",
+        "pregunta": false,
+        "motivo": "Tiene 786 valores decimales distintos en 4.424 filas."
+      },
+      "tipo_propuesto": "continua"
+    },
+    "Curricular units 2nd sem (without evaluations)": {
+      "sugerido": {
+        "tipo": "discreta",
+        "confianza": "alta",
+        "tratamiento": "numerica",
+        "pregunta": false,
+        "motivo": "Tiene 10 valores enteros distintos (0 a 12) en 4.424 filas; cubren el 77 % del rango y la frecuencia baja de forma regular al alejarse del valor más común: es una cantidad."
+      },
+      "tipo_propuesto": "discreta"
+    },
+    "Unemployment rate": {
+      "sugerido": {
+        "tipo": "continua",
+        "confianza": "alta",
+        "tratamiento": "numerica",
+        "pregunta": false,
+        "motivo": "Tiene 10 valores decimales distintos en 4.424 filas."
+      },
+      "tipo_propuesto": "continua"
+    },
+    "Inflation rate": {
+      "sugerido": {
+        "tipo": "continua",
+        "confianza": "media",
+        "tratamiento": "numerica",
+        "pregunta": true,
+        "motivo": "Tiene decimales pero solo 9 valores distintos: puede ser una cantidad o una escala."
+      },
+      "tipo_propuesto": "continua",
+      "nota": "Una tasa por cohorte: pocos valores, pero es una cantidad."
+    },
+    "GDP": {
+      "sugerido": {
+        "tipo": "continua",
+        "confianza": "alta",
+        "tratamiento": "numerica",
+        "pregunta": false,
+        "motivo": "Tiene 10 valores decimales distintos en 4.424 filas."
+      },
+      "tipo_propuesto": "continua"
+    },
+    "Target": {
+      "sugerido": {
+        "tipo": "nominal",
+        "confianza": "media",
+        "tratamiento": "one_hot",
+        "pregunta": false,
+        "motivo": "Tiene 3 categorías de texto (Dropout, Enrolled, Graduate) que no forman una escala conocida; si tienen un orden, solo usted lo sabe."
+      },
+      "tipo_propuesto": "nominal",
+      "tipos_aceptables": [
+        "ordinal"
+      ],
+      "nota": "Objetivo: Dropout / Enrolled / Graduate."
+    }
+  }
+}

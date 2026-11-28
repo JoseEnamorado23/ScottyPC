@@ -1,0 +1,57 @@
+{
+  "descripcion": "Faltantes disfrazados: 999 y -1 lejos del resto, NA, N/A, -, ? y vacío.",
+  "objetivo": null,
+  "columnas": {
+    "edad": {
+      "tipo": "discreta",
+      "confianza_minima": "alta",
+      "faltantes": [
+        "999"
+      ]
+    },
+    "ingreso": {
+      "tipo": "discreta",
+      "tipos_aceptables": [
+        "continua"
+      ],
+      "confianza_minima": "alta",
+      "faltantes": [
+        "-1"
+      ]
+    },
+    "nota": {
+      "tipo": "continua",
+      "confianza_minima": "alta",
+      "faltantes": [
+        "NA",
+        "N/A"
+      ]
+    },
+    "estrato": {
+      "tipo": "ordinal",
+      "tipos_aceptables": [
+        "discreta"
+      ],
+      "confianza_minima": "baja",
+      "ambigua": true,
+      "faltantes": [
+        "-"
+      ]
+    },
+    "ciudad": {
+      "tipo": "nominal",
+      "confianza_minima": "alta",
+      "faltantes": [
+        "?",
+        "(vacío)"
+      ]
+    },
+    "sexo": {
+      "tipo": "binaria",
+      "confianza_minima": "alta",
+      "faltantes": [
+        "(vacío)"
+      ]
+    }
+  }
+}
