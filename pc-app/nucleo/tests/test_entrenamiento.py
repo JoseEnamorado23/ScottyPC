@@ -257,3 +257,90 @@ def test_la_cli_desactiva_la_estimacion(tmp_path, monkeypatch):
     cli_entrenar.ejecutar_entrenar(tmp_path / "x.csv", ruta, tmp_path / "x.scotty", sin_estimacion=True)
     cli_entrenar.ejecutar_entrenar(tmp_path / "x.csv", ruta, tmp_path / "x.scotty")
     assert [o.estimar_tiempo for o in vistas] == [False, True]
+
+
+# --- Esquema sugerido (v0.7, fase 2) ----------------------------------------------------------------------------
+
+
+def test_aplicar_confianza_alta_falla_listando_las_columnas_que_preguntan(tmp_path):
+    with pytest.raises(ErrorPolitica, match="necesitan una decisión explícita") as error:
+        entrenar(dataset(), decisiones(esquema={"politica": "aplicar_confianza_alta"}), salida=tmp_path / "x.scotty")
+    pendientes = {p["columna"]: p for p in error.value.detalle["pendientes"]}
+    assert set(pendientes) == {"Horas", "Creditos", "Sede"}
+    assert all(p["pregunta"] and len(p["opciones"]) >= 2 for p in pendientes.values())
+    assert "Sede" in str(error.value) and "Opciones:" in str(error.value)
+
+
+def test_exigir_todo_pide_cada_columna_menos_el_objetivo(tmp_path):
+    with pytest.raises(ErrorPolitica) as error:
+        entrenar(dataset(), decisiones(esquema={"politica": "exigir_todo",
+                                                "decisiones": {"Horas": "numerica"}}), salida=tmp_path / "x.scotty")
+    assert {p["columna"] for p in error.value.detalle["pendientes"]} == {
+        "Tutoria", "Nivel", "Creditos", "Sede", "Edad", "Nota"}
+
+
+def test_esquema_con_claves_o_tratamientos_desconocidos(tmp_path):
+    with pytest.raises(ErrorEntrenamiento, match="Claves desconocidas en 'esquema'"):
+        entrenar(dataset(), decisiones(esquema={"adivinar": True}), salida=tmp_path / "x.scotty")
+    with pytest.raises(ErrorEntrenamiento, match="Tratamiento no válido"):
+        entrenar(dataset(), decisiones(esquema={"decisiones": {"Sede": "magia"}}), salida=tmp_path / "x.scotty")
+
+
+def test_esquema_aplicado_queda_en_el_registro_y_la_identidad_se_excluye(tmp_path):
+    datos = dataset()
+    datos.insert(0, "correo", [f"persona{i}@correo.com" for i in range(len(datos))])
+    datos.insert(0, "consecutivo", range(1, len(datos) + 1))
+    esquema = {"politica": "aplicar_confianza_alta",
+               "decisiones": {"Horas": "numerica", "Creditos": "ordinal", "Sede": "one_hot",
+                              "consecutivo": "numerica"}}
+    resultado = entrenar(datos, decisiones(esquema=esquema, opciones={"max_procesos": 1, "evaluar": False}),
+                         salida=tmp_path / "x.scotty")
+    claves = {d.clave: d for d in resultado.registro.decisiones}
+    nivel = claves["esquema:Nivel"]
+    assert nivel.valor == {"tipo": "ordinal", "confianza": "alta", "tratamiento": "ordinal"}
+    assert "escala conocida" in nivel.motivo and not nivel.advertencia
+    correo = claves["esquema:correo"]
+    assert correo.valor["tratamiento"] == "excluir" and "se excluye siempre" in correo.motivo
+    consecutivo = claves["esquema:consecutivo"]
+    assert consecutivo.advertencia and consecutivo.valor["tratamiento"] == "numerica"
+    assert "esquema:Horas" not in claves  # decisión explícita: no es automática
+    decisiones_receta = cargar_artefacto(resultado.ruta).receta.decisiones
+    assert "correo" in decisiones_receta.columnas_excluidas
+    assert "consecutivo" not in decisiones_receta.columnas_excluidas
+    assert decisiones_receta.codificaciones["Sede"].tipo == "one_hot"
+    assert decisiones_receta.codificaciones["Creditos"].tipo == "ordinal"
+
+
+def _registro_esquema(esquema_json, preparacion=None):
+    from pcapp_nucleo import entrenamiento as e
+    from pcapp_nucleo.analisis import analizar_dataset
+    from pcapp_nucleo.plantilla import aplicar_elecciones
+
+    datos = dataset()
+    informe = analizar_dataset(datos, "Y").informe
+    registro = e._Registro(e.PoliticasEntrenamiento(modificables=["Horas"]))
+    preparacion = preparacion if preparacion is not None else {}
+    e._aplicar_esquema(datos, "Y", informe, aplicar_elecciones(informe, {}), esquema_json, preparacion, registro)
+    return {d.clave: d for d in registro.decisiones}
+
+
+def test_sin_politica_de_esquema_queda_una_advertencia_y_se_mantiene_el_comportamiento():
+    claves = _registro_esquema(None)
+    aviso = claves["esquema:politica"]
+    assert aviso.advertencia and aviso.valor is None and "aplicar_confianza_alta" in aviso.motivo
+    assert "esquema:politica" not in _registro_esquema({"politica": "aplicar_confianza_alta",
+                                                        "decisiones": {"Horas": "numerica", "Creditos": "ordinal",
+                                                                       "Sede": "one_hot"}})
+
+
+def test_las_decisiones_sugeridas_escriben_la_politica_en_las_notas():
+    from pcapp_nucleo.analisis import analizar_dataset
+    from pcapp_nucleo.esquema import decisiones_sugeridas
+
+    datos = dataset()
+    informe = analizar_dataset(datos, "Y").informe
+    nota = decisiones_sugeridas(informe, datos).decisiones.notas[-1]
+    assert nota.startswith("Tipos de columna: política aplicar_confianza_alta") and "por confirmar" in nota
+    nota = decisiones_sugeridas(informe, datos, {"esquema:Horas": "numerica", "esquema:Creditos": "ordinal",
+                                                 "esquema:Sede": "one_hot"}).decisiones.notas[-1]
+    assert "3 con tratamiento elegido a mano." in nota and "por confirmar" not in nota

@@ -42,7 +42,9 @@ TEXTOS_SUPUESTOS = {
     "medida_antes_del_resultado": "Se mide antes del resultado",
     "no_define_el_objetivo": "No es parte de la definición del objetivo",
 }
-CLAVES_DECISIONES = {"objetivo", "hoja", "preparacion", "pc", "modelo_causal", "prescripcion", "politicas", "opciones"}
+CLAVES_DECISIONES = {
+    "objetivo", "hoja", "preparacion", "esquema", "pc", "modelo_causal", "prescripcion", "politicas", "opciones",
+}
 
 Progreso = Callable[[str, float, str], None]
 
@@ -311,6 +313,89 @@ def _decisiones_preparacion(informe, objetivo: str, preparacion: dict[str, Any],
     return decisiones
 
 
+def _aplicar_esquema(df: pd.DataFrame, objetivo: str, informe, decisiones_usuario, esquema_json: Any,
+                     preparacion: dict[str, Any], registro: _Registro):
+    """Sugerencia de esquema (``pcapp_nucleo.esquema``) sobre las decisiones de preparación.
+
+    ``esquema`` = ``{"politica": "aplicar_confianza_alta" | "exigir_todo" | null, "decisiones": {columna:
+    tratamiento}, "ordenes": {columna: [valores]}}``. Sin política solo se excluyen los identificadores y datos
+    personales (siempre, salvo decisión explícita). Con ``preparacion.decisiones`` (completas, como las guarda la
+    app) no se cambia nada: solo se registra como advertencia cada columna de identidad que quede incluida."""
+    from pcapp_nucleo.esquema import (
+        ErrorEsquema, OpcionesEsquema, TIPOS_IDENTIDAD, aplicar_esquema, columnas_decididas_en_hallazgos,
+        logaritmos_elegidos, sugerir_esquema,
+    )
+
+    esquema_json = esquema_json or {}
+    if not isinstance(esquema_json, dict):
+        raise ErrorEntrenamiento("'esquema' debe ser un objeto.", "preparacion")
+    desconocidas = sorted(set(esquema_json) - {"politica", "decisiones", "ordenes"})
+    if desconocidas:
+        raise ErrorEntrenamiento(f"Claves desconocidas en 'esquema': {', '.join(desconocidas)}.", "preparacion")
+    sugerido = sugerir_esquema(df, OpcionesEsquema(objetivo=objetivo))
+    explicitas = "decisiones" in preparacion
+    if explicitas:
+        if esquema_json.get("politica") or esquema_json.get("decisiones") or esquema_json.get("ordenes"):
+            raise ErrorEntrenamiento("Con 'preparacion.decisiones' (completas) no se usa 'esquema': las decisiones ya "
+                                     "dicen qué hacer con cada columna.", "preparacion")
+        for c in sugerido.columnas:
+            if c.tipo in TIPOS_IDENTIDAD and c.nombre != objetivo and c.nombre not in decisiones_usuario.columnas_excluidas:
+                registro.anotar("preparacion", f"esquema:{c.nombre}", "incluida",
+                                f"Parece {c.tipo} ({c.confianza}) y está incluida por decisión explícita. "
+                                + " ".join(c.motivos), "excluir", advertencia=True)
+        return decisiones_usuario
+
+    if not esquema_json.get("politica"):
+        registro.anotar("preparacion", "esquema:politica", None,
+                        "El decisiones.json no trae 'esquema.politica': se mantiene el comportamiento anterior (solo se "
+                        "excluyen identificadores y datos personales; el resto de columnas queda como lo dejan los "
+                        "hallazgos). La app y 'pcapp plantilla' usan 'aplicar_confianza_alta'.",
+                        ["aplicar_confianza_alta", "exigir_todo"], advertencia=True)
+    elecciones = dict(preparacion.get("elecciones") or {})
+    try:
+        resultado = aplicar_esquema(
+            decisiones_usuario, sugerido, df, objetivo, elecciones=esquema_json.get("decisiones") or {},
+            ordenes=esquema_json.get("ordenes") or {}, politica=esquema_json.get("politica"),
+            logaritmos_explicitos=logaritmos_elegidos(informe, elecciones),
+            columnas_decididas=columnas_decididas_en_hallazgos(informe, elecciones),
+        )
+    except ErrorEsquema as error:
+        if error.pendientes:
+            raise ErrorPolitica(str(error), "preparacion", {
+                "pendientes": [{"columna": c.nombre, "tipo": c.tipo, "confianza": c.confianza,
+                                "pregunta": c.pregunta.texto if c.pregunta else None,
+                                "opciones": [o.valor for o in c.pregunta.opciones] if c.pregunta else []}
+                               for c in error.pendientes]}) from error
+        raise ErrorEntrenamiento(f"El esquema no es válido: {error}", "preparacion") from error
+    for a in resultado.aplicadas:
+        c = a.sugerida
+        if a.origen == "explicita" and a.columna not in resultado.identidad_incluida:
+            continue
+        valor = {"tipo": c.tipo, "confianza": c.confianza, "tratamiento": a.tratamiento}
+        if a.columna in resultado.identidad_incluida:
+            registro.anotar("preparacion", f"esquema:{a.columna}", valor,
+                            f"Incluida por decisión explícita aunque parece {c.tipo}. " + " ".join(c.motivos),
+                            "excluir", advertencia=True)
+            continue
+        motivo = " ".join(c.motivos) + (f" {a.nota}" if a.nota else "")
+        if a.origen == "identidad":
+            motivo = "Identidad o dato personal: se excluye siempre salvo decisión explícita. " + motivo
+        otras = [o.valor for o in c.pregunta.opciones if o.valor != a.tratamiento] if c.pregunta else None
+        registro.anotar("preparacion", f"esquema:{a.columna}", valor, motivo, otras, advertencia=a.nota is not None)
+    for columna in resultado.logaritmos_quitados:
+        c = sugerido.columna(columna)
+        registro.anotar("preparacion", f"logaritmo:{columna}", "sin_logaritmo",
+                        f"La columna no es una cantidad con confianza alta ({c.tipo}, {c.confianza}): no se le aplica "
+                        "el logaritmo sugerido por la asimetría.", "aplicar_logaritmo")
+    for c in sugerido.columnas:
+        codigos = [f for f in c.faltantes_detectados if f.valor != "(vacío)"]
+        if codigos and c.nombre not in resultado.decisiones.columnas_excluidas:
+            registro.anotar("preparacion", f"faltantes:{c.nombre}", [f.valor for f in codigos],
+                            " ".join(f"'{f.valor}' ({f.conteo}): {f.motivo}" for f in codigos)
+                            + " No se convierten en faltantes automáticamente.", None, advertencia=True)
+    return resultado.decisiones
+
+
 def _modificables_validos(datos, modificables: list[str]) -> None:
     disponibles = set(datos.train.columns) - {datos.objetivo}
     for c in datos.columnas:
@@ -496,6 +581,8 @@ def entrenar(
         empezar("preparacion", "Aplicando las decisiones de preparación")
         preparacion = decisiones.get("preparacion") or {}
         decisiones_usuario = _decisiones_preparacion(informe, objetivo, preparacion, politicas, registro)
+        decisiones_usuario = _aplicar_esquema(df, objetivo, informe, decisiones_usuario, decisiones.get("esquema"),
+                                              preparacion, registro)
         if preparacion.get("separacion") is not None:
             separacion = separacion_desde_diccionario(preparacion["separacion"])
         else:

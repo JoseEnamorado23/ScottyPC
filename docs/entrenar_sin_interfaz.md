@@ -64,6 +64,12 @@ etapas, entre corridas del bootstrap y entre bloques de la calibración y la eva
     "separacion": null
   },
 
+  "esquema": {
+    "politica": "aplicar_confianza_alta",
+    "decisiones": {"estrato": "ordinal", "programa": "excluir", "materias_reprobadas": "numerica"},
+    "ordenes": {"estrato": [1, 2, 3, 4, 5, 6]}
+  },
+
   "pc": {"corridas_bootstrap": 100, "alpha": 0.05,
          "niveles": [["estrato", "genero", "edad_ingreso", "primera_generacion", "vive_con_familia", "puntaje_saber11"],
                      ["horas_trabajo_semana", "apoyo_financiero", "apoyo_bienestar", "creditos_matriculados"],
@@ -100,6 +106,7 @@ si nadie lo fijó, queda en el registro).
 | `preparacion.decisiones` | Las decisiones de preparación **completas**, como las guarda la app (`decisiones.json` de un proyecto). | — |
 | `preparacion.elecciones` | `{identificador del hallazgo: acción}`; los hallazgos sin elección usan la acción sugerida (como la plantilla de la app) y **cada uno queda en el registro**, como advertencia si la app pide confirmarla. Use `decisiones` o `elecciones`, no ambas. | Todas las sugeridas. |
 | `preparacion.separacion` | Separación train/test (`ConfiguracionSeparacion`). | La sugerida por las decisiones (registrada). |
+| `esquema` | Tipo de cada columna (ver «Esquema» abajo). No se usa con `preparacion.decisiones`. | Solo se excluyen identificadores y datos personales. |
 | `pc` | Cambios sobre la plantilla de PC de la app (todas las variables en un nivel y el objetivo al final, con la prueba recomendada): `prueba`, `alpha`, `corridas_bootstrap`, `max_k`, `niveles`, `umbral_frecuencia`, `semilla`... `procesos` y `modificables` no van aquí. | La plantilla; la prueba y `max_k` quedan en el registro con el motivo de la recomendación. |
 | `modelo_causal` | `ConfiguracionModeloCausal` (p. ej. `umbral_parsimonia`). | La de la app. |
 | `prescripcion.configuracion` | Cambios sobre la configuración por defecto de la prescripción (se mezclan: basta lo que cambia). | La de la app; cada acción, el objetivo y μ por defecto quedan en el registro. |
@@ -139,6 +146,36 @@ si nadie lo fijó, queda en el registro).
       advertencia si está en un camino de una variable modificable al objetivo.
 
     El conocimiento previo (fase 3 de la v0.7) se aplicará antes que esta política.
+
+### Esquema
+
+`pcapp_nucleo.esquema.sugerir_esquema` propone el tipo de cada columna (continua, discreta, ordinal, nominal,
+binaria, fecha, texto libre, identificador, dato personal, constante o casi constante) con una confianza
+(`alta`, `media`, `baja`), los motivos y, si no es `alta`, una pregunta con opciones. Es la misma función que usa
+la pantalla de decisiones de la app y `pcapp plantilla`. Una sugerencia de confianza alta se basa siempre en los
+valores (el nombre de la columna es solo una señal más).
+
+| Clave | Qué es |
+|---|---|
+| `esquema.politica` | `null` (por defecto, para que los `decisiones.json` existentes sigan funcionando): el resto de columnas queda como lo dejan los hallazgos y queda una **advertencia** en el registro (`esquema:politica`). `aplicar_confianza_alta`: se aplican las sugerencias que no preguntan; si alguna columna pregunta y no tiene decisión, **error** que lista las columnas, su pregunta y sus opciones. `exigir_todo`: toda columna (menos el objetivo y las de identidad) necesita decisión. |
+| `esquema.decisiones` | `{columna: tratamiento}` con `numerica`, `ordinal`, `one_hot`, `binaria`, `excluir` o `fecha`. Siempre manda. |
+| `esquema.ordenes` | `{columna: [valores de menor a mayor]}` para las ordinales; sin él se usa el orden sugerido. |
+
+- Los **identificadores y datos personales** (correos, nombres, teléfonos, documentos, consecutivos, UUID) se
+  excluyen siempre, también sin política. Incluir uno exige ponerlo en `esquema.decisiones` y queda como
+  advertencia en el registro.
+- Una elección explícita en un hallazgo de tipo (categórica, ordinal, identificador, texto libre, fecha,
+  constante) se respeta: el esquema no cambia esa columna.
+- El logaritmo sugerido por la asimetría se quita si la columna no es una cantidad con confianza alta (salvo que
+  se haya elegido explícitamente).
+- Cada sugerencia aplicada queda en el registro (`preparacion`, clave `esquema:<columna>`) con su tipo, confianza y
+  motivos; los faltantes disfrazados detectados (999, -1, "-") quedan como advertencia (`faltantes:<columna>`):
+  se informan, no se convierten solos.
+- La app y `pcapp plantilla` usan siempre `aplicar_confianza_alta` y lo escriben en `notas` de las decisiones
+  («Tipos de columna: política aplicar_confianza_alta…», con cuántas columnas se eligieron a mano y cuáles
+  quedaron por confirmar).
+- Con `preparacion.decisiones` (completas) no se cambia nada; solo se registra como advertencia cada columna de
+  identidad que quede incluida.
 
 ### Opciones
 

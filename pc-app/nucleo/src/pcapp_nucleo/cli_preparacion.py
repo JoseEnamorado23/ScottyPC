@@ -23,7 +23,7 @@ from pcapp_nucleo.cli_comun import (
     leer_json,
     rutas_libres,
 )
-from pcapp_nucleo.plantilla import generar_plantilla
+from pcapp_nucleo.esquema import decisiones_sugeridas, describir_pendientes
 from pcapp_nucleo.preparacion import (
     ConfiguracionSeparacion,
     DatosPreparados,
@@ -61,11 +61,17 @@ def ejecutar_plantilla(ruta: Path, objetivo: str, hoja: str | None) -> int:
             resultado.validacion, dataframe.shape, "no se generó la plantilla."
         )
         return SALIDA_DATASET_INVALIDO
-    decisiones = generar_plantilla(resultado.informe)
+    # Lo mismo que propone la pantalla de decisiones de la app: hallazgos + esquema sugerido.
+    sugeridas = decisiones_sugeridas(resultado.informe, dataframe)
+    decisiones = sugeridas.decisiones
     [salida] = rutas_libres(ruta, ["_decisiones.json"])
     if not escribir_json(salida, a_diccionario_serializable(decisiones)):
         return SALIDA_ERROR
     _imprimir_plantilla(decisiones, salida, ruta, objetivo, hoja)
+    if sugeridas.pendientes:
+        print(f"\nTipos de columna por confirmar ({len(sugeridas.pendientes)}; se usó la opción sugerida, "
+              "revísela en la plantilla):")
+        print(describir_pendientes(sugeridas.pendientes))
     return SALIDA_CORRECTA
 
 
