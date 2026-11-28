@@ -7,6 +7,7 @@ import sys
 import threading
 import time
 from pathlib import Path
+from typing import TextIO
 
 from pcapp_nucleo.cli_comun import SALIDA_CORRECTA, SALIDA_ERROR, SEPARADOR, error
 
@@ -15,6 +16,7 @@ SALIDA_CANCELADO = 130
 
 def ejecutar_entrenar(
     csv: Path, ruta_decisiones: Path, salida: Path, max_procesos: int | None = None, sin_evaluacion: bool = False,
+    sin_estimacion: bool = False,
 ) -> int:
     """Entrena con las decisiones de ``ruta_decisiones`` y escribe el artefacto en ``salida``. Ctrl+C cancela
     sin dejar archivos a medias."""
@@ -33,6 +35,8 @@ def ejecutar_entrenar(
         opciones["max_procesos"] = max_procesos
     if sin_evaluacion:
         opciones["evaluar"] = False
+    if sin_estimacion:
+        opciones["estimar_tiempo"] = False
 
     ultimo = {"etapa": None, "momento": 0.0}
 
@@ -72,5 +76,17 @@ def ejecutar_entrenar(
     lineas += [f"- [{d.etapa}] {d.clave}: {d.motivo}" for d in advertencias]
     if resultado.advertencias_exportacion:
         lineas += ["", "Advertencias del artefacto:"] + [f"- {a.mensaje}" for a in resultado.advertencias_exportacion]
-    print("\n".join(lineas))
+    imprimir("\n".join(lineas))
     return SALIDA_CORRECTA
+
+
+def imprimir(texto: str, archivo: TextIO | None = None) -> None:
+    """``print`` que no falla en una consola que no puede codificar un carácter (cp1252 de Windows y «μ»):
+    lo escribe escapado (``\\u03bc``), como Python ya hace en la salida de error. Cuando se imprime el
+    resumen, el artefacto ya está escrito: un carácter no puede convertir el entrenamiento en un error."""
+    archivo = archivo if archivo is not None else sys.stdout
+    try:
+        print(texto, file=archivo)
+    except UnicodeEncodeError:
+        codificacion = getattr(archivo, "encoding", None) or "ascii"
+        print(texto.encode(codificacion, "backslashreplace").decode(codificacion), file=archivo)

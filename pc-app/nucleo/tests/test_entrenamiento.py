@@ -130,6 +130,11 @@ def test_el_registro_explica_cada_decision_automatica(entrenado):
         assert "Se mide antes del resultado" in supuesto.motivo
     assert claves["mu"].etapa in ("configuracion_prescripcion", "calibracion")
     assert all(d.motivo for d in registro.decisiones)
+    # Estima por defecto, como la app: la estimación y el max_k elegido quedan con su motivo.
+    estimacion = claves["estimacion_tiempo"]
+    assert estimacion.etapa == "seleccion_prueba" and not estimacion.advertencia
+    assert estimacion.valor["tiempo_estimado_bootstrap_s"] is not None
+    assert claves["max_k"].etapa == "pc" and claves["max_k"].motivo
 
 
 def test_progreso_en_cada_etapa_y_en_cada_corrida(entrenado):
@@ -190,3 +195,65 @@ def test_cancelar_durante_la_calibracion_no_deja_archivos(tmp_path):
         entrenar(dataset(), decisiones(), progreso=progreso, cancelar=cancelar, salida=tmp_path / "x.scotty")
     assert list(tmp_path.iterdir()) == []
     assert _temporales() == antes
+
+
+def test_el_resumen_de_la_cli_no_falla_en_una_consola_cp1252():
+    """El resumen de ``entrenar`` lleva «μ»: en la consola de Windows (cp1252) se escribe escapado en vez de
+    lanzar UnicodeEncodeError cuando el artefacto ya está escrito."""
+    import io
+
+    from pcapp_nucleo.cli_entrenar import imprimir
+
+    crudo = io.BytesIO()
+    consola = io.TextIOWrapper(crudo, encoding="cp1252", errors="strict")
+    imprimir("μ: 0.01 · Éxito", consola)
+    consola.flush()
+    assert crudo.getvalue().decode("cp1252").rstrip("\r\n") == r"\u03bc: 0.01 · Éxito"
+
+
+# --- Estimación de tiempo y max_k en el registro -------------------------------------------------------------
+
+
+def _registro_seleccion(recomendacion, estimar):
+    from pcapp_nucleo.entrenamiento import _anotar_estimacion, _anotar_max_k, _Registro
+
+    registro = _Registro({})
+    _anotar_estimacion(registro, recomendacion, estimar)
+    _anotar_max_k(registro, recomendacion, recomendacion.get("max_k_sugerido"), estimar)
+    return {d.clave: d for d in registro.final().decisiones}
+
+
+def test_max_k_sugerido_por_un_bootstrap_lento_queda_con_su_motivo_y_la_estimacion():
+    nota = "Se sugiere limitar el condicionamiento a max_k = 3: ... Con max_k = 3, 100 corridas tardarían unos 7 min."
+    claves = _registro_seleccion({
+        "prueba": "chisq", "max_k_sugerido": 3, "tiempo_por_ejecucion_s": 9.5, "tiempo_estimado_bootstrap_s": 950.0,
+        "estimacion_completa": True, "tiempo_estimado_bootstrap_max_k_s": 420.0, "nota_tiempo": nota,
+    }, estimar=True)
+    assert claves["estimacion_tiempo"].valor == {
+        "tiempo_por_ejecucion_s": 9.5, "tiempo_estimado_bootstrap_s": 950.0, "estimacion_completa": True,
+        "tiempo_estimado_bootstrap_max_k_s": 420.0,
+    }
+    assert claves["estimacion_tiempo"].motivo == nota
+    assert claves["max_k"].valor == 3 and claves["max_k"].motivo == nota and claves["max_k"].advertencia
+
+
+def test_sin_estimacion_se_registra_como_advertencia_y_sin_max_k():
+    claves = _registro_seleccion({"prueba": "chisq", "max_k_sugerido": None}, estimar=False)
+    assert claves["estimacion_tiempo"].advertencia and claves["estimacion_tiempo"].valor is None
+    assert "estimar_tiempo = false" in claves["estimacion_tiempo"].motivo
+    assert claves["max_k"].valor is None and "no se estimó" in claves["max_k"].motivo
+
+
+def test_la_cli_desactiva_la_estimacion(tmp_path, monkeypatch):
+    import json
+
+    from pcapp_nucleo import cli_entrenar, entrenamiento
+
+    vistas = []
+    monkeypatch.setattr(entrenamiento, "entrenar", lambda *a, opciones=None, **k: vistas.append(opciones) or (_ for _ in ()).throw(
+        ErrorEntrenamiento("detenido en la prueba")))
+    ruta = tmp_path / "decisiones.json"
+    ruta.write_text(json.dumps(decisiones()), encoding="utf-8")
+    cli_entrenar.ejecutar_entrenar(tmp_path / "x.csv", ruta, tmp_path / "x.scotty", sin_estimacion=True)
+    cli_entrenar.ejecutar_entrenar(tmp_path / "x.csv", ruta, tmp_path / "x.scotty")
+    assert [o.estimar_tiempo for o in vistas] == [False, True]

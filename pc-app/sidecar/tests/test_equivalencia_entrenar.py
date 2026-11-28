@@ -7,6 +7,8 @@ las tolerancias de ``verificar_golden``. Además, la huella del modelo causal (s
 
 Datos: el sintético de permanencia (``datasets_sinteticos/permanencia_ucc``), las primeras
 ``SCOTTY_EQUIVALENCIA_FILAS`` filas (1000 por defecto; 3000 = el dataset completo).
+Dos variantes: sin estimar el tiempo del bootstrap y estimándolo (lo que hacen por defecto la app y
+``entrenar``); en la segunda, además, ``entrenar`` debe usar el mismo ``max_k`` que la recomendación de la app.
 Lenta (ambos caminos calibran μ y evalúan): ``pytest -m lento tests/test_equivalencia_entrenar.py``.
 """
 
@@ -41,8 +43,9 @@ def _golden_cruzado(art, otro):
     return verificar_golden(hibrido)
 
 
-@pytest.fixture(scope="module")
-def artefactos(tmp_path_factory):
+@pytest.fixture(scope="module", params=[False, True], ids=["sin_estimacion", "con_estimacion"])
+def artefactos(tmp_path_factory, request):
+    estimar = request.param
     if not PERMANENCIA.is_file():
         pytest.skip(f"Falta el dataset sintético {PERMANENCIA}.")
     base = tmp_path_factory.mktemp("equivalencia")
@@ -63,6 +66,7 @@ def artefactos(tmp_path_factory):
             "preparacion": {"decisiones": decisiones_app},
             "pc": {"corridas_bootstrap": CORRIDAS},
             "politicas": {"modificables": MODIFICABLES, "supuestos": "aceptar_y_registrar", "aristas_sin_orientar": "por_ajuste"},
+            "opciones": {"estimar_tiempo": estimar},
         }
         ruta_decisiones = base / "decisiones.json"
         ruta_decisiones.write_text(json.dumps(decisiones, ensure_ascii=False), encoding="utf-8")
@@ -72,8 +76,9 @@ def artefactos(tmp_path_factory):
 
         # --- Camino app: las mismas etapas por la API -----------------------------------------------------------
         ok(cliente.post(f"/proyectos/{proyecto}/preparar"))
-        trabajo = ok(cliente.post(f"/proyectos/{proyecto}/recomendacion?estimar_tiempo=false"), 202)
+        trabajo = ok(cliente.post(f"/proyectos/{proyecto}/recomendacion?estimar_tiempo={str(estimar).lower()}"), 202)
         assert esperar_trabajo(cliente, trabajo["id"], ESPERA_S)["estado"] == "completado"
+        recomendacion_app = ok(cliente.get(f"/proyectos/{proyecto}/recomendacion"))
         configuracion = ok(cliente.get(f"/proyectos/{proyecto}/configuracion-pc"))["configuracion"]
         configuracion.update({"corridas_bootstrap": CORRIDAS, "modificables": MODIFICABLES})
         ok(cliente.put(f"/proyectos/{proyecto}/configuracion-pc", json=configuracion))
@@ -110,11 +115,11 @@ def artefactos(tmp_path_factory):
         assert esperar_trabajo(cliente, trabajo["id"], ESPERA_S)["estado"] == "completado"
         [salida_app] = destino.glob("*.scotty")
         art_app = cargar_artefacto(salida_app)
-    return art_app, art_cli, len(orientaciones)
+    return art_app, art_cli, len(orientaciones), estimar, recomendacion_app
 
 
 def test_mismo_modelo_y_misma_prescripcion(artefactos):
-    app, cli_, _ = artefactos
+    app, cli_ = artefactos[:2]
     assert app.manifest.version_formato == cli_.manifest.version_formato == 4
     assert app.manifest.modelo.huella == cli_.manifest.modelo.huella
     assert app.manifest.modelo.train_sha256 == cli_.manifest.modelo.train_sha256
@@ -125,7 +130,7 @@ def test_mismo_modelo_y_misma_prescripcion(artefactos):
 
 
 def test_el_golden_de_cada_uno_se_verifica_con_el_otro(artefactos):
-    app, cli_, _ = artefactos
+    app, cli_ = artefactos[:2]
     for art, otro in ((cli_, app), (app, cli_)):
         informe = _golden_cruzado(art, otro)
         assert informe.correcto, informe.diferencias[:5]
@@ -133,6 +138,19 @@ def test_el_golden_de_cada_uno_se_verifica_con_el_otro(artefactos):
 
 
 def test_la_app_no_registra_decisiones_automaticas_y_entrenar_si(artefactos):
-    app, cli_, _ = artefactos
+    app, cli_ = artefactos[:2]
     assert app.registro_decisiones.decisiones == []
     assert any(d.clave == "procesos" for d in cli_.registro_decisiones.decisiones)
+
+
+def test_entrenar_usa_la_misma_estimacion_y_el_mismo_max_k_que_la_app(artefactos):
+    _, cli_, _, estimar, recomendacion_app = artefactos
+    claves = {d.clave: d for d in cli_.registro_decisiones.decisiones}
+    assert claves["max_k"].valor == recomendacion_app["max_k_sugerido"]
+    assert claves["prueba"].valor == recomendacion_app["prueba"]
+    if estimar:
+        assert recomendacion_app["tiempo_estimado_bootstrap_s"] is not None
+        assert claves["estimacion_tiempo"].valor["tiempo_estimado_bootstrap_s"] is not None
+        assert not claves["estimacion_tiempo"].advertencia
+    else:
+        assert claves["estimacion_tiempo"].valor is None and claves["estimacion_tiempo"].advertencia

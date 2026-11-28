@@ -20,8 +20,8 @@ Desde la terminal (en `pc-app/nucleo`, con el entorno del núcleo):
 python -m pcapp_nucleo entrenar --csv datos.csv --decisiones decisiones.json --salida modelo.scotty
 ```
 
-Opciones: `--max-procesos N` (tope de procesos; gana sobre el cálculo por memoria) y `--sin-evaluacion`
-(no evalúa el prescriptor en test). Muestra el avance por etapa en la salida de error y, al terminar, el
+Opciones: `--max-procesos N` (tope de procesos; gana sobre el cálculo por memoria), `--sin-evaluacion`
+(no evalúa el prescriptor en test) y `--sin-estimacion` (no estima el tiempo del bootstrap; ver «Opciones»). Muestra el avance por etapa en la salida de error y, al terminar, el
 tiempo por etapa y las decisiones que conviene revisar. Códigos de salida: `0` completado, `1` error (el
 mensaje dice la etapa y qué falta), `130` cancelado (Ctrl+C; no queda ningún archivo a medias). Nunca
 sobrescribe: si `--salida` existe, añade `_2`, `_3`...
@@ -86,7 +86,7 @@ etapas, entre corridas del bootstrap y entre bloques de la calibración y la eva
     "aristas_sin_orientar": "por_ajuste"
   },
 
-  "opciones": {"max_procesos": null, "reserva_mb": 512, "estimar_tiempo": false, "evaluar": true, "nombre": "permanencia"}
+  "opciones": {"max_procesos": null, "reserva_mb": 512, "estimar_tiempo": true, "evaluar": true, "nombre": "permanencia"}
 }
 ```
 
@@ -146,7 +146,7 @@ si nadie lo fijó, queda en el registro).
 |---|---|---|
 | `max_procesos` | Tope de procesos de trabajo (gana sobre el cálculo; también `SCOTTY_MAX_PROCESOS`). | Calculado por memoria. |
 | `reserva_mb` | Memoria que se deja libre al calcular los procesos. | 512 |
-| `estimar_tiempo` | La recomendación de prueba estima el tiempo del bootstrap (tarda más). | `false` |
+| `estimar_tiempo` | La recomendación de prueba estima el tiempo del bootstrap, como la app por defecto. Con `chisq` y un bootstrap estimado de más de 10 min sugiere `max_k = 3`, que cambia el grafo (puede conservar aristas que solo se eliminan con conjuntos de condicionamiento mayores). `false` (o `--sin-estimacion`) es más rápido, pero nunca sugiere `max_k` y el grafo puede diferir del de la app; queda como advertencia en el registro. | `true` |
 | `evaluar` | Evalúa el prescriptor en test (la evaluación va en el artefacto). | `true` |
 | `nombre` | Nombre del proyecto en el manifest. | El del archivo. |
 
@@ -171,7 +171,10 @@ decisiones con `etapa`, `clave`, `valor`, `motivo`, `alternativa` y `advertencia
 
 - `recursos/procesos`: cuántos y por qué;
 - `preparacion/hallazgo:<id>`: acciones sugeridas aplicadas sin elección explícita; `preparacion/separacion`;
-- `pc/prueba`, `pc/max_k` (con el motivo de la recomendación y las alternativas), `pc/modo_ejecucion`;
+- `seleccion_prueba/estimacion_tiempo`: la estimación del bootstrap (tiempo por ejecución, total, total con
+  `max_k`) con la nota de la recomendación, o una advertencia si se desactivó;
+- `pc/prueba` (con el motivo de la recomendación y las alternativas), `pc/max_k` (el elegido y por qué; con
+  advertencia si limita el condicionamiento), `pc/modo_ejecucion`;
 - `modelo_causal/orientacion:<origen>-><destino>`: aristas orientadas por la política `por_ajuste`;
 - `configuracion_prescripcion/accion:<variable>`, `objetivo`, `mu`: valores por defecto que nadie fijó;
   `supuestos:<variable>` con la política `aceptar_y_registrar`;

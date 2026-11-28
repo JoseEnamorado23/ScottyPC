@@ -96,7 +96,9 @@ class OpcionesEntrenamiento:
 
     max_procesos: int | None = None
     reserva_mb: int = RESERVA_MB
-    estimar_tiempo: bool = False  # la recomendación de prueba estima el tiempo del bootstrap (tarda más)
+    # La recomendación de prueba estima el tiempo del bootstrap, como la app por defecto: con chisq y un
+    # bootstrap lento sugiere max_k (cambia el grafo). False lo omite (más rápido, sin max_k sugerido).
+    estimar_tiempo: bool = True
     evaluar: bool = True  # evaluación del prescriptor sobre test (la incluye el artefacto)
     nombre: str | None = None  # nombre del proyecto en el manifest
 
@@ -162,6 +164,38 @@ class _Registro:
 
     def final(self) -> f.RegistroDecisiones:
         return f.RegistroDecisiones(self.politicas, list(self.decisiones))
+
+
+# --- Registro de la selección de prueba -----------------------------------------------------------------------
+
+
+def _anotar_estimacion(registro: _Registro, recomendacion: dict[str, Any], estimar: bool) -> None:
+    """La estimación de tiempo del bootstrap (o que no se hizo), que decide si se sugiere max_k."""
+    if not estimar:
+        registro.anotar(
+            "seleccion_prueba", "estimacion_tiempo", None,
+            "No se estimó el tiempo (opciones.estimar_tiempo = false): sin estimación la recomendación nunca sugiere "
+            "max_k, y la app, que estima por defecto, podría limitarlo y dar otro grafo.",
+            alternativa="estimar_tiempo = true", advertencia=True,
+        )
+        return
+    valor = {clave: recomendacion.get(clave) for clave in (
+        "tiempo_por_ejecucion_s", "tiempo_estimado_bootstrap_s", "estimacion_completa", "tiempo_estimado_bootstrap_max_k_s")}
+    registro.anotar("seleccion_prueba", "estimacion_tiempo", valor,
+                    recomendacion.get("nota_tiempo") or "Tiempo estimado del bootstrap con la configuración por defecto.")
+
+
+def _anotar_max_k(registro: _Registro, recomendacion: dict[str, Any], max_k: int | None, estimar: bool) -> None:
+    if max_k is not None:
+        registro.anotar(
+            "pc", "max_k", max_k,
+            recomendacion.get("nota_tiempo") or f"max_k = {max_k} sugerido por la recomendación de prueba.",
+            alternativa=None, advertencia=True,  # el grafo puede conservar aristas que solo se eliminan con conjuntos mayores
+        )
+    elif estimar:
+        registro.anotar("pc", "max_k", None, "Sin límite de condicionamiento: el tiempo estimado del bootstrap no lo requiere.")
+    else:
+        registro.anotar("pc", "max_k", None, "Sin límite de condicionamiento: no se estimó el tiempo, así que no se sugiere max_k.")
 
 
 # --- Ejecutor perezoso ------------------------------------------------------------------------------------------
@@ -483,6 +517,7 @@ def entrenar(
 
         empezar("seleccion_prueba", "Recomendando la prueba de independencia")
         recomendacion = a_diccionario_serializable(recomendar_prueba(preparados, estimar=opciones.estimar_tiempo))
+        _anotar_estimacion(registro, recomendacion, opciones.estimar_tiempo)
         terminar(f"Prueba recomendada: {recomendacion['prueba']}")
 
         # 5. PC ------------------------------------------------------------------------------------------
@@ -500,13 +535,12 @@ def entrenar(
                     f"'pc.{clave}' no se fija en las decisiones: "
                     + ("use opciones.max_procesos." if clave == "procesos" else "use politicas.modificables."), "pc",
                 )
-        for clave, texto in (("prueba", "prueba"), ("max_k", "max_k")):
-            if clave not in cambios_pc:
-                motivos = [m["texto"] for m in recomendacion.get("motivos", []) if m.get("decisivo")]
-                alternativas = [a.get("prueba") for a in recomendacion.get("alternativas", [])] if clave == "prueba" else None
-                registro.anotar("pc", texto, plantilla[clave],
-                                "Recomendación de prueba vigente. " + " ".join(motivos) if clave == "prueba"
-                                else "max_k sugerido por la recomendación de prueba.", alternativas)
+        if "prueba" not in cambios_pc:
+            motivos = [m["texto"] for m in recomendacion.get("motivos", []) if m.get("decisivo")]
+            alternativas = [a.get("prueba") for a in recomendacion.get("alternativas", [])]
+            registro.anotar("pc", "prueba", plantilla["prueba"], "Recomendación de prueba vigente. " + " ".join(motivos), alternativas)
+        if "max_k" not in cambios_pc:
+            _anotar_max_k(registro, recomendacion, plantilla["max_k"], opciones.estimar_tiempo)
         try:
             pc = pc_desde_diccionario({
                 **plantilla, **cambios_pc, "modificables": list(politicas.modificables), "procesos": calculo.procesos,
