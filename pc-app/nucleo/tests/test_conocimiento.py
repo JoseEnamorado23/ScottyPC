@@ -257,3 +257,27 @@ def test_entre_inmutables_hay_aristas_y_por_ajuste_no_advierte():
     }
     (o,) = orientar_por_ajuste(contenido, datos, "Y", modificables=["trabajo"])
     assert o.entre_inmutables and o.empate and not o.advertencia
+
+
+# --- Categorías de una misma columna (regla automática, v0.7) ------------------------------------------------------
+
+
+def test_las_indicadoras_de_una_misma_nominal_no_tienen_aristas_entre_si():
+    variables = ["sede=B", "sede=C", "sede=D", "jornada=N", "nota", "Y"]
+    categorias = {"sede": ["sede=B", "sede=C", "sede=D"], "jornada": ["jornada=N"]}
+    efectivo = derivar(None, variables, {v: v.split("=")[0] for v in variables}, "Y", categorias=categorias)
+    prohibidas = {tuple(p) for p in efectivo.prohibidas}
+    assert {(a, b) for a in categorias["sede"] for b in categorias["sede"] if a != b} <= prohibidas
+    assert ("sede=B", "nota") not in prohibidas and ("nota", "sede=B") not in prohibidas
+    # Una sola regla por nominal (no una por par); jornada tiene una sola indicadora: sin regla.
+    reglas = [r for r in efectivo.reglas if r.regla == "categorias"]
+    assert [r.sujeto for r in reglas] == ["sede"] and len(reglas[0].aristas) == 6
+    assert "son excluyentes; su dependencia no es causal" in reglas[0].motivo
+
+
+def test_las_indicadoras_quedan_sin_aristas_en_el_bootstrap_aun_sin_conocimiento():
+    datos = _datos()
+    datos["sede"] = np.where(datos["sexo"] > 0, "Norte", np.where(datos["ruido"] > 0, "Sur", "Este"))
+    preparados = preparar(datos, "Y", DecisionesUsuario(normalizar=False, codificaciones={"sede": Codificacion("one_hot")}))
+    _, grafo, _ = _correr(preparados)
+    assert not [a for a in grafo.aristas if a.origen.startswith("sede=") and a.destino.startswith("sede=")]

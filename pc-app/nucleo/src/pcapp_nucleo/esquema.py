@@ -1537,4 +1537,12 @@ def decisiones_sugeridas(informe: Any, datos: pd.DataFrame, elecciones: dict[str
         nota += (f"; {len(resultado.pendientes)} por confirmar, con la opción sugerida: "
                  + ", ".join(c.nombre for c in resultado.pendientes))
     resultado.decisiones.notas.append(nota + ".")
+    posteriores = [c.nombre for c in esquema.columnas if c.nombre != informe.objetivo
+                   and c.nombre not in resultado.decisiones.columnas_excluidas
+                   and any(a.codigo == "posterior_al_resultado" for a in c.advertencias)]
+    if posteriores:
+        # Nunca en silencio: se propone; quien entrena decide si las declara en pc.posible_fuga.
+        resultado.decisiones.notas.append(
+            "Posible fuga temporal (se propone declararlas en pc.posible_fuga del decisiones.json de entrenar): "
+            + ", ".join(posteriores) + ". La revisión las marca como posteriores al resultado.")
     return resultado

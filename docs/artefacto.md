@@ -166,7 +166,9 @@ Campos que solo existen en el formato 4 (un artefacto de formato 1 a 3 que los t
   `agrupacion` siguen rechazando la fila).
 - **`registro_decisiones.json`**: `pc/max_k` con su motivo (filas esperadas por celda con chisq, o sin límite con
   fisherz), las reglas de conocimiento previo (`pc/conocimiento:*`) y el mapeo de cada columna agrupada
-  (`preparacion/agrupacion:<columna>`, con el motivo del presupuesto de columnas si lo hubo). Ver
+  (`preparacion/agrupacion:<columna>`, con el motivo del presupuesto de columnas si lo hubo), una regla por nominal
+  en one-hot (`pc/conocimiento:categorias:<columna>`: sin aristas entre sus indicadoras) y las columnas declaradas
+  como posible fuga temporal (`pc/posible_fuga:<columna>`). Ver
   [`docs/entrenar_sin_interfaz.md`](entrenar_sin_interfaz.md), «Reglas automáticas de PC».
 
 Añade `registro_decisiones.json`, que exporta `entrenar` (`pcapp_nucleo.entrenamiento`; ver

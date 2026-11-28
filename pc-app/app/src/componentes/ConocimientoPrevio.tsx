@@ -43,6 +43,10 @@ export function ConocimientoPrevio({ columnas, objetivo, conocimiento, cambiarIn
               <b>{objetivo}</b> → cualquier variable: el objetivo es el resultado, no causa a las demás.
             </List.Item>
           )}
+          <List.Item>
+            Entre las columnas one-hot de una misma variable categórica: sus categorías son excluyentes; su
+            dependencia no es causal.
+          </List.Item>
           {inmutables.map((c) => (
             <List.Item key={c}>
               cualquier variable no inmutable → <b>{c}</b>: está marcada como inmutable.

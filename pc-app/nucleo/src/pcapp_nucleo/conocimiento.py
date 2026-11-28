@@ -7,6 +7,8 @@ causal-learn) y otra vez al agregar, así que actúa antes de cualquier orientac
 Reglas automáticas (siempre, también sin conocimiento declarado):
 
 - **objetivo**: la variable objetivo no causa ninguna otra (se prohíbe objetivo → X para toda X);
+- **categorias**: las columnas one-hot de una misma columna original no tienen aristas entre sí (en ningún sentido):
+  las categorías de una misma variable son excluyentes; su dependencia no es causal. Una regla por columna;
 - **inmutable**: una variable que nunca cambia (sexo, edad de ingreso, lugar de nacimiento...) no recibe aristas de
   variables no inmutables: se prohíbe X → inmutable para toda X no inmutable. Entre dos inmutables sí puede haber
   arista (p. ej. la educación de la madre y la del padre); se orienta como cualquier otra (conocimiento previo, PC y
@@ -31,6 +33,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 OBJETIVO, INMUTABLE, PROHIBIDA, OBLIGATORIA, NIVELES = "objetivo", "inmutable", "prohibida", "obligatoria", "niveles"
+CATEGORIAS = "categorias"  # regla automática: sin aristas entre las columnas one-hot de una misma columna
 
 
 class ErrorConocimiento(ValueError):
@@ -152,11 +155,13 @@ def derivar(
     objetivo: str,
     prohibidas_por_niveles: list[tuple[str, str]] | None = None,
     columnas_originales: list[str] | None = None,
+    categorias: dict[str, list[str]] | None = None,
 ) -> ConocimientoEfectivo:
     """Traduce el conocimiento a las variables de PC y añade las reglas automáticas (objetivo e inmutables).
 
     ``variables``: las de PC (columnas de train, con el objetivo); ``origenes``: variable → columna original;
-    ``columnas_originales``: las del dataset (para distinguir una columna excluida de una que no existe).
+    ``columnas_originales``: las del dataset (para distinguir una columna excluida de una que no existe);
+    ``categorias``: columna original → sus columnas one-hot (regla ``categorias``).
 
     Raises:
         ErrorConocimiento: columnas desconocidas, una obligatoria sobre una columna con varias variables en PC o
@@ -187,6 +192,12 @@ def derivar(
     otras = [v for v in variables if v != objetivo]
     prohibir(OBJETIVO, objetivo, [(objetivo, v) for v in otras],
              f"'{objetivo}' es el objetivo: el modelo explica sus causas, así que no puede causar otras variables.")
+    for columna, indicadoras in sorted((categorias or {}).items()):
+        indicadoras = [v for v in indicadoras if v in variables and v != objetivo]
+        if len(indicadoras) >= 2:
+            prohibir(CATEGORIAS, columna, [(a, b) for a in indicadoras for b in indicadoras],
+                     f"Las categorías de una misma variable ('{columna}') son excluyentes; su dependencia no es causal: "
+                     "no hay aristas entre sus columnas one-hot.")
     de_inmutables = {p for i in conocimiento.inmutables if i in grupos for p in grupos[i]}
     for inmutable in conocimiento.inmutables:
         if inmutable not in grupos:

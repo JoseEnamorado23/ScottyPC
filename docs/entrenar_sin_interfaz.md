@@ -114,7 +114,7 @@ si nadie lo fijó, queda en el registro).
 | `preparacion.elecciones` | `{identificador del hallazgo: acción}`; los hallazgos sin elección usan la acción sugerida (como la plantilla de la app) y **cada uno queda en el registro**, como advertencia si la app pide confirmarla. Use `decisiones` o `elecciones`, no ambas. | Todas las sugeridas. |
 | `preparacion.separacion` | Separación train/test (`ConfiguracionSeparacion`). | La sugerida por las decisiones (registrada). |
 | `esquema` | Tipo de cada columna (ver «Esquema» abajo). No se usa con `preparacion.decisiones`. | Solo se excluyen identificadores y datos personales. |
-| `pc` | Cambios sobre la plantilla de PC de la app (todas las variables en un nivel y el objetivo al final, con la prueba recomendada): `prueba`, `alpha`, `corridas_bootstrap`, `max_k`, `niveles`, `umbral_frecuencia`, `semilla`... `procesos` y `modificables` no van aquí. | La plantilla; la prueba y `max_k` quedan en el registro con el motivo de la recomendación. |
+| `pc` | Cambios sobre la plantilla de PC de la app (todas las variables en un nivel y el objetivo al final, con la prueba recomendada): `prueba`, `alpha`, `corridas_bootstrap`, `max_k`, `niveles`, `umbral_frecuencia`, `semilla`... `procesos` y `modificables` no van aquí. `posible_fuga`: columnas que pueden medirse al final del período, después del resultado (ver abajo). | La plantilla; la prueba y `max_k` quedan en el registro con el motivo de la recomendación. |
 | `conocimiento_previo` | Lo que se sabe antes de ver los datos (ver «Conocimiento previo» abajo): `inmutables`, `prohibidas`, `obligatorias`. No se usa con `preparacion.decisiones` (allí va dentro de las decisiones). | Solo la regla del objetivo. |
 | `modelo_causal` | `ConfiguracionModeloCausal` (p. ej. `umbral_parsimonia`). | La de la app. |
 | `prescripcion.configuracion` | Cambios sobre la configuración por defecto de la prescripción (se mezclan: basta lo que cambia). | La de la app; cada acción, el objetivo y μ por defecto quedan en el registro. |
@@ -210,6 +210,14 @@ valores (el nombre de la columna es solo una señal más).
   del 5 % de las filas deja celdas casi vacías en las pruebas de independencia y su columna one-hot casi nunca
   supera el umbral del bootstrap.
 
+### Posible fuga temporal (`pc.posible_fuga`)
+
+`"pc": {"posible_fuga": ["Debtor", "Tuition fees up to date"]}` declara columnas que pueden medirse al final del
+período, después del resultado (en DropOut, la deuda y las cuotas al día). No cambian el análisis: siguen en el modelo
+y cada una queda en el registro (`pc/posible_fuga:<columna>`, con advertencia). Las columnas que la sugerencia de
+esquema marca como posteriores al resultado (`posterior_al_resultado`) se **proponen** en las notas de la plantilla
+(`pcapp plantilla` y la app); nunca se declaran solas. La fase 4 usará esta lista en el resumen de calidad.
+
 ### Conocimiento previo
 
 ```json
@@ -227,6 +235,11 @@ valores (el nombre de la columna es solo una señal más).
   una categórica en one-hot se aplica a cada una de sus columnas. Antes de este cambio dos inmutables quedaban sin
   arista: en DropOut, con 10 inmutables, se perdían 29 aristas entre ellos.
 - **Objetivo**: regla automática, siempre activa: el objetivo no causa nada (`objetivo → X` prohibida para toda X).
+- **Categorías de una misma variable**: regla automática, siempre activa (con o sin conocimiento previo, en análisis
+  de la v0.7, formato 4): no hay aristas entre las columnas one-hot de una misma columna original, en ningún
+  sentido. Las categorías de una misma variable son excluyentes, así que sus indicadoras siempre dependen entre sí,
+  pero esa dependencia no es causal. Sin esta regla PC las unía y `por_ajuste` tenía que orientarlas (en el banco,
+  b y d pasaban de 0 a 6-7 aristas sin orientar). Los indicadores de faltante no son categorías y no entran.
 - **Prohibidas**: un sentido concreto (`A → B`); para prohibir la arista entera, se declaran los dos sentidos.
 - **Obligatorias**: `A → B` queda en el grafo final orientada así, aunque PC la encuentre en menos corridas que el
   umbral (la justificación lo dice). Cada extremo debe ser una sola variable de PC (no una categórica en one-hot).
@@ -335,6 +348,9 @@ decisiones con `etapa`, `clave`, `valor`, `motivo`, `alternativa` y `advertencia
 - `preparacion/agrupacion:<columna>`: el mapeo de `agrupar_raras` (`{"conservadas", "otras", "agrupadas"}`) con el
   motivo del presupuesto de columnas si lo cambió; `preparacion/presupuesto:<columna>`: una nominal excluida por el
   presupuesto;
+- `pc/conocimiento:categorias:<columna>`: una por nominal en one-hot, con las aristas prohibidas entre sus
+  indicadoras;
+- `pc/posible_fuga:<columna>` (advertencia): cada columna de `pc.posible_fuga`;
 - `modelo_causal/orientacion:<origen>-><destino>`: aristas orientadas por la política `por_ajuste`;
 - `configuracion_prescripcion/accion:<variable>`, `objetivo`, `mu`: valores por defecto que nadie fijó;
   `supuestos:<variable>` con la política `aceptar_y_registrar`;

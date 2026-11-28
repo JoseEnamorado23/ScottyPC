@@ -407,3 +407,29 @@ def test_conocimiento_previo_contradictorio_o_duplicado(tmp_path):
                                        opciones={"max_procesos": 1, "hasta": "pc"}))
     with pytest.raises(ErrorEntrenamiento, match="hasta"):
         entrenar(dataset(), decisiones(opciones={"hasta": "calibracion"}), salida=tmp_path / "x.scotty")
+
+
+def test_posible_fuga_queda_en_el_registro_como_advertencia():
+    from pcapp_nucleo import entrenamiento as e
+
+    registro = e._Registro(e.PoliticasEntrenamiento(modificables=["x"]))
+    e._anotar_posible_fuga(registro, ["Deuda", "Deuda"], ["Deuda", "Horas", "Y"], "Y")
+    (entrada,) = registro.decisiones
+    assert entrada.clave == "posible_fuga:Deuda" and entrada.advertencia and "fuga temporal" in entrada.motivo
+    for valor, mensaje in [("Deuda", "lista"), (["Fantasma"], "no existen"), (["Y"], "objetivo")]:
+        with pytest.raises(ErrorEntrenamiento, match=mensaje):
+            e._anotar_posible_fuga(registro, valor, ["Deuda", "Horas", "Y"], "Y")
+
+
+def test_la_plantilla_propone_posible_fuga_para_las_columnas_posteriores_al_resultado():
+    from pcapp_nucleo.esquema import decisiones_sugeridas
+    from pcapp_nucleo.revision import revisar_dataset
+
+    rng = np.random.default_rng(5)
+    n = 400
+    y = rng.integers(0, 2, n)
+    datos = pd.DataFrame({"horas": rng.normal(size=n), "motivo_retiro_dias": np.where(y == 1, rng.integers(1, 90, n), np.nan),
+                          "Y": y})
+    notas = decisiones_sugeridas(revisar_dataset(datos, "Y"), datos).decisiones.notas
+    (nota,) = [x for x in notas if "pc.posible_fuga" in x]
+    assert "motivo_retiro_dias" in nota and "horas" not in nota

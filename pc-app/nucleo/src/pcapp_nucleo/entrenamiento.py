@@ -247,7 +247,7 @@ def _anotar_conocimiento(registro: _Registro, preparados, pc) -> None:
     for regla in efectivo.reglas:
         clave = "objetivo" if regla.regla == "objetivo" else f"{regla.regla}:{regla.sujeto}"
         nombre = "aristas_obligatorias" if regla.regla == "obligatoria" else "aristas_prohibidas"
-        derivada = regla.regla in ("objetivo", "inmutable")
+        derivada = regla.regla in ("objetivo", "inmutable", "categorias")
         registro.anotar("pc", f"conocimiento:{clave}", {"regla": regla.regla, "derivada": derivada, nombre: regla.aristas},
                         regla.motivo + (" Regla automática: se aplica en cada corrida del bootstrap." if derivada else
                                         " Se aplica en cada corrida del bootstrap."))
@@ -500,6 +500,24 @@ def _anotar_agrupaciones(registro: _Registro, df: pd.DataFrame, sugerido, decisi
         elif presupuesto and c.nombre in decisiones.columnas_excluidas:
             registro.anotar("preparacion", f"presupuesto:{c.nombre}", "excluir", " ".join(presupuesto),
                             ["agrupar_raras"])
+
+
+def _anotar_posible_fuga(registro: _Registro, columnas: Any, disponibles: list[str], objetivo: str) -> None:
+    """``pc.posible_fuga``: columnas que pueden medirse después del resultado (al final del período). No cambian el
+    análisis; cada una queda en el registro como advertencia (la fase 4 las muestra en el resumen de calidad)."""
+    if columnas is None:
+        return
+    if not isinstance(columnas, list) or not all(isinstance(c, str) for c in columnas):
+        raise ErrorEntrenamiento("'pc.posible_fuga' debe ser una lista de nombres de columna.", "pc")
+    desconocidas = [c for c in columnas if c not in disponibles]
+    if desconocidas:
+        raise ErrorEntrenamiento(f"'pc.posible_fuga' menciona columnas que no existen: {', '.join(desconocidas)}.", "pc")
+    if objetivo in columnas:
+        raise ErrorEntrenamiento("'pc.posible_fuga' no puede incluir el objetivo.", "pc")
+    for columna in dict.fromkeys(columnas):
+        registro.anotar("pc", f"posible_fuga:{columna}", True,
+                        f"'{columna}' puede medirse al final del período, después del resultado: posible fuga temporal. "
+                        "Sigue en el modelo; revise si se conoce antes de decidir.", advertencia=True)
 
 
 def _anotar_origenes(registro: _Registro, df: pd.DataFrame, objetivo: str, decisiones, origenes: dict[str, Any]) -> None:
@@ -816,6 +834,7 @@ def entrenar(
         empezar("pc", "Configurando PC")
         plantilla = a_diccionario_serializable(etapas.plantilla_pc(preparados, recomendacion))
         cambios_pc = dict(decisiones.get("pc") or {})
+        _anotar_posible_fuga(registro, cambios_pc.pop("posible_fuga", None), [str(c) for c in df.columns], objetivo)
         for clave in ("procesos", "modificables"):
             if clave in cambios_pc:
                 raise ErrorEntrenamiento(

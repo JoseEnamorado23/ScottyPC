@@ -187,6 +187,17 @@ def prohibiciones_por_niveles(configuracion: ConfiguracionPC) -> list[tuple[str,
     return [(a, b) for a in nivel for b in nivel if nivel[a] > nivel[b]]
 
 
+def categorias_one_hot(columnas) -> dict[str, list[str]]:
+    """Columna original → sus columnas one-hot (no los indicadores de faltante, que no son categorías)."""
+    from pcapp_nucleo.preparacion import ONE_HOT
+
+    grupos: dict[str, list[str]] = {}
+    for c in columnas:
+        if c.tipo_final == ONE_HOT and "columna_original" in (c.parametros or {}):
+            grupos.setdefault(str(c.parametros["columna_original"]), []).append(str(c.nombre))
+    return grupos
+
+
 def conocimiento_para_pc(datos: DatosPreparados, configuracion: ConfiguracionPC):
     """El conocimiento previo de las decisiones traducido a las variables de PC, con las reglas automáticas
     (el objetivo no causa nada; los inmutables no tienen causas). Ver ``pcapp_nucleo.conocimiento``.
@@ -201,7 +212,8 @@ def conocimiento_para_pc(datos: DatosPreparados, configuracion: ConfiguracionPC)
         *declarado.inmutables, *(c for a in [*declarado.prohibidas, *declarado.obligatorias] for c in (a.origen, a.destino))]
     try:
         return derivar(declarado, [str(c) for c in datos.train.columns], origenes_de_metadatos(datos.columnas),
-                       datos.objetivo, prohibiciones_por_niveles(configuracion), mencionadas)
+                       datos.objetivo, prohibiciones_por_niveles(configuracion), mencionadas,
+                       categorias_one_hot(datos.columnas))
     except ErrorConocimiento as error:
         raise ErrorConfiguracionPC(str(error)) from error
 
