@@ -31,8 +31,6 @@ interface Props {
   alCalibrar: () => void;
 }
 
-const numeroONulo = (v: string | number) => (typeof v === "number" ? v : null);
-
 const aTexto = (v: number | null | undefined) => (v === null || v === undefined ? "" : String(v).replace(".", ","));
 const aNumero = (t: string): number | null => {
   const n = Number(t.trim().replace(",", "."));

@@ -1,4 +1,4 @@
-import { Badge, Center, Loader, NavLink, ScrollArea, Stack, Text } from "@mantine/core";
+import { Center, Loader, NavLink, ScrollArea, Stack, Text } from "@mantine/core";
 import {
   IconChartBar,
   IconChecklist,

@@ -1,7 +1,7 @@
 import { Alert, Badge, Button, Card, Center, Group, List, Loader, MultiSelect, SimpleGrid, Stack, Table, Text, Title } from "@mantine/core";
 import { notifications } from "@mantine/notifications";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { IconDeviceFloppy, IconArrowRight } from "@tabler/icons-react";
+import { IconDeviceFloppy } from "@tabler/icons-react";
 import { useNavigate, useParams } from "react-router";
 
 import { datos, ErrorApi, type Esquemas } from "../api/cliente";
@@ -13,7 +13,7 @@ import { EditorAgrupacion, EditorConversion, EditorOrden } from "../componentes/
 import { TiposColumna } from "../componentes/TiposColumna";
 
 import { MensajeError } from "../componentes/MensajeError";
-import { etapasQueSeDesactualizan, etapaDisponible } from "../estado/etapas";
+import { etapasQueSeDesactualizan } from "../estado/etapas";
 import { formatoValor, nombreAccion } from "../estado/textos";
 import { useElecciones } from "../estado/useElecciones";
 
