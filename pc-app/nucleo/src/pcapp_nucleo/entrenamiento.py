@@ -343,6 +343,7 @@ def _aplicar_esquema(df: pd.DataFrame, objetivo: str, informe, decisiones_usuari
                 registro.anotar("preparacion", f"esquema:{c.nombre}", "incluida",
                                 f"Parece {c.tipo} ({c.confianza}) y está incluida por decisión explícita. "
                                 + " ".join(c.motivos), "excluir", advertencia=True)
+        _anotar_origenes(registro, df, objetivo, decisiones_usuario, {c: ORIGEN_EXPLICITO for c in map(str, df.columns)})
         return decisiones_usuario
 
     if not esquema_json.get("politica"):
@@ -393,7 +394,55 @@ def _aplicar_esquema(df: pd.DataFrame, objetivo: str, informe, decisiones_usuari
             registro.anotar("preparacion", f"faltantes:{c.nombre}", [f.valor for f in codigos],
                             " ".join(f"'{f.valor}' ({f.conteo}): {f.motivo}" for f in codigos)
                             + " No se convierten en faltantes automáticamente.", None, advertencia=True)
+    explicitas_esquema = set(esquema_json.get("decisiones") or {})
+    decididas = columnas_decididas_en_hallazgos(informe, elecciones)
+    origenes: dict[str, Any] = {}
+    for a in resultado.aplicadas:
+        if a.origen in ("sugerencia", "identidad"):
+            origenes[a.columna] = (ORIGEN_AUTOMATICO, a.sugerida.confianza)
+    for columna in map(str, df.columns):
+        if columna in explicitas_esquema or columna in decididas:
+            origenes[columna] = ORIGEN_EXPLICITO
+    _anotar_origenes(registro, df, objetivo, resultado.decisiones, origenes)
     return resultado.decisiones
+
+
+# De dónde salió el tratamiento de cada columna (``preparacion/origen:<columna>`` en el registro).
+ORIGEN_EXPLICITO = "preparacion_explicita"    # lo decidió una persona (decisiones, esquema.decisiones o un hallazgo)
+ORIGEN_AUTOMATICO = "esquema_automatico"      # lo decidió el sistema con la sugerencia de esquema (y su confianza)
+ORIGEN_REVISION = "revision_automatica"       # sin política de esquema: la acción sugerida por la revisión
+
+
+def tratamiento_resuelto(decisiones, columna: str) -> str:
+    """El tratamiento con que queda una columna en unas ``DecisionesUsuario``."""
+    if columna in decisiones.columnas_excluidas:
+        return "excluir"
+    if columna in decisiones.columnas_fecha_disponibles:
+        return "fecha"
+    codificacion = decisiones.codificaciones.get(columna)
+    return codificacion.tipo if codificacion is not None else "numerica"
+
+
+def _anotar_origenes(registro: _Registro, df: pd.DataFrame, objetivo: str, decisiones, origenes: dict[str, Any]) -> None:
+    """Una entrada por columna (menos el objetivo): quién decidió su tratamiento (una persona o el sistema)."""
+    for columna in map(str, df.columns):
+        if columna == objetivo:
+            continue
+        origen = origenes.get(columna, ORIGEN_REVISION)
+        origen, confianza = origen if isinstance(origen, tuple) else (origen, None)
+        tratamiento = tratamiento_resuelto(decisiones, columna)
+        if origen == ORIGEN_EXPLICITO:
+            motivo = f"'{columna}': {tratamiento}, decidido por una persona en las decisiones de preparación."
+        elif origen == ORIGEN_AUTOMATICO:
+            motivo = (f"'{columna}': {tratamiento}, decidido por el sistema con la sugerencia de esquema "
+                      f"(confianza {confianza}).")
+        else:
+            motivo = (f"'{columna}': {tratamiento}, decidido por el sistema con la acción sugerida por la revisión "
+                      "(sin política de esquema).")
+        registro.anotar("preparacion", f"origen:{columna}",
+                        {"origen": origen, "tratamiento": tratamiento, "confianza": confianza}, motivo)
+
+
 
 
 def _modificables_validos(datos, modificables: list[str]) -> None:

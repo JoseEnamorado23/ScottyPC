@@ -306,6 +306,14 @@ def test_esquema_aplicado_queda_en_el_registro_y_la_identidad_se_excluye(tmp_pat
     assert "esquema:Horas" not in claves  # decisión explícita: no es automática
     decisiones_receta = cargar_artefacto(resultado.ruta).receta.decisiones
     assert "correo" in decisiones_receta.columnas_excluidas
+    # Cada columna dice de dónde salió su tratamiento (lo decidió una persona o el sistema, con su confianza).
+    origenes = {c[len("origen:"):]: d.valor for c, d in claves.items() if c.startswith("origen:")}
+    assert set(origenes) == set(datos.columns) - {"Y"}
+    assert origenes["Horas"] == {"origen": "preparacion_explicita", "tratamiento": "numerica", "confianza": None}
+    assert origenes["Sede"]["origen"] == "preparacion_explicita" and origenes["Sede"]["tratamiento"] == "one_hot"
+    assert origenes["consecutivo"]["origen"] == "preparacion_explicita"
+    assert origenes["Nivel"] == {"origen": "esquema_automatico", "tratamiento": "ordinal", "confianza": "alta"}
+    assert origenes["correo"] == {"origen": "esquema_automatico", "tratamiento": "excluir", "confianza": "alta"}
     assert "consecutivo" not in decisiones_receta.columnas_excluidas
     assert decisiones_receta.codificaciones["Sede"].tipo == "one_hot"
     assert decisiones_receta.codificaciones["Creditos"].tipo == "ordinal"
@@ -335,6 +343,23 @@ def test_sin_politica_de_esquema_queda_una_advertencia_y_se_mantiene_el_comporta
 
 def test_las_decisiones_sugeridas_escriben_la_politica_en_las_notas():
     from pcapp_nucleo.analisis import analizar_dataset
+def test_el_origen_de_cada_columna_sin_politica_y_con_decisiones_completas():
+    from pcapp_nucleo.analisis import analizar_dataset
+    from pcapp_nucleo.plantilla import aplicar_elecciones
+    from pcapp_nucleo.utilidades import a_diccionario_serializable
+
+    sin_politica = _registro_esquema(None)
+    origenes = {c: d.valor["origen"] for c, d in sin_politica.items() if c.startswith("origen:")}
+    assert origenes and set(origenes.values()) == {"revision_automatica"}
+    # Con las decisiones completas (las de la app) todo lo decidió una persona.
+    datos = dataset()
+    completas = a_diccionario_serializable(aplicar_elecciones(analizar_dataset(datos, "Y").informe, {}))
+    explicitas = _registro_esquema(None, {"decisiones": completas})
+    origenes = {c: d.valor["origen"] for c, d in explicitas.items() if c.startswith("origen:")}
+    assert set(origenes) == {f"origen:{c}" for c in datos.columns if c != "Y"}
+    assert set(origenes.values()) == {"preparacion_explicita"}
+
+
     from pcapp_nucleo.esquema import decisiones_sugeridas
 
     datos = dataset()
