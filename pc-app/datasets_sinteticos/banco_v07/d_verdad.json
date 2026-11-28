@@ -1,0 +1,206 @@
+{
+  "objetivo": "gradua",
+  "tipos": {
+    "ciudad": "nominal",
+    "programa": "nominal",
+    "colegio": "nominal",
+    "nivel_socio": "ordinal",
+    "ocupacion_padre": "nominal",
+    "edad": "continua",
+    "ingreso": "continua",
+    "trabajo_dias": "ordinal",
+    "horas_estudio": "continua",
+    "promedio": "continua",
+    "gradua": "binaria"
+  },
+  "aristas": [
+    [
+      "ciudad",
+      "ingreso"
+    ],
+    [
+      "nivel_socio",
+      "ingreso"
+    ],
+    [
+      "nivel_socio",
+      "ocupacion_padre"
+    ],
+    [
+      "edad",
+      "trabajo_dias"
+    ],
+    [
+      "ingreso",
+      "trabajo_dias"
+    ],
+    [
+      "programa",
+      "horas_estudio"
+    ],
+    [
+      "trabajo_dias",
+      "horas_estudio"
+    ],
+    [
+      "horas_estudio",
+      "promedio"
+    ],
+    [
+      "ingreso",
+      "promedio"
+    ],
+    [
+      "promedio",
+      "gradua"
+    ],
+    [
+      "programa",
+      "gradua"
+    ],
+    [
+      "trabajo_dias",
+      "gradua"
+    ]
+  ],
+  "latentes": {},
+  "modificables": [
+    "horas_estudio",
+    "trabajo_dias"
+  ],
+  "modelo": {
+    "ciudad": "nominal 30, Zipf(1,1) (raíz)",
+    "programa": "nominal 20, Zipf(1,1) (raíz)",
+    "colegio": "nominal 40, Zipf(1,1) (raíz, aislada: ruido)",
+    "nivel_socio": "ordinal 5 (1-5), proporciones 0,3/0,3/0,2/0,12/0,08 (raíz)",
+    "ocupacion_padre": "nominal 15: logits log Zipf + z(nivel_socio)·efecto_categoria",
+    "edad": "continua: 17 + Gamma(2; 1,5) (raíz)",
+    "ingreso": "continua: exp(14,5 + 0,35·(0,6·z(nivel_socio) + efecto_ciudad + N(0,1))), redondeada a miles",
+    "trabajo_dias": "ordinal 6: 0,6·z(edad) - 0,6·z(log ingreso) + N(0,1)",
+    "horas_estudio": "continua: 12 + 4·(efecto_programa_horas - 0,6·z(trabajo_dias) + N(0,1)), recortada en 0",
+    "promedio": "continua: 3,4 + 0,4·(0,6·z(horas_estudio) + 0,4·z(log ingreso) + N(0,1)), en [0, 5]",
+    "gradua": "binaria: logística(0,2 + 1,0·z(promedio) + efecto_programa_gradua - 0,5·z(trabajo_dias))",
+    "efectos_por_categoria": {
+      "ciudad_ingreso": {
+        "Tesafi": 0.2342,
+        "Nafo": 0.8257,
+        "Bevimo": -0.3623,
+        "Lagu": -0.7375,
+        "Digumu": 0.7663,
+        "Moke": 1.1902,
+        "Lapo": 0.0638,
+        "Loda": 0.4519,
+        "Temo": 0.3832,
+        "Cavito": 0.7727,
+        "Polo": 1.5595,
+        "Nimome": -0.937,
+        "Saca": 1.6349,
+        "Torile": 1.2967,
+        "Moda": 1.1067,
+        "Dikemo": -0.0092,
+        "Runa": -1.2173,
+        "Pebe": -0.4349,
+        "Zovidi": -0.3149,
+        "Beda": 0.477,
+        "Jumo": -0.2797,
+        "Jujuca": 0.3191,
+        "Baba": 0.4083,
+        "Gonivi": -1.5475,
+        "Mofo": 1.3432,
+        "Sapevi": 0.0575,
+        "Sudi": 1.2406,
+        "Rudi": 1.9605,
+        "Samu": -1.4106,
+        "Satori": 0.7283
+      },
+      "programa_horas": {
+        "Meriri": -0.9974,
+        "Mulomo": -1.211,
+        "Pezobe": 0.0008,
+        "Riru": 0.2951,
+        "Capo": 0.7841,
+        "Visamo": -1.021,
+        "Nifi": -0.6735,
+        "Darumu": -1.0752,
+        "Samu": -1.0898,
+        "Dafogo": -0.1097,
+        "Tejulo": -0.3178,
+        "Jufo": 0.074,
+        "Niceda": -0.1492,
+        "Bepovi": 0.4964,
+        "Dite": 0.0793,
+        "Lori": 0.497,
+        "Disu": -0.436,
+        "Mogu": 0.1026,
+        "Dala": 0.3033,
+        "Dasufo": -0.4083
+      },
+      "programa_gradua": {
+        "Meriri": 0.4427,
+        "Mulomo": 0.991,
+        "Pezobe": -1.057,
+        "Riru": 0.1189,
+        "Capo": -1.0144,
+        "Visamo": -1.0735,
+        "Nifi": 0.4912,
+        "Darumu": 0.7489,
+        "Samu": 0.3714,
+        "Dafogo": 0.1893,
+        "Tejulo": 0.5871,
+        "Jufo": -0.6023,
+        "Niceda": -0.3262,
+        "Bepovi": 0.7892,
+        "Dite": 0.0379,
+        "Lori": 0.44,
+        "Disu": 0.787,
+        "Mogu": -0.9963,
+        "Dala": 0.0067,
+        "Dasufo": 0.1155
+      },
+      "nivel_ocupacion": {
+        "Jumo": -2.4483,
+        "Diba": -0.399,
+        "Sace": 0.3912,
+        "Gufo": -0.5579,
+        "Juto": 0.0594,
+        "Melolo": 0.318,
+        "Daru": 0.4457,
+        "Gulesa": -0.8062,
+        "Pemuna": -0.4203,
+        "Tefini": 0.2395,
+        "Fona": -0.3609,
+        "Cefoca": -0.1785,
+        "Cemeto": 1.2684,
+        "Govime": -1.0322,
+        "Motezo": -2.7723
+      }
+    }
+  },
+  "semilla": 704,
+  "descripcion": "Nominales de 15 a 40 categorías (Zipf): ciudad y programa causales, ocupacion_padre efecto, colegio ruido.",
+  "nombre": "d",
+  "columnas": [
+    "ciudad",
+    "programa",
+    "colegio",
+    "nivel_socio",
+    "ocupacion_padre",
+    "edad",
+    "ingreso",
+    "trabajo_dias",
+    "horas_estudio",
+    "promedio",
+    "gradua"
+  ],
+  "tamanos": [
+    2000
+  ],
+  "exogenas": [
+    "ciudad",
+    "programa",
+    "colegio",
+    "nivel_socio",
+    "edad"
+  ],
+  "huella_modelo": "c3d0fb52484505fa"
+}

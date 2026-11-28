@@ -1,0 +1,148 @@
+{
+  "objetivo": "aprueba",
+  "tipos": {
+    "edad": "continua",
+    "nivel_socio": "ordinal",
+    "region": "nominal",
+    "puntaje_ingreso": "continua",
+    "trabajo_dias": "ordinal",
+    "horas_estudio": "continua",
+    "asistencia": "ordinal",
+    "satisfaccion": "ordinal",
+    "tutorias": "ordinal",
+    "rendimiento": "continua",
+    "beca": "binaria",
+    "ruido_nom": "nominal",
+    "aprueba": "binaria"
+  },
+  "aristas": [
+    [
+      "nivel_socio",
+      "puntaje_ingreso"
+    ],
+    [
+      "region",
+      "puntaje_ingreso"
+    ],
+    [
+      "edad",
+      "trabajo_dias"
+    ],
+    [
+      "nivel_socio",
+      "trabajo_dias"
+    ],
+    [
+      "trabajo_dias",
+      "horas_estudio"
+    ],
+    [
+      "trabajo_dias",
+      "asistencia"
+    ],
+    [
+      "region",
+      "satisfaccion"
+    ],
+    [
+      "asistencia",
+      "satisfaccion"
+    ],
+    [
+      "puntaje_ingreso",
+      "tutorias"
+    ],
+    [
+      "puntaje_ingreso",
+      "rendimiento"
+    ],
+    [
+      "horas_estudio",
+      "rendimiento"
+    ],
+    [
+      "asistencia",
+      "rendimiento"
+    ],
+    [
+      "tutorias",
+      "rendimiento"
+    ],
+    [
+      "nivel_socio",
+      "beca"
+    ],
+    [
+      "puntaje_ingreso",
+      "beca"
+    ],
+    [
+      "rendimiento",
+      "aprueba"
+    ],
+    [
+      "beca",
+      "aprueba"
+    ],
+    [
+      "satisfaccion",
+      "aprueba"
+    ]
+  ],
+  "latentes": {
+    "motivacion": [
+      "horas_estudio",
+      "asistencia"
+    ]
+  },
+  "modificables": [
+    "horas_estudio",
+    "tutorias",
+    "asistencia"
+  ],
+  "modelo": {
+    "motivacion": "LATENTE, N(0,1)",
+    "edad": "continua: 17 + Gamma(2, 1,5) (raíz)",
+    "nivel_socio": "ordinal 6 niveles, proporciones 0,25/0,25/0,2/0,15/0,1/0,05 (raíz)",
+    "region": "nominal 5 ['Andina', 'Caribe', 'Pacifico', 'Orinoquia', 'Amazonia'], proporciones 0,4/0,25/0,15/0,12/0,08 (raíz)",
+    "puntaje_ingreso": "continua: 300 + 40·(0,6·z(nivel_socio) + efecto_region + N(0,1)), efecto_region = [0.4, -0.2, -0.5, 0.1, -0.4]",
+    "trabajo_dias": "ordinal 8 niveles (0-7 días): 0,6·z(edad) - 0,6·z(nivel_socio) + N(0,1)",
+    "horas_estudio": "continua: 12 + 4·(-0,5·z(trabajo_dias) + 0,7·motivacion + N(0,1)), recortada en 0",
+    "asistencia": "ordinal 10 niveles: -0,6·z(trabajo_dias) + 0,7·motivacion + N(0,1)",
+    "satisfaccion": "ordinal 5 niveles (Likert): efecto_region + 0,6·z(asistencia) + N(0,1), efecto_region = [0.0, 0.6, -0.3, 0.5, -0.6]",
+    "tutorias": "ordinal 12 niveles (0-11): 0,7·z(puntaje_ingreso) + N(0,1)",
+    "rendimiento": "continua: 3 + 0,5·(0,5·z(puntaje) + 0,5·z(horas_estudio) + 0,5·z(asistencia) + 0,4·z(tutorias) + N(0,1))",
+    "beca": "binaria: logística(-1 - 0,7·z(nivel_socio) + 0,9·z(puntaje_ingreso))",
+    "ruido_nom": "nominal 4 (Norte, Sur, Este, Oeste), iguales (raíz, aislada)",
+    "aprueba": "binaria: logística(0,3 + 1,1·z(rendimiento) + 0,7·z(beca) + 0,6·z(satisfaccion))"
+  },
+  "semilla": 702,
+  "descripcion": "Mixto: ordinales de 5 a 12 niveles, continuas y nominales; confusor latente motivacion.",
+  "nombre": "b",
+  "columnas": [
+    "edad",
+    "nivel_socio",
+    "region",
+    "puntaje_ingreso",
+    "trabajo_dias",
+    "horas_estudio",
+    "asistencia",
+    "satisfaccion",
+    "tutorias",
+    "rendimiento",
+    "beca",
+    "ruido_nom",
+    "aprueba"
+  ],
+  "tamanos": [
+    500,
+    3000
+  ],
+  "exogenas": [
+    "edad",
+    "nivel_socio",
+    "region",
+    "ruido_nom"
+  ],
+  "huella_modelo": "9bd323890d57c5d9"
+}

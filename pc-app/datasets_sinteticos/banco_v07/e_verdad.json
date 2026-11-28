@@ -1,0 +1,89 @@
+{
+  "objetivo": "aprueba",
+  "tipos": {
+    "carga": "ordinal",
+    "estres": "ordinal",
+    "rendimiento": "ordinal",
+    "sueno": "ordinal",
+    "habito": "ordinal",
+    "salud": "ordinal",
+    "ruido": "ordinal",
+    "beca": "binaria",
+    "aprueba": "binaria"
+  },
+  "aristas": [
+    [
+      "carga",
+      "rendimiento"
+    ],
+    [
+      "estres",
+      "sueno"
+    ],
+    [
+      "beca",
+      "sueno"
+    ],
+    [
+      "rendimiento",
+      "habito"
+    ],
+    [
+      "sueno",
+      "salud"
+    ],
+    [
+      "habito",
+      "aprueba"
+    ],
+    [
+      "salud",
+      "aprueba"
+    ],
+    [
+      "beca",
+      "aprueba"
+    ]
+  ],
+  "latentes": {},
+  "modificables": [
+    "habito",
+    "sueno"
+  ],
+  "modelo": {
+    "carga": "ordinal 3 (raíz)",
+    "estres": "ordinal 4 (raíz)",
+    "beca": "binaria, p = 0,4 (raíz)",
+    "rendimiento": "ordinal 4: U invertida en carga: 1,6·[carga = 1] + N(0,1)",
+    "sueno": "ordinal 4: -1,0·(z(estres))² + 0,7·beca + N(0,1) (U invertida en estres)",
+    "habito": "ordinal 3: 0,9·z(rendimiento) + N(0,1)",
+    "salud": "ordinal 5: 1,1·|z(sueno)| + N(0,1) (forma de U en sueno)",
+    "ruido": "ordinal 3 (raíz, aislada)",
+    "aprueba": "binaria: logística(0,9·z(habito) - 1,0·|z(salud)| + 0,6·beca)"
+  },
+  "semilla": 705,
+  "descripcion": "Todo discreto (3 a 5 niveles) con relaciones no monótonas (U sobre el código ordinal).",
+  "nombre": "e",
+  "columnas": [
+    "carga",
+    "estres",
+    "beca",
+    "rendimiento",
+    "sueno",
+    "habito",
+    "salud",
+    "ruido",
+    "aprueba"
+  ],
+  "tamanos": [
+    800,
+    3000
+  ],
+  "exogenas": [
+    "carga",
+    "estres",
+    "beca",
+    "ruido"
+  ],
+  "huella_modelo": "85b50bff562ef0d3"
+}

@@ -1,0 +1,126 @@
+{
+  "objetivo": "exito",
+  "tipos": {
+    "sexo": "binaria",
+    "estrato": "ordinal",
+    "region": "ordinal",
+    "apoyo": "binaria",
+    "carga": "ordinal",
+    "distancia": "ordinal",
+    "habito": "binaria",
+    "nivel_previo": "ordinal",
+    "turno": "nominal",
+    "ruido_bin": "binaria",
+    "ruido_ord": "ordinal",
+    "exito": "binaria"
+  },
+  "aristas": [
+    [
+      "sexo",
+      "apoyo"
+    ],
+    [
+      "estrato",
+      "apoyo"
+    ],
+    [
+      "estrato",
+      "carga"
+    ],
+    [
+      "region",
+      "carga"
+    ],
+    [
+      "region",
+      "distancia"
+    ],
+    [
+      "apoyo",
+      "habito"
+    ],
+    [
+      "carga",
+      "habito"
+    ],
+    [
+      "carga",
+      "nivel_previo"
+    ],
+    [
+      "distancia",
+      "nivel_previo"
+    ],
+    [
+      "sexo",
+      "turno"
+    ],
+    [
+      "distancia",
+      "turno"
+    ],
+    [
+      "sexo",
+      "ruido_ord"
+    ],
+    [
+      "habito",
+      "exito"
+    ],
+    [
+      "nivel_previo",
+      "exito"
+    ],
+    [
+      "turno",
+      "exito"
+    ]
+  ],
+  "latentes": {},
+  "modificables": [
+    "habito",
+    "apoyo"
+  ],
+  "modelo": {
+    "sexo": "binaria, p = 0,5 (raíz)",
+    "estrato": "ordinal 3 niveles, proporciones 0,4/0,4/0,2 (raíz)",
+    "region": "ordinal 4 niveles (raíz)",
+    "apoyo": "binaria: logística(-0,2 + 0,8·z(sexo) + 0,7·z(estrato))",
+    "carga": "ordinal 3: 0,7·z(estrato) - 0,6·z(region) + N(0,1)",
+    "distancia": "ordinal 4: 0,9·z(region) + N(0,1)",
+    "habito": "binaria: logística(0,8·z(apoyo) + 0,7·z(carga))",
+    "nivel_previo": "ordinal 3: 0,7·z(carga) - 0,8·z(distancia) + N(0,1)",
+    "turno": "nominal 3 (manana, tarde, noche): logits 0 / 0,9·z(sexo) / 0,9·z(distancia)",
+    "ruido_bin": "binaria, p = 0,5 (raíz, aislada)",
+    "ruido_ord": "ordinal 3: 0,8·z(sexo) + N(0,1)",
+    "exito": "binaria: logística(0,9·z(habito) + 0,8·z(nivel_previo) + efecto(turno)), efecto = 0 / -0,9 / 0,7"
+  },
+  "semilla": 701,
+  "descripcion": "Todo discreto, 2 a 4 niveles; una nominal de 3 categorías.",
+  "nombre": "a",
+  "columnas": [
+    "sexo",
+    "estrato",
+    "region",
+    "apoyo",
+    "carga",
+    "distancia",
+    "habito",
+    "nivel_previo",
+    "turno",
+    "ruido_bin",
+    "ruido_ord",
+    "exito"
+  ],
+  "tamanos": [
+    300,
+    2000
+  ],
+  "exogenas": [
+    "sexo",
+    "estrato",
+    "region",
+    "ruido_bin"
+  ],
+  "huella_modelo": "e92076de6f10e72a"
+}
