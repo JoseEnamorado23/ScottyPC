@@ -184,19 +184,23 @@ def test_fisherz_con_faltantes_sin_imputar():
 
 
 def test_chisq_sin_max_k_con_un_tiempo_de_horas():
+    # v0.7: max_k sale de las filas por celda; el tiempo se estima con ese max_k y solo informa.
     lenta = recomendacion(
-        prueba="chisq", tiempo_estimado_bootstrap_s=4 * 3600.0, max_k_sugerido=3,
+        prueba="chisq", tiempo_estimado_bootstrap_s=600.0, max_k_sugerido=3,
         tiempo_estimado_bootstrap_max_k_s=600.0, variables_no_monotonas=["x"],
+        motivo_max_k="max_k = 3: con 2000 filas y unos 3 niveles por variable…",
     )
 
     sin_max_k = evaluar_eleccion(lenta, "chisq", None)
     con_max_k = evaluar_eleccion(lenta, "chisq", 3)
+    mayor = evaluar_eleccion(lenta, "chisq", 5)
 
     [aviso] = sin_max_k.advertencias
     assert (aviso.codigo, aviso.campo) == ("CHISQ_SIN_MAX_K", "max_k")
-    assert "max_k = 3" in aviso.mensaje
-    assert sin_max_k.tiempo_estimado_s == 4 * 3600.0
+    assert "max_k = 3" in aviso.mensaje and "filas por celda" in aviso.mensaje
+    assert sin_max_k.tiempo_estimado_s is None
     assert con_max_k.advertencias == [] and con_max_k.tiempo_estimado_s == 600.0
+    assert [a.codigo for a in mayor.advertencias] == ["CHISQ_SIN_MAX_K"]
 
 
 def test_lineal_con_relaciones_en_u_y_otras_advertencias():

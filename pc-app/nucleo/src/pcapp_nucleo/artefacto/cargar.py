@@ -376,6 +376,13 @@ def cargar_artefacto(
         referencia = referencia_desde_diccionario(prescripcion["referencia"])
     except (ErrorConfiguracionPrescripcion, ErrorPreparacion, KeyError, TypeError, ValueError) as error:
         raise ErrorArtefacto(f"La prescripción o la receta no son válidas: {error}", "MODELO") from error
+    if manifest.version_formato < 4:
+        # Lo que la receta solo admite desde el formato 4 (v0.7): un archivo anterior que lo traiga está alterado.
+        nuevas = [c for c, cod in receta.decisiones.codificaciones.items() if cod.tipo == "agrupar_raras"]
+        if nuevas or receta.decisiones.conocimiento_previo is not None:
+            raise ErrorArtefacto(
+                "La receta usa campos del formato 4 (agrupar_raras o conocimiento_previo) en un artefacto de formato "
+                f"{manifest.version_formato}.", "FORMATO")
     problemas = evaluar_prescribibilidad(modelo, configuracion)
     bloqueantes = [p.mensaje for p in problemas if p.severidad == BLOQUEANTE]
     if bloqueantes:
@@ -495,6 +502,13 @@ class Artefacto:
                 es_centinela = pd.Series(False, index=serie.index)
             vistos = serie[serie.notna() & ~es_centinela]
             desconocidos = [v for v in pd.unique(vistos) if not any(_mismo_valor(v, c) for c in columna.categorias)]
+            if columna.agrupacion is not None:
+                # agrupar_raras (formato 4): una categoría no vista va a «otras»; se informa pero la fila es válida.
+                vistas = [*columna.agrupacion.get("conservadas", []), *columna.agrupacion.get("agrupadas", [])]
+                nuevas = [v for v in desconocidos if not any(_mismo_valor(v, c) for c in vistas)]
+                if nuevas:
+                    no_vistas[columna.nombre] = [v.item() if isinstance(v, np.generic) else v for v in nuevas]
+                continue
             if desconocidos:
                 no_vistas[columna.nombre] = [v.item() if isinstance(v, np.generic) else v for v in desconocidos]
                 marcar(

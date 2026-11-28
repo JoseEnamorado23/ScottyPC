@@ -204,7 +204,8 @@ def test_las_decisiones_prellenan_el_esquema_y_una_eleccion_lo_cambia(cliente, t
     url = f"/proyectos/{proyecto}/decisiones/previsualizar"
     sugeridas = ok(cliente.post(url, json={"elecciones": {}}))
     assert "correo" in sugeridas["columnas_excluidas"]
-    assert sugeridas["codificaciones"]["programa"]["tipo"] == "one_hot"
+    # 12 códigos sin orden (más de 10): se prellena agrupar las raras en «otras» (v0.7, fase 3).
+    assert sugeridas["codificaciones"]["programa"]["tipo"] == "agrupar_raras"
     assert sugeridas["codificaciones"]["satisfaccion"] == {
         "tipo": "ordinal", "orden": ["bajo", "medio", "alto"], "valor_positivo": None, "grupos": None}
     elegidas = ok(cliente.post(url, json={"elecciones": {"esquema:estrato": "numerica", "esquema:programa": "excluir"}}))
@@ -213,3 +214,20 @@ def test_las_decisiones_prellenan_el_esquema_y_una_eleccion_lo_cambia(cliente, t
     error = cliente.post(url, json={"elecciones": {"esquema:nota": "magia"}})
     assert error.status_code == 422
     assert error.json()["error"]["detalles"][0]["campo"] == "elecciones.esquema:nota"
+
+
+def test_las_decisiones_guardan_el_conocimiento_previo_y_validan_sus_columnas(cliente, tmp_path):
+    proyecto = _proyecto_con_esquema(cliente, tmp_path)
+    sugeridas = ok(cliente.post(f"/proyectos/{proyecto}/decisiones/previsualizar", json={"elecciones": {}}))
+    assert "conocimiento_previo" not in sugeridas  # sin conocimiento, las decisiones son las de antes
+    con_inmutables = {**sugeridas, "conocimiento_previo": {"inmutables": ["estrato"]}}
+    ok(cliente.put(f"/proyectos/{proyecto}/decisiones", json=con_inmutables))
+    guardadas = ok(cliente.get(f"/proyectos/{proyecto}/decisiones"))
+    assert guardadas["conocimiento_previo"] == {"inmutables": ["estrato"], "prohibidas": [], "obligatorias": []}
+
+    malas = {**sugeridas, "conocimiento_previo": {"inmutables": ["y", "fantasma"]}}
+    error = cliente.put(f"/proyectos/{proyecto}/decisiones", json=malas)
+    assert error.status_code == 422
+    campos = {d["campo"]: d["mensaje"] for d in error.json()["error"]["detalles"]}
+    assert "objetivo no puede ser inmutable" in campos["conocimiento_previo.inmutables.0"]
+    assert "no existe" in campos["conocimiento_previo.inmutables.1"]

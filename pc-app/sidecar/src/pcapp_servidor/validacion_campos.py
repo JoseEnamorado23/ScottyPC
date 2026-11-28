@@ -41,6 +41,15 @@ def validar_decisiones(datos: dict[str, Any], columnas: list[str], objetivo: str
         comprobar(f"conversiones.{i}.columna", conversion.get("columna", ""))
     for i, columna in enumerate(datos.get("logaritmos", [])):
         comprobar(f"logaritmos.{i}", columna)
+    conocimiento = datos.get("conocimiento_previo") or {}
+    for i, columna in enumerate(conocimiento.get("inmutables", [])):
+        if comprobar(f"conocimiento_previo.inmutables.{i}", columna) and columna == objetivo:
+            error(f"conocimiento_previo.inmutables.{i}",
+                  "El objetivo no puede ser inmutable: es el resultado que causan las demás variables.")
+    for clave in ("prohibidas", "obligatorias"):
+        for i, arista in enumerate(conocimiento.get(clave, [])):
+            for extremo in ("origen", "destino"):
+                comprobar(f"conocimiento_previo.{clave}.{i}.{extremo}", arista.get(extremo, ""))
     return errores
 
 

@@ -43,7 +43,8 @@ TEXTOS_SUPUESTOS = {
     "no_define_el_objetivo": "No es parte de la definición del objetivo",
 }
 CLAVES_DECISIONES = {
-    "objetivo", "hoja", "preparacion", "esquema", "pc", "modelo_causal", "prescripcion", "politicas", "opciones",
+    "objetivo", "hoja", "preparacion", "esquema", "conocimiento_previo", "pc", "modelo_causal", "prescripcion",
+    "politicas", "opciones",
 }
 
 Progreso = Callable[[str, float, str], None]
@@ -59,6 +60,8 @@ class ErrorEntrenamiento(Exception):
         super().__init__(mensaje)
         self.etapa = etapa
         self.detalle = detalle
+        # Si el error ocurre en el modelo causal: el grafo de PC (``resultado.json``) para diagnosticarlo.
+        self.grafo: dict[str, Any] | None = None
 
 
 class ErrorPolitica(ErrorEntrenamiento):
@@ -103,16 +106,24 @@ class OpcionesEntrenamiento:
     estimar_tiempo: bool = True
     evaluar: bool = True  # evaluación del prescriptor sobre test (la incluye el artefacto)
     nombre: str | None = None  # nombre del proyecto en el manifest
+    # Hasta qué etapa llegar (para validar el descubrimiento sin prescribir): ``None`` (todas, con artefacto),
+    # ``"pc"`` o ``"modelo_causal"``. Sin artefacto: ``ResultadoEntrenamiento.ruta`` es ``None``.
+    hasta: str | None = None
 
 
 @dataclass
 class ResultadoEntrenamiento:
-    ruta: Path
+    ruta: Path | None
     registro: f.RegistroDecisiones
     metricas: dict[str, Any]
     advertencias_exportacion: list[f.AdvertenciaManifest]
     comparacion: dict[str, Any] | None
     segundos_por_etapa: dict[str, float] = field(default_factory=dict)
+    # El grafo final de PC (``resultado.json``, ya con las orientaciones automáticas), la recomendación de prueba y
+    # los datos preparados: para validar el descubrimiento (no van al artefacto).
+    grafo: dict[str, Any] | None = None
+    recomendacion: dict[str, Any] | None = None
+    preparados: Any = None
 
 
 def politicas_desde_diccionario(datos: Any) -> PoliticasEntrenamiento:
@@ -129,12 +140,18 @@ def politicas_desde_diccionario(datos: Any) -> PoliticasEntrenamiento:
     )
 
 
+HASTA = (None, "pc", "modelo_causal")
+
+
 def opciones_desde_diccionario(datos: Any) -> OpcionesEntrenamiento:
     datos = datos or {}
     desconocidas = sorted(set(datos) - set(OpcionesEntrenamiento.__dataclass_fields__))
     if desconocidas:
         raise ErrorEntrenamiento(f"Opciones desconocidas: {', '.join(desconocidas)}.")
-    return OpcionesEntrenamiento(**datos)
+    opciones = OpcionesEntrenamiento(**datos)
+    if opciones.hasta not in HASTA:
+        raise ErrorEntrenamiento(f"opciones.hasta debe ser null, 'pc' o 'modelo_causal' (vale {opciones.hasta!r}).")
+    return opciones
 
 
 def _validar_politicas(p: PoliticasEntrenamiento) -> None:
@@ -198,6 +215,46 @@ def _anotar_max_k(registro: _Registro, recomendacion: dict[str, Any], max_k: int
         registro.anotar("pc", "max_k", None, "Sin límite de condicionamiento: el tiempo estimado del bootstrap no lo requiere.")
     else:
         registro.anotar("pc", "max_k", None, "Sin límite de condicionamiento: no se estimó el tiempo, así que no se sugiere max_k.")
+
+
+# --- Conocimiento previo ---------------------------------------------------------------------------------------
+
+
+def _con_conocimiento_previo(decisiones_usuario, datos: Any):
+    """``conocimiento_previo`` de las decisiones (columnas originales) dentro de las decisiones de preparación."""
+    from pcapp_nucleo.conocimiento import ErrorConocimiento, conocimiento_desde_diccionario
+
+    if datos is None:
+        return decisiones_usuario
+    if decisiones_usuario.conocimiento_previo is not None:
+        raise ErrorEntrenamiento("El conocimiento previo viene dos veces: en 'conocimiento_previo' y en "
+                                 "'preparacion.decisiones'. Déjelo en uno solo.", "preparacion")
+    try:
+        return replace(decisiones_usuario, conocimiento_previo=conocimiento_desde_diccionario(datos))
+    except ErrorConocimiento as error:
+        raise ErrorEntrenamiento(f"El conocimiento previo no es válido: {error}", "preparacion") from error
+
+
+def _anotar_conocimiento(registro: _Registro, preparados, pc) -> None:
+    """Valida el conocimiento previo antes del bootstrap y deja en el registro cada regla con sus aristas."""
+    from pcapp_nucleo.pc_bootstrap import conocimiento_para_pc
+    from pcapp_nucleo.pc_config import ErrorConfiguracionPC
+
+    try:
+        efectivo = conocimiento_para_pc(preparados, pc)
+    except ErrorConfiguracionPC as error:
+        raise ErrorEntrenamiento(f"El conocimiento previo no se puede aplicar: {error}", "pc") from error
+    for regla in efectivo.reglas:
+        clave = "objetivo" if regla.regla == "objetivo" else f"{regla.regla}:{regla.sujeto}"
+        nombre = "aristas_obligatorias" if regla.regla == "obligatoria" else "aristas_prohibidas"
+        derivada = regla.regla in ("objetivo", "inmutable")
+        registro.anotar("pc", f"conocimiento:{clave}", {"regla": regla.regla, "derivada": derivada, nombre: regla.aristas},
+                        regla.motivo + (" Regla automática: se aplica en cada corrida del bootstrap." if derivada else
+                                        " Se aplica en cada corrida del bootstrap."))
+    if efectivo.ignoradas:
+        registro.anotar("pc", "conocimiento:ignoradas", efectivo.ignoradas,
+                        "Estas columnas del conocimiento previo no llegan a PC (están excluidas): sus reglas no se "
+                        "aplican.", advertencia=True)
 
 
 # --- Ejecutor perezoso ------------------------------------------------------------------------------------------
@@ -383,6 +440,7 @@ def _aplicar_esquema(df: pd.DataFrame, objetivo: str, informe, decisiones_usuari
             motivo = "Identidad o dato personal: se excluye siempre salvo decisión explícita. " + motivo
         otras = [o.valor for o in c.pregunta.opciones if o.valor != a.tratamiento] if c.pregunta else None
         registro.anotar("preparacion", f"esquema:{a.columna}", valor, motivo, otras, advertencia=a.nota is not None)
+    _anotar_agrupaciones(registro, df, sugerido, resultado.decisiones)
     for columna in resultado.logaritmos_quitados:
         c = sugerido.columna(columna)
         registro.anotar("preparacion", f"logaritmo:{columna}", "sin_logaritmo",
@@ -423,6 +481,27 @@ def tratamiento_resuelto(decisiones, columna: str) -> str:
     return codificacion.tipo if codificacion is not None else "numerica"
 
 
+def _anotar_agrupaciones(registro: _Registro, df: pd.DataFrame, sugerido, decisiones) -> None:
+    """Mapeo de cada columna con ``agrupar_raras`` y, si el presupuesto de columnas de PC cambió la sugerencia
+    (menos categorías o excluir), su motivo; también cuando la decisión fue explícita."""
+    from .preparacion import agrupacion_de_raras
+
+    for c in sugerido.columnas:
+        presupuesto = [m for m in c.motivos if m.startswith("Presupuesto de columnas")]
+        codificacion = decisiones.codificaciones.get(c.nombre)
+        if codificacion is not None and codificacion.tipo == "agrupar_raras":
+            g = agrupacion_de_raras(df[c.nombre], codificacion)
+            registro.anotar(
+                "preparacion", f"agrupacion:{c.nombre}",
+                {"conservadas": g["categorias"], "otras": g["otras"], "agrupadas": g["agrupadas"]},
+                f"'{c.nombre}' conserva {len(g['categorias'])} categorías ({', '.join(map(str, g['categorias']))}); "
+                f"las otras {len(g['agrupadas'])} van a «{g['otras']}», la referencia del one-hot. "
+                + " ".join(presupuesto), ["one_hot", "excluir"])
+        elif presupuesto and c.nombre in decisiones.columnas_excluidas:
+            registro.anotar("preparacion", f"presupuesto:{c.nombre}", "excluir", " ".join(presupuesto),
+                            ["agrupar_raras"])
+
+
 def _anotar_origenes(registro: _Registro, df: pd.DataFrame, objetivo: str, decisiones, origenes: dict[str, Any]) -> None:
     """Una entrada por columna (menos el objetivo): quién decidió su tratamiento (una persona o el sistema)."""
     for columna in map(str, df.columns):
@@ -441,8 +520,6 @@ def _anotar_origenes(registro: _Registro, df: pd.DataFrame, objetivo: str, decis
                       "(sin política de esquema).")
         registro.anotar("preparacion", f"origen:{columna}",
                         {"origen": origen, "tratamiento": tratamiento, "confianza": confianza}, motivo)
-
-
 
 
 def _modificables_validos(datos, modificables: list[str]) -> None:
@@ -515,6 +592,77 @@ def _configuracion_prescripcion(modelo, politicas: PoliticasEntrenamiento, cambi
     return configuracion
 
 
+def _etapa_modelo_causal(contenido: dict[str, Any], preparados, politicas: PoliticasEntrenamiento,
+                         recomendacion: dict[str, Any], decisiones: dict[str, Any], registro: _Registro, avance, cancelar):
+    """Etapa 6: orienta (política ``aristas_sin_orientar``), comprueba la aplicabilidad y construye el modelo causal.
+
+    Devuelve ``(contenido, modelo_json, evaluacion_modelo, version)``; ``contenido`` es el ``resultado.json`` final."""
+    from pcapp_nucleo import etapas
+    from pcapp_nucleo.causal import (
+        ConstruccionCancelada, ContextoResultado, ErrorConfiguracionCausal, ErrorModeloCausal, construir_modelo,
+        configuracion_desde_diccionario as causal_desde_diccionario, evaluar_aplicabilidad,
+    )
+    from pcapp_nucleo.causal.aplicabilidad import BLOQUEANTE
+    from pcapp_nucleo.causal.subgrafo import subgrafo_objetivo
+    from pcapp_nucleo.reagregacion import ErrorReagregacion, reagregar
+
+    objetivo = preparados.objetivo
+    version = 1
+    bloqueantes = [p for p in evaluar_aplicabilidad(contenido, preparados) if p.severidad == BLOQUEANTE]
+    if any(p.codigo == "ARISTA_SIN_ORIENTAR" for p in bloqueantes):
+        sin_orientar = subgrafo_objetivo(contenido["variables"], contenido["aristas"], objetivo).sin_orientar
+        if politicas.aristas_sin_orientar == "fallar":
+            raise ErrorPolitica(
+                "PC dejó aristas sin orientar en el subgrafo del objetivo: "
+                + ", ".join(f"{a} — {b}" for a, b in sin_orientar)
+                + ". Oriéntelas (conocimiento previo) o use la política aristas_sin_orientar = 'por_ajuste'.",
+                "modelo_causal", {"aristas": sin_orientar},
+            )
+        from pcapp_nucleo.orientacion_ajuste import ErrorOrientacion, orientar_por_ajuste
+
+        try:
+            orientaciones = orientar_por_ajuste(contenido, preparados.train, objetivo, politicas.modificables)
+            contenido = reagregar(
+                contenido, contenido["agregacion"]["umbral_frecuencia"],
+                [*contenido["agregacion"].get("orientaciones_manuales", []), *(o.a_orientacion_manual() for o in orientaciones)],
+            ).contenido
+        except (ErrorOrientacion, ErrorReagregacion) as error:
+            raise ErrorEntrenamiento(f"No se pudieron orientar las aristas: {error}", "modelo_causal") from error
+        version = 2  # como en la app: orientar crea una versión nueva del resultado de PC
+        for o in orientaciones:
+            motivo = "Orientada automáticamente: " + o.motivo
+            if o.en_camino_modificable:
+                motivo += " Está en un camino de una variable modificable al objetivo: revísela."
+            registro.anotar("modelo_causal", f"orientacion:{o.origen}->{o.destino}",
+                            {"origen": o.origen, "destino": o.destino, "diferencia_bic": o.diferencia_bic},
+                            motivo, {"origen": o.destino, "destino": o.origen}, o.advertencia)
+        bloqueantes = [p for p in evaluar_aplicabilidad(contenido, preparados) if p.severidad == BLOQUEANTE]
+    if bloqueantes:
+        error = ErrorEntrenamiento(
+            "El grafo no admite un modelo causal: " + " ".join(p.mensaje for p in bloqueantes), "modelo_causal",
+            a_diccionario_serializable(bloqueantes),
+        )
+        error.grafo = contenido
+        raise error
+    try:
+        configuracion_causal = causal_desde_diccionario(decisiones["modelo_causal"]) if decisiones.get("modelo_causal") else None
+    except ErrorConfiguracionCausal as error:
+        raise ErrorEntrenamiento(f"La configuración del modelo causal no es válida: {error}", "modelo_causal") from error
+    try:
+        modelo_json, evaluacion_modelo = construir_modelo(
+            contenido, preparados, etapas.diagnosticos_para_modelo(recomendacion), configuracion_causal,
+            ContextoResultado(version, _sha256_json(contenido)),
+            progreso=lambda h, t, _m: avance(h, t, "Mecanismo"), cancelacion=cancelar,
+        )
+    except ConstruccionCancelada as error:
+        raise EntrenamientoCancelado() from error
+    except ErrorModeloCausal as error:
+        fallo = ErrorEntrenamiento(f"No se pudo construir el modelo causal: {error}", "modelo_causal")
+        fallo.grafo = contenido
+        raise fallo from error
+    return contenido, modelo_json, evaluacion_modelo, version
+
+
 # --- Entrenamiento ---------------------------------------------------------------------------------------------
 
 
@@ -553,11 +701,13 @@ def entrenar(
     if opciones is None:
         opciones = decisiones.get("opciones")
     opciones = opciones if isinstance(opciones, OpcionesEntrenamiento) else opciones_desde_diccionario(opciones)
+    if opciones.hasta not in HASTA:
+        raise ErrorEntrenamiento(f"opciones.hasta debe ser null, 'pc' o 'modelo_causal' (vale {opciones.hasta!r}).")
     _validar_politicas(politicas)
     objetivo = decisiones.get("objetivo")
     if not objetivo:
         raise ErrorEntrenamiento("Falta 'objetivo' en las decisiones.")
-    if salida is None:
+    if salida is None and opciones.hasta is None:
         raise ErrorEntrenamiento("Falta la ruta de salida del artefacto.")
 
     avisar = progreso or (lambda *_: None)
@@ -632,6 +782,7 @@ def entrenar(
         decisiones_usuario = _decisiones_preparacion(informe, objetivo, preparacion, politicas, registro)
         decisiones_usuario = _aplicar_esquema(df, objetivo, informe, decisiones_usuario, decisiones.get("esquema"),
                                               preparacion, registro)
+        decisiones_usuario = _con_conocimiento_previo(decisiones_usuario, decisiones.get("conocimiento_previo"))
         if preparacion.get("separacion") is not None:
             separacion = separacion_desde_diccionario(preparacion["separacion"])
         else:
@@ -686,6 +837,7 @@ def entrenar(
         errores_pc = problemas_pc(pc, list(preparados.train.columns), objetivo)
         if errores_pc:
             raise ErrorEntrenamiento("La configuración de PC no es válida: " + "; ".join(e.mensaje for e in errores_pc), "pc")
+        _anotar_conocimiento(registro, preparados, pc)
 
         def progreso_pc(hechas: int, total: int, _segundos: float) -> None:
             avance(hechas, total, "Corrida")
@@ -706,67 +858,35 @@ def entrenar(
         contenido = json.loads((carpeta_pc / "resultado.json").read_text(encoding="utf-8"))
         terminar(caracterizacion.mensaje)
 
+        def parcial(modelo_json: dict[str, Any] | None = None) -> ResultadoEntrenamiento:
+            metricas = {
+                "filas_train": len(preparados.train), "filas_test": len(preparados.test), "prueba": pc.prueba,
+                "max_k": pc.max_k, "aristas": len(contenido["aristas"]), "procesos": calculo.procesos,
+                "mecanismos": len(modelo_json["mecanismos"]) if modelo_json is not None else None,
+            }
+            return ResultadoEntrenamiento(None, registro.final(), metricas, [], None, tiempos, contenido, recomendacion,
+                                          preparados)
+
+        if opciones.hasta == "pc":
+            terminado_bien = True
+            return parcial()
+
         # 6. Modelo causal -------------------------------------------------------------------------------
-        from pcapp_nucleo.causal import (
-            ConstruccionCancelada, ContextoResultado, ErrorConfiguracionCausal, ErrorModeloCausal, construir_modelo,
-            configuracion_desde_diccionario as causal_desde_diccionario, evaluar_aplicabilidad, modelo_desde_diccionario,
-        )
+        from pcapp_nucleo.causal import modelo_desde_diccionario
         from pcapp_nucleo.causal.aplicabilidad import BLOQUEANTE
-        from pcapp_nucleo.causal.subgrafo import subgrafo_objetivo
-        from pcapp_nucleo.reagregacion import ErrorReagregacion, reagregar
 
         empezar("modelo_causal", "Comprobando si el grafo admite un modelo causal")
-        version = 1
-        bloqueantes = [p for p in evaluar_aplicabilidad(contenido, preparados) if p.severidad == BLOQUEANTE]
-        if any(p.codigo == "ARISTA_SIN_ORIENTAR" for p in bloqueantes):
-            sin_orientar = subgrafo_objetivo(contenido["variables"], contenido["aristas"], objetivo).sin_orientar
-            if politicas.aristas_sin_orientar == "fallar":
-                raise ErrorPolitica(
-                    "PC dejó aristas sin orientar en el subgrafo del objetivo: "
-                    + ", ".join(f"{a} — {b}" for a, b in sin_orientar)
-                    + ". Oriéntelas (conocimiento previo) o use la política aristas_sin_orientar = 'por_ajuste'.",
-                    "modelo_causal", {"aristas": sin_orientar},
-                )
-            from pcapp_nucleo.orientacion_ajuste import ErrorOrientacion, orientar_por_ajuste
-
-            try:
-                orientaciones = orientar_por_ajuste(contenido, preparados.train, objetivo, politicas.modificables)
-                contenido = reagregar(
-                    contenido, contenido["agregacion"]["umbral_frecuencia"],
-                    [*contenido["agregacion"].get("orientaciones_manuales", []), *(o.a_orientacion_manual() for o in orientaciones)],
-                ).contenido
-            except (ErrorOrientacion, ErrorReagregacion) as error:
-                raise ErrorEntrenamiento(f"No se pudieron orientar las aristas: {error}", "modelo_causal") from error
-            version = 2  # como en la app: orientar crea una versión nueva del resultado de PC
-            for o in orientaciones:
-                motivo = "Orientada automáticamente: " + o.motivo
-                if o.en_camino_modificable:
-                    motivo += " Está en un camino de una variable modificable al objetivo: revísela."
-                registro.anotar("modelo_causal", f"orientacion:{o.origen}->{o.destino}",
-                                {"origen": o.origen, "destino": o.destino, "diferencia_bic": o.diferencia_bic},
-                                motivo, {"origen": o.destino, "destino": o.origen}, o.advertencia)
-            bloqueantes = [p for p in evaluar_aplicabilidad(contenido, preparados) if p.severidad == BLOQUEANTE]
-        if bloqueantes:
-            raise ErrorEntrenamiento(
-                "El grafo no admite un modelo causal: " + " ".join(p.mensaje for p in bloqueantes), "modelo_causal",
-                a_diccionario_serializable(bloqueantes),
-            )
         try:
-            configuracion_causal = causal_desde_diccionario(decisiones["modelo_causal"]) if decisiones.get("modelo_causal") else None
-        except ErrorConfiguracionCausal as error:
-            raise ErrorEntrenamiento(f"La configuración del modelo causal no es válida: {error}", "modelo_causal") from error
-        try:
-            modelo_json, evaluacion_modelo = construir_modelo(
-                contenido, preparados, etapas.diagnosticos_para_modelo(recomendacion), configuracion_causal,
-                ContextoResultado(version, _sha256_json(contenido)),
-                progreso=lambda h, t, _m: avance(h, t, "Mecanismo"), cancelacion=cancelar,
-            )
-        except ConstruccionCancelada as error:
-            raise EntrenamientoCancelado() from error
-        except ErrorModeloCausal as error:
-            raise ErrorEntrenamiento(f"No se pudo construir el modelo causal: {error}", "modelo_causal") from error
+            contenido, modelo_json, evaluacion_modelo, version = _etapa_modelo_causal(
+                contenido, preparados, politicas, recomendacion, decisiones, registro, avance, cancelar)
+        except ErrorEntrenamiento as error:
+            error.grafo = error.grafo or contenido
+            raise
         modelo = modelo_desde_diccionario(modelo_json, preparados.train)
         terminar(f"{len(modelo_json['mecanismos'])} mecanismos")
+        if opciones.hasta == "modelo_causal":
+            terminado_bien = True
+            return parcial(modelo_json)
 
         # 7. Configuración de la prescripción -----------------------------------------------------------
         from pcapp_nucleo.prescripcion import evaluar_prescribibilidad, problemas_configuracion

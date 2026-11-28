@@ -53,13 +53,14 @@ def test_dataset_lineal_recomienda_fisherz():
     assert {a.prueba for a in recomendacion.alternativas} == {CHISQ, MV_FISHERZ}
 
 
-def test_relacion_en_u_recomienda_chisq_y_cita_la_variable():
+def test_relacion_en_u_de_una_continua_se_informa_pero_recomienda_fisherz():
+    """v0.7: discretizar una continua para chisq pierde más de lo que gana (banco v0.7: datasets c y permanencia)."""
     recomendacion = recomendar(dataset_en_u())
 
-    assert recomendacion.prueba == CHISQ
+    assert recomendacion.prueba == FISHERZ
     assert recomendacion.variables_no_monotonas == ["x"]
-    assert "x" in recomendacion.motivo
-    assert recomendacion.discretizacion == "quintiles"
+    assert "x" in recomendacion.motivo and "no monótona" in recomendacion.motivo
+    assert recomendacion.discretizacion is None and recomendacion.max_k_sugerido is None
     [diagnostico] = [d for d in recomendacion.diagnosticos if d.nombre == "x"]
     curva = diagnostico.valores_por_intervalo
     assert len(curva) == 6 and curva[0] > curva[2] < curva[5]
@@ -89,7 +90,7 @@ def test_faltantes_imputados_recomienda_fisherz():
     assert recomendacion.prueba == FISHERZ
 
 
-def test_mayoria_categorica_recomienda_chisq():
+def test_mayoria_categorica_ya_no_decide_la_prueba():
     rng = np.random.default_rng(4)
     n = 600
     dataframe = pd.DataFrame({f"b{i}": rng.integers(0, 2, n) for i in range(3)})
@@ -98,15 +99,15 @@ def test_mayoria_categorica_recomienda_chisq():
 
     recomendacion = recomendar(dataframe)
 
-    assert recomendacion.prueba == CHISQ
-    assert recomendacion.proporcion_categoricas == 0.75
-    assert "categóricas o binarias" in recomendacion.motivo
+    # Hasta v0.7 fase 2: chisq. Banco v0.7, dataset a (todo discreto y monótono): F1 0,75 con chisq y 0,93 con fisherz.
+    assert recomendacion.prueba == FISHERZ
+    assert recomendacion.proporcion_categoricas == 0.75 and not recomendacion.todas_discretas
 
 
 def test_kci_como_alternativa_con_pocas_filas():
     recomendacion = recomendar(dataset_en_u(n=450))
 
-    assert recomendacion.prueba == CHISQ
+    assert recomendacion.prueba == FISHERZ
     assert KCI in {a.prueba for a in recomendacion.alternativas}
     assert "KCI" in recomendacion.motivo
 
@@ -158,9 +159,11 @@ def test_discretizar_usa_limites_de_entrenamiento():
 
 
 def test_recomendacion_serializable_a_json():
-    texto = json.dumps(a_diccionario_serializable(recomendar(dataset_en_u())), ensure_ascii=False)
+    texto = json.dumps(a_diccionario_serializable(recomendar(dataset_discreto_en_u(), decisiones_discretas())),
+                       ensure_ascii=False)
 
-    assert json.loads(texto)["prueba"] == CHISQ
+    datos = json.loads(texto)
+    assert datos["prueba"] == CHISQ and datos["pares_no_monotonos"][0]["variable_a"] == "carga"
 
 
 def test_estimacion_de_tiempo_con_pc_real():
@@ -176,16 +179,80 @@ def test_estimacion_de_tiempo_con_pc_real():
     assert recomendacion.max_k_sugerido is None
 
 
-def test_chisq_lento_sugiere_max_k():
-    configuracion = replace(ConfiguracionValidacion(), segundos_maximos_chisq=0.0)
-    datos = preparar(dataset_en_u(n=400), "y", DecisionesUsuario())
+# --- Regla v0.7: chisq solo con todo discreto y relaciones no monótonas; max_k por filas por celda ---------
 
-    recomendacion = recomendar_prueba(datos, configuracion)
 
-    assert recomendacion.prueba == CHISQ
-    assert recomendacion.max_k_sugerido == 3
-    assert "max_k = 3" in recomendacion.nota_tiempo
-    assert recomendacion.tiempo_estimado_bootstrap_max_k_s is not None
+def dataset_discreto_en_u(n=1500, semilla=8):
+    """Todo discreto: carga (4 niveles) → rendimiento en U invertida → y, más una binaria monótona."""
+    rng = np.random.default_rng(semilla)
+    carga = rng.integers(0, 4, n)
+    rendimiento = np.clip(np.where(np.isin(carga, [1, 2]), 2, 0) + rng.integers(0, 2, n), 0, 3)
+    beca = rng.integers(0, 2, n)
+    y = binario(1.2 * (rendimiento - 1.5) + 0.8 * beca, rng)
+    return pd.DataFrame({"carga": carga, "rendimiento": rendimiento, "beca": beca, "y": y})
+
+
+def decisiones_discretas():
+    from pcapp_nucleo.preparacion import Codificacion
+
+    orden = [0, 1, 2, 3]
+    return DecisionesUsuario(codificaciones={
+        "carga": Codificacion("ordinal", orden=orden), "rendimiento": Codificacion("ordinal", orden=orden),
+    })
+
+
+def test_todo_discreto_con_relacion_en_u_recomienda_chisq_y_max_k_por_filas_por_celda():
+    rec = recomendar(dataset_discreto_en_u(), decisiones_discretas())
+
+    assert rec.prueba == CHISQ and rec.todas_discretas and rec.discretizacion is None
+    assert ("carga", "rendimiento") in [(p.variable_a, p.variable_b) for p in rec.pares_no_monotonos]
+    # n / L^(k+2) >= 5 con L = media geométrica de los niveles: el mayor k, como mucho 3.
+    esperado = {k: rec.filas_train / rec.niveles_medios ** (k + 2) for k in (1, 2, 3)}
+    assert rec.max_k_sugerido == max(k for k in (1, 2, 3) if esperado[k] >= 5)
+    assert f"max_k = {rec.max_k_sugerido}" in rec.motivo_max_k and "filas esperadas por celda" in rec.motivo_max_k
+
+
+def test_todo_discreto_con_pocas_filas_por_celda_recomienda_fisherz():
+    configuracion = replace(ConfiguracionValidacion(), esperado_minimo_por_celda=10_000.0)
+    datos = preparar(dataset_discreto_en_u(), "y", decisiones_discretas())
+
+    rec = recomendar_prueba(datos, configuracion, estimar=False)
+
+    assert rec.prueba == FISHERZ and rec.pares_no_monotonos and "demasiado pocas" in rec.motivo
+
+
+def test_todo_discreto_y_monotono_recomienda_fisherz():
+    from pcapp_nucleo.preparacion import Codificacion
+
+    rng = np.random.default_rng(9)
+    n = 1500
+    a = rng.integers(0, 4, n)
+    b = np.clip(a + rng.integers(-1, 2, n), 0, 3)
+    dataframe = pd.DataFrame({"a": a, "b": b, "y": binario(b - 1.5, rng)})
+    orden = [0, 1, 2, 3]
+
+    rec = recomendar(dataframe, DecisionesUsuario(codificaciones={
+        "a": Codificacion("ordinal", orden=orden), "b": Codificacion("ordinal", orden=orden)}))
+
+    assert rec.prueba == FISHERZ and rec.todas_discretas and rec.pares_no_monotonos == []
+    assert "monótonas" in rec.motivo
+
+
+@pytest.mark.parametrize("segundos", [0.001, 5.0, 900.0, None])
+def test_max_k_no_depende_del_tiempo_estimado(monkeypatch, segundos):
+    """Misma prueba y mismo max_k con cualquier tiempo estimado (máquina rápida, lenta o límite superado)."""
+    import pcapp_nucleo.seleccion_prueba as sp
+
+    datos = preparar(dataset_discreto_en_u(), "y", decisiones_discretas())
+    sin_estimar = recomendar_prueba(datos, estimar=False)
+    monkeypatch.setattr(sp, "estimar_tiempo", lambda *a, **k: (segundos, segundos is not None))
+
+    rec = recomendar_prueba(datos, replace(ConfiguracionValidacion(), segundos_maximos_chisq=0.0))
+
+    assert (rec.prueba, rec.max_k_sugerido, rec.motivo_max_k) == (
+        sin_estimar.prueba, sin_estimar.max_k_sugerido, sin_estimar.motivo_max_k)
+    assert rec.max_k_sugerido is not None
+    assert "Solo informa" in rec.nota_tiempo
 
 
 # --- Ordinales con muchos niveles y motivos múltiples ---------------------------------------------
@@ -225,8 +292,7 @@ def test_ordinal_con_muchos_niveles_se_trata_como_numerica_para_la_prueba():
     rec = recomendar_prueba(preparados, estimar=False)
     assert rec.proporcion_categoricas == round(4 / 6, 4)  # 3 binarias + corta; amplia no cuenta
     assert "amplia" in rec.variables_no_monotonas  # y por eso se diagnostica como numérica
-    assert "amplia" in rec.limites_discretizacion and "corta" not in rec.limites_discretizacion
-    assert len(rec.limites_discretizacion["amplia"]) <= 4  # quintiles (5 niveles), no 15
+    assert rec.prueba == FISHERZ and not rec.todas_discretas  # con una «continua», chisq ya no se sugiere
 
 
 def test_pc_discretiza_la_ordinal_amplia_pero_no_la_corta():
@@ -246,11 +312,14 @@ def test_la_recomendacion_informa_todos_los_motivos():
     datos = dataset_con_ordinales()
     rec = recomendar_prueba(preparar(datos, "y", decisiones_ordinales(datos)), estimar=False)
 
-    assert rec.prueba == CHISQ
-    assert [m.decisivo for m in rec.motivos] == [True, False]
-    assert "categóricas o binarias" in rec.motivos[0].texto and rec.motivos[0].texto == rec.motivo
-    assert "no monótona" in rec.motivos[1].texto and "amplia" in rec.motivos[1].texto
-    assert all(m.prueba == CHISQ for m in rec.motivos)
+    assert rec.prueba == FISHERZ
+    assert [m.decisivo for m in rec.motivos] == [True]
+    assert "no monótona" in rec.motivos[0].texto and "amplia" in rec.motivos[0].texto
+    assert rec.motivos[0].texto == rec.motivo
+    # Con faltantes decide mv_fisherz y la relación en U sigue informada en su motivo.
+    datos.loc[datos.sample(frac=0.1, random_state=1).index, "x"] = np.nan
+    con_faltantes = recomendar_prueba(preparar(datos, "y", decisiones_ordinales(datos)), estimar=False)
+    assert con_faltantes.prueba == MV_FISHERZ and "amplia" in con_faltantes.motivo
     assert a_diccionario_serializable(rec)["motivos"][0]["decisivo"] is True
 
 

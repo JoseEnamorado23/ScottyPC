@@ -173,18 +173,39 @@ export function Recomendacion() {
               <Text size="sm" c="dimmed">No se estimó el tiempo.</Text>
             ) : (
               <Stack gap={4}>
-                {rec.tiempo_estimado_bootstrap_s !== null && (
-                  <Text size="sm">Sin max_k: {formatoDuracion(rec.tiempo_estimado_bootstrap_s)}</Text>
-                )}
-                {rec.max_k_sugerido !== null && (
-                  <Text size="sm">
-                    Con max_k = {rec.max_k_sugerido}: {formatoDuracion(rec.tiempo_estimado_bootstrap_max_k_s)}
-                  </Text>
+                {rec.motivo_max_k ? (
+                  // v0.7: el tiempo se estima con el max_k de la regla y solo informa.
+                  rec.tiempo_estimado_bootstrap_s !== null && (
+                    <Text size="sm">
+                      {rec.max_k_sugerido === null ? "Sin límite de condicionamiento" : `Con max_k = ${rec.max_k_sugerido}`}:{" "}
+                      {formatoDuracion(rec.tiempo_estimado_bootstrap_s)}
+                    </Text>
+                  )
+                ) : (
+                  <>
+                    {rec.tiempo_estimado_bootstrap_s !== null && (
+                      <Text size="sm">Sin max_k: {formatoDuracion(rec.tiempo_estimado_bootstrap_s)}</Text>
+                    )}
+                    {rec.max_k_sugerido !== null && (
+                      <Text size="sm">
+                        Con max_k = {rec.max_k_sugerido}: {formatoDuracion(rec.tiempo_estimado_bootstrap_max_k_s)}
+                      </Text>
+                    )}
+                  </>
                 )}
                 {rec.nota_tiempo && <Text size="sm" c="dimmed">{rec.nota_tiempo}</Text>}
               </Stack>
             )}
           </Card>
+
+          {rec.motivo_max_k && (
+            <Card withBorder>
+              <Text fw={600} mb="xs">
+                Condicionamiento (max_k)
+              </Text>
+              <Text size="sm">{rec.motivo_max_k}</Text>
+            </Card>
+          )}
 
           <Card withBorder>
             <Text fw={600} mb="xs">

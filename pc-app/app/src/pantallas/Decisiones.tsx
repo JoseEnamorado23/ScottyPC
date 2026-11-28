@@ -8,7 +8,8 @@ import { datos, ErrorApi, type Esquemas } from "../api/cliente";
 import { claves, useDatosHoja, useProyecto } from "../api/consultas";
 import { useApi } from "../api/contexto";
 import { useConfirmarInvalidacion } from "../componentes/ConfirmarInvalidacion";
-import { marcaOrdinal } from "../estado/borrador";
+import { conInmutables, marcaOrdinal } from "../estado/borrador";
+import { ConocimientoPrevio } from "../componentes/ConocimientoPrevio";
 import { EditorAgrupacion, EditorConversion, EditorOrden } from "../componentes/EditoresDecisiones";
 import { TiposColumna } from "../componentes/TiposColumna";
 
@@ -179,6 +180,14 @@ export function PantallaDecisiones() {
               </SimpleGrid>
             </>
           )}
+          <ConocimientoPrevio
+            columnas={(revision.data?.perfiles_columnas ?? [])
+              .map((c) => c.nombre)
+              .filter((c) => c !== revision.data?.objetivo && !decisiones.columnas_excluidas.includes(c))}
+            objetivo={revision.data?.objetivo}
+            conocimiento={decisiones.conocimiento_previo}
+            cambiarInmutables={(inmutables) => editar((e) => conInmutables(e, inmutables))}
+          />
           <Resumen decisiones={decisiones} />
         </>
       )}

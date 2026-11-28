@@ -63,6 +63,9 @@ const RECOMENDACION: Esquemas["RecomendacionPrueba"] = {
   max_k_sugerido: 3,
   tiempo_estimado_bootstrap_max_k_s: 600,
   nota_tiempo: "Se sugiere limitar el condicionamiento a max_k = 3.",
+  // Una recomendación guardada antes de v0.7: sin motivo_max_k (la pantalla muestra los dos tiempos, como antes).
+  todas_discretas: false,
+  pares_no_monotonos: [],
 };
 
 /** Doble de POST .../evaluar: las reglas reales están en el núcleo (evaluar_eleccion). */
@@ -110,6 +113,26 @@ describe("Recomendación de prueba", () => {
     const cuerpos = sidecar.peticiones.filter((p) => p.ruta.endsWith("/evaluar")).map((p) => p.cuerpo);
     expect(cuerpos).toContainEqual({ prueba: "fisherz", max_k: 3 });
     expect(cuerpos).toContainEqual({ prueba: "chisq", max_k: null });
+  });
+
+  it("v0.7: muestra por qué ese max_k y el tiempo con ese max_k (solo informa)", async () => {
+    renderizar("/proyectos/p1/recomendacion", {
+      "GET /proyectos/p1": proyecto(null),
+      "GET /proyectos/p1/recomendacion": {
+        ...RECOMENDACION,
+        tiempo_estimado_bootstrap_s: 600,
+        tiempo_estimado_bootstrap_max_k_s: 600,
+        nota_tiempo: "Tiempo estimado del bootstrap (100 corridas, max_k = 3): unos 10 min 00 s. Solo informa: no cambia la prueba ni max_k.",
+        motivo_max_k: "max_k = 3: con 2000 filas y unos 3.0 niveles por variable, una prueba con 3 condicionantes tiene unas 8 filas esperadas por celda (mínimo 5).",
+        todas_discretas: true,
+      },
+      "POST /proyectos/p1/recomendacion/evaluar": evaluar,
+    });
+
+    expect(await screen.findByText("Condicionamiento (max_k)")).toBeInTheDocument();
+    expect(screen.getByText(/una prueba con 3 condicionantes tiene unas 8 filas esperadas por celda/)).toBeInTheDocument();
+    expect(screen.getByText("Con max_k = 3: 10 min 00 s")).toBeInTheDocument();
+    expect(screen.queryByText(/^Sin max_k:/)).toBeNull();
   });
 });
 

@@ -41,6 +41,7 @@ const ACCIONES: Record<string, string> = {
   separacion_temporal: "Usarla para una separación temporal",
   conservar_numerica: "Conservarla numérica",
   one_hot: "Codificación one-hot",
+  agrupar_raras: "Agrupar las categorías raras en «otras»",
   binaria: "Codificación binaria",
   ordinal: "Codificación ordinal",
   usar_orden_sugerido: "Usar el orden sugerido",

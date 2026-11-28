@@ -47,7 +47,8 @@ ALTA, MEDIA, BAJA = "alta", "media", "baja"
 # preguntas y de ``decisiones["esquema"]`` en ``entrenar``.
 T_NUMERICA, T_ORDINAL, T_ONE_HOT, T_BINARIA = "numerica", "ordinal", "one_hot", "binaria"
 T_EXCLUIR, T_FECHA = "excluir", "fecha"
-TRATAMIENTOS = (T_NUMERICA, T_ORDINAL, T_ONE_HOT, T_BINARIA, T_EXCLUIR, T_FECHA)
+T_AGRUPAR = "agrupar_raras"  # v0.7 (formato 4): nominal de muchas categorías, las raras en «otras»
+TRATAMIENTOS = (T_NUMERICA, T_ORDINAL, T_ONE_HOT, T_BINARIA, T_EXCLUIR, T_FECHA, T_AGRUPAR)
 ETIQUETAS_TRATAMIENTO = {
     T_NUMERICA: "Cantidad: usar el número tal cual",
     T_ORDINAL: "Escala ordenada: codificar por su posición",
@@ -55,6 +56,7 @@ ETIQUETAS_TRATAMIENTO = {
     T_BINARIA: "Dos valores: codificar como 0/1",
     T_EXCLUIR: "Excluir del modelo",
     T_FECHA: "Fecha: no es variable del modelo (solo para separar por tiempo)",
+    T_AGRUPAR: "Muchas categorías sin orden: conservar las frecuentes y agrupar las raras en «otras»",
 }
 
 # Textos que suelen marcar un faltante (normalizados: minúsculas y sin espacios en los extremos).
@@ -171,6 +173,8 @@ class ColumnaSugerida:
     advertencias: list[Advertencia] = field(default_factory=list)
     valores_distintos: int = 0
     filas_no_faltantes: int = 0
+    # agrupar_raras sugerido (nominal de muchas categorías): el mapeo que resultaría (``preparacion.agrupacion_de_raras``).
+    agrupacion_sugerida: dict[str, Any] | None = None
 
     @property
     def requiere_decision(self) -> bool:
@@ -219,6 +223,14 @@ class OpcionesEsquema:
     umbral_casi_constante: float = 0.99
     filas_minimas_casi_constante: int = 100
     maximo_niveles_one_hot: int = 10  # más niveles: se pregunta qué hacer (one-hot añade muchas variables a PC)
+    # agrupar_raras: opción sugerida (siempre con pregunta) para una nominal con más de ``minimo_categorias_agrupar``
+    # categorías; maximo/frecuencia None: los de la preparación.
+    minimo_categorias_agrupar: int = 5
+    maximo_niveles_agrupada: int | None = None
+    frecuencia_minima_agrupada: float | None = None
+    # Presupuesto de columnas para PC (objetivo incluido): si las sugerencias lo superan, se recortan categorías
+    # agrupadas y, si no basta, se sugiere excluir la nominal menos informativa (ver ``_aplicar_presupuesto``).
+    maximo_columnas_pc: int = 50
     maximo_niveles_categorica: int = 50
     proporcion_muchos_faltantes: float = 0.4
     pureza_fuga: float = 0.98
@@ -390,6 +402,10 @@ def _sugerir_columna(analisis: _Analisis, objetivo: pd.Series | None, es_objetiv
             "variables más para PC."))
     if objetivo is not None and not es_objetivo and datos["tipo"] not in TIPOS_EXCLUIDOS:
         a.advertencias.extend(_fuga(a, datos, objetivo))
+    if (not es_objetivo and datos["tipo"] == NOMINAL and datos["tratamiento"] == T_ONE_HOT
+            and datos.get("distintos", 0) > o.minimo_categorias_agrupar):
+        sugerencia = _sugerencia_agrupada(a, datos)
+        datos = {**datos, **sugerencia, "motivos": datos["motivos"] + [sugerencia["detalle_agrupacion"]]}
     if es_objetivo:
         datos = {**datos, "tratamiento": datos["tratamiento"] if datos["tratamiento"] != T_EXCLUIR else T_NUMERICA}
         datos.pop("pregunta", None)
@@ -405,6 +421,7 @@ def _sugerir_columna(analisis: _Analisis, objetivo: pd.Series | None, es_objetiv
         orden_sugerido=datos.get("orden"), confianza_orden=datos.get("confianza_orden"),
         faltantes_detectados=a.faltantes, advertencias=a.advertencias,
         valores_distintos=int(datos.get("distintos", 0)), filas_no_faltantes=int(a.no_faltantes),
+        agrupacion_sugerida=datos.get("agrupacion_sugerida"),
     )
 
 
@@ -412,7 +429,8 @@ def _pregunta_por_defecto(a: _Analisis, datos: dict[str, Any]) -> Pregunta | Non
     """Pregunta para las columnas que no se pueden aplicar solas (confianza no alta, o nominal con muchas
     categorías, cuyo tratamiento cambia mucho el modelo)."""
     tipo, confianza, tratamiento = datos["tipo"], datos["confianza"], datos["tratamiento"]
-    muchas = tipo == NOMINAL and datos.get("distintos", 0) > a.opciones.maximo_niveles_one_hot
+    muchas = tipo == NOMINAL and (datos.get("distintos", 0) > a.opciones.maximo_niveles_one_hot
+                                  or "detalle_agrupacion" in datos)
     if confianza == ALTA and not muchas:
         return None
     if tipo in TIPOS_EXCLUIDOS:
@@ -421,6 +439,14 @@ def _pregunta_por_defecto(a: _Analisis, datos: dict[str, Any]) -> Pregunta | Non
     elif tipo == FECHA:
         opciones = [T_FECHA, T_EXCLUIR]
         texto = f"¿'{a.nombre}' es una fecha? " + datos.get("detalle_pregunta", "")
+    elif muchas and "detalle_agrupacion" in datos:
+        opciones = [tratamiento, T_AGRUPAR, T_ONE_HOT, T_EXCLUIR]
+        if a.numeros is not None and confianza != ALTA:
+            opciones += [T_NUMERICA, T_ORDINAL]
+        opciones = list(dict.fromkeys(opciones))
+        texto = (f"'{a.nombre}' tiene {datos['distintos']} categorías sin orden (en one-hot serían "
+                 f"{datos['distintos'] - 1} variables más para PC). {datos['detalle_agrupacion']} ¿Agrupar las raras, "
+                 "usar todas las categorías en one-hot o excluirla?")
     elif muchas and confianza == ALTA:
         opciones = [T_ONE_HOT, T_EXCLUIR]
         texto = (f"'{a.nombre}' tiene {datos['distintos']} categorías sin orden. ¿Usarla en one-hot "
@@ -450,6 +476,121 @@ def _pregunta_por_defecto(a: _Analisis, datos: dict[str, Any]) -> Pregunta | Non
     if tratamiento not in opciones:
         opciones = [tratamiento] + opciones
     return Pregunta(texto, [OpcionPregunta(v, ETIQUETAS_TRATAMIENTO[v]) for v in opciones], tratamiento)
+
+
+def _columnas_pc(c: "ColumnaSugerida") -> int:
+    """Columnas de PC que da la opción sugerida de una columna (aproximado: lo exacto lo dice la preparación)."""
+    tratamiento = c.pregunta.sugerida if c.pregunta else c.tratamiento
+    if tratamiento in (T_EXCLUIR, T_FECHA):
+        return 0
+    if tratamiento == T_ONE_HOT:
+        return max(c.valores_distintos - 1, 1)
+    if tratamiento == T_AGRUPAR and c.agrupacion_sugerida:
+        return len(c.agrupacion_sugerida["categorias"])
+    return 1
+
+
+def _informacion_mutua(x: pd.Series, y: pd.Series) -> float:
+    """Información mutua (bits) entre dos columnas categóricas, sobre las filas sin faltantes."""
+    completas = x.notna() & y.notna()
+    if not completas.any():
+        return 0.0
+    tabla = pd.crosstab(x[completas].astype(str), y[completas].astype(str)).to_numpy(dtype=float)
+    p = tabla / tabla.sum()
+    px, py = p.sum(axis=1, keepdims=True), p.sum(axis=0, keepdims=True)
+    con = p > 0
+    return float((p[con] * np.log2(p[con] / (px @ py)[con])).sum())
+
+
+def _aplicar_presupuesto(columnas: list["ColumnaSugerida"], df: pd.DataFrame, o: OpcionesEsquema) -> list["ColumnaSugerida"]:
+    """Si las opciones sugeridas dan más de ``maximo_columnas_pc`` columnas para PC (objetivo incluido):
+
+    1. se quitan categorías conservadas de las nominales agrupadas, empezando por las menos frecuentes de todo el
+       dataset, sin bajar de 1 categoría por nominal (más «otras»);
+    2. si ni así cabe, se sugiere excluir la nominal menos informativa (menor información mutua con el objetivo; sin
+       objetivo, menor entropía), una a una. Nunca en silencio: esas columnas ya preguntan y la respuesta sugerida
+       cambia; el motivo queda en sus motivos (y en el registro de entrenar).
+    """
+    from dataclasses import replace
+
+    total = sum(_columnas_pc(c) for c in columnas)
+    if total <= o.maximo_columnas_pc:
+        return columnas
+    por_nombre = {c.nombre: c for c in columnas}
+    inicial = total
+    agrupadas = {c.nombre: list(c.agrupacion_sugerida["categorias"]) for c in columnas
+                 if c.pregunta and c.pregunta.sugerida == T_AGRUPAR and c.agrupacion_sugerida}
+    frecuencias = {n: por_nombre[n].agrupacion_sugerida["frecuencias"] for n in agrupadas}
+    candidatas = sorted(
+        ((frecuencias[n].get(str(cat), 0.0), n, i, cat) for n, cats in agrupadas.items() for i, cat in enumerate(cats)),
+        key=lambda t: (t[0], t[1], -t[2]))
+    quitadas: dict[str, list[Any]] = {}
+    for _, n, _, cat in candidatas:
+        if total <= o.maximo_columnas_pc:
+            break
+        if len(agrupadas[n]) <= 1 or cat not in agrupadas[n]:
+            continue
+        agrupadas[n].remove(cat)
+        quitadas.setdefault(n, []).append(cat)
+        total -= 1
+    for n, cats in quitadas.items():
+        c = por_nombre[n]
+        g = dict(c.agrupacion_sugerida)
+        g["categorias"] = agrupadas[n]
+        g["agrupadas"] = [*cats, *g["agrupadas"]]
+        g["maximo_niveles"] = len(agrupadas[n]) + 1
+        motivo = (
+            f"Presupuesto de columnas: las sugerencias daban {inicial} columnas para PC (máximo {o.maximo_columnas_pc}); "
+            f"se conservan solo {len(agrupadas[n])} categorías de '{n}' ({', '.join(map(str, agrupadas[n]))}) y "
+            f"{', '.join(map(str, cats))} pasan a «(otras)» (las categorías menos frecuentes del dataset se quitan primero).")
+        pregunta = replace(c.pregunta, texto=f"{c.pregunta.texto} {motivo}")
+        por_nombre[n] = replace(c, agrupacion_sugerida=g, pregunta=pregunta, motivos=[*c.motivos, motivo])
+    objetivo = df[o.objetivo] if o.objetivo is not None and o.objetivo in df.columns else None
+    while total > o.maximo_columnas_pc:
+        nominales = [c for c in por_nombre.values() if c.nombre != o.objetivo and c.tipo == NOMINAL and c.pregunta
+                     and T_EXCLUIR in [x.valor for x in c.pregunta.opciones] and _columnas_pc(c) > 0]
+        if not nominales:
+            break
+
+        def informacion(c: "ColumnaSugerida") -> float:
+            x = df[c.nombre]
+            if objetivo is not None:
+                return _informacion_mutua(x, objetivo)
+            p = x.value_counts(normalize=True).to_numpy()
+            return float(-(p * np.log2(p)).sum())
+
+        menos = min(nominales, key=lambda c: (informacion(c), c.nombre))
+        ahorro = _columnas_pc(menos)
+        motivo = (
+            f"Presupuesto de columnas: aun con una sola categoría por nominal agrupada quedaban {total} columnas para PC "
+            f"(máximo {o.maximo_columnas_pc}); se sugiere excluir '{menos.nombre}', la nominal que menos informa sobre "
+            f"el objetivo ({informacion(menos):.3f} bits de información mutua).")
+        pregunta = replace(menos.pregunta, sugerida=T_EXCLUIR, texto=f"{menos.pregunta.texto} {motivo}")
+        por_nombre[menos.nombre] = replace(menos, pregunta=pregunta, motivos=[*menos.motivos, motivo])
+        total -= ahorro
+    return [por_nombre[c.nombre] for c in columnas]
+
+
+def _sugerencia_agrupada(a: _Analisis, datos: dict[str, Any]) -> dict[str, Any]:
+    """Nominal de muchas categorías: sugiere agrupar las raras en «otras» (``agrupar_raras``) o, si incluso agrupada
+    le quedarían menos de dos categorías frecuentes, excluirla. Nunca se aplica sola: la columna pregunta."""
+    from pcapp_nucleo.preparacion import Codificacion, agrupacion_de_raras
+
+    o = a.opciones
+    valores = a.textos if a.textos is not None else a.numeros
+    agrupada = agrupacion_de_raras(valores, Codificacion(
+        T_AGRUPAR, maximo_niveles=o.maximo_niveles_agrupada, frecuencia_minima=o.frecuencia_minima_agrupada))
+    k = datos.get("distintos", 0)
+    conservadas = agrupada["categorias"]
+    minima = f"{100 * agrupada['frecuencia_minima']:g} %"
+    if len(conservadas) < 2:
+        return {"tratamiento": T_EXCLUIR, "agrupacion_sugerida": agrupada, "detalle_agrupacion": (
+            f"Tiene {k} categorías y solo {len(conservadas)} llega al {minima} de las filas: incluso agrupando las "
+            "raras aportaría poca información, así que se sugiere excluirla.")}
+    lista = ", ".join(str(c) for c in conservadas)
+    return {"tratamiento": T_AGRUPAR, "agrupacion_sugerida": agrupada, "detalle_agrupacion": (
+        f"Se sugiere conservar las {len(conservadas)} categorías con al menos el {minima} de las filas ({lista}) y "
+        f"agrupar las otras {k - len(conservadas)} en «(otras)»: {len(conservadas)} variables para PC en vez de {k - 1}.")}
 
 
 def _descripcion_tipo(datos: dict[str, Any]) -> str:
@@ -1035,6 +1176,7 @@ def sugerir_esquema(
         analisis = _Analisis(nombre, serie, opciones, decimal)
         analisis._serie_original = serie
         columnas.append(_sugerir_columna(analisis, objetivo, nombre == opciones.objetivo))
+    columnas = _aplicar_presupuesto(columnas, df, opciones)
     return EsquemaSugerido(columnas=columnas, filas=len(df), formato=formato,
                            candidatas_objetivo=_candidatas_objetivo(df, columnas), objetivo=opciones.objetivo)
 
@@ -1268,6 +1410,10 @@ def aplicar_esquema(
             codificaciones.pop(columna, None)
         elif tratamiento == T_ONE_HOT:
             codificaciones[columna] = Codificacion("one_hot")
+        elif tratamiento == T_AGRUPAR:
+            # Con el número de categorías de la sugerencia (puede haberlo recortado el presupuesto de columnas).
+            maximo = (sugerida.agrupacion_sugerida or {}).get("maximo_niveles")
+            codificaciones[columna] = Codificacion(T_AGRUPAR, maximo_niveles=maximo)
         elif tratamiento == T_BINARIA:
             codificaciones[columna] = _codificacion_binaria(columna, serie)
         elif tratamiento == T_ORDINAL:
@@ -1314,6 +1460,7 @@ def esquema_desde_diccionario(datos: dict[str, Any]) -> EsquemaSugerido:
             faltantes_detectados=[FaltanteDetectado(**f) for f in c.get("faltantes_detectados", [])],
             advertencias=[Advertencia(**a) for a in c.get("advertencias", [])],
             valores_distintos=c.get("valores_distintos", 0), filas_no_faltantes=c.get("filas_no_faltantes", 0),
+            agrupacion_sugerida=c.get("agrupacion_sugerida"),
         )
 
     formato = datos.get("formato")

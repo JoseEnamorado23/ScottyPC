@@ -30,6 +30,7 @@ from pcapp_nucleo.pc_bootstrap import (
     GrafoAgregado,
     ResultadoBootstrap,
     agregar_cuentas,
+    prohibiciones_por_niveles,
 )
 from pcapp_nucleo.pc_config import (
     ConfiguracionPC,
@@ -143,6 +144,7 @@ def resultado_desde_contenido(contenido: dict[str, Any]) -> ResultadoBootstrap:
         bidireccionales=cuentas["bidireccionales"],
         tiempo_s=contenido.get("tiempo_s", 0.0),
         limites_discretizacion=contenido.get("limites_discretizacion", {}),
+        conocimiento=contenido.get("conocimiento"),
     )
 
 
@@ -235,7 +237,8 @@ def reagregar(
         raise ErrorReagregacion(problemas)
     configuracion = configuracion_desde_diccionario(contenido["configuracion"])
     resultado = resultado_desde_contenido(contenido)
-    grafo = agregar_cuentas(resultado, umbral_frecuencia, orientaciones, contenido["spearman"])
+    grafo = agregar_cuentas(resultado, umbral_frecuencia, orientaciones, contenido["spearman"],
+                            prohibiciones_por_niveles(configuracion))
     # Los grupos redundantes (de la revisión) son los mismos que en el resultado guardado.
     grupos = {
         v["variable"]: v["grupo_redundante"] for v in contenido["caracterizacion"]["variables"]

@@ -35,7 +35,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 
-from pcapp_nucleo.utilidades import a_diccionario_serializable
+from pcapp_nucleo.utilidades import NUEVO_OPCIONAL, a_diccionario_serializable
 
 FORMATO = "scotty-artefacto"
 VERSION_FORMATO = 4
@@ -440,6 +440,9 @@ class ColumnaEntrada:
     imputacion: str
     detalle_imputacion: str
     conversion: str | None = None
+    # Formato 4: nominal con ``agrupar_raras``. ``{"otras": "(otras)", "conservadas": [...], "agrupadas": [...]}``;
+    # una categoría que no está en ``categorias`` va a «otras» (no es un problema de la fila).
+    agrupacion: dict[str, Any] | None = field(default=None, metadata=NUEVO_OPCIONAL)
 
 
 @dataclass(frozen=True)
@@ -448,7 +451,7 @@ class EsquemaEntrada:
     version_formato: int = VERSION_FORMATO
 
     def a_diccionario(self) -> dict[str, Any]:
-        return a_diccionario_serializable(self)
+        return a_diccionario_serializable(self)  # «agrupacion» solo aparece (formato 4) con agrupar_raras
 
     def columna(self, nombre: str) -> ColumnaEntrada | None:
         return next((c for c in self.columnas if c.nombre == nombre), None)
@@ -511,8 +514,11 @@ def esquema_entrada_desde_diccionario(datos: Any) -> EsquemaEntrada:
             v.error(f"{ruta}.admite_faltantes", "Debe ser falso exactamente cuando la imputación es 'eliminar_filas'.")
         detalle = v.campo(c, "detalle_imputacion", ruta, "texto")
         conversion = v.campo(c, "conversion", ruta, "texto", nulo=True)
+        agrupacion = v.campo(c, "agrupacion", ruta, "dict", nulo=True) if "agrupacion" in c else None
+        if agrupacion is not None and version is not None and version < 4:
+            v.error(f"{ruta}.agrupacion", "La agrupación de categorías raras existe desde el formato 4.")
         columnas.append(ColumnaEntrada(
-            nombre, visible, tipo, categorias, minimo, maximo, rol, admite, imputacion, detalle, conversion,
+            nombre, visible, tipo, categorias, minimo, maximo, rol, admite, imputacion, detalle, conversion, agrupacion,
         ))
     if lista is not None and not lista:
         v.error("columnas", "El esquema no tiene ninguna columna.")

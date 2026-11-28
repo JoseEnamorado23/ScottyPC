@@ -1140,6 +1140,18 @@ export interface components {
             /** Justificacion */
             justificacion: string | null;
         };
+        /** AristaConocida */
+        AristaConocida: {
+            /** Origen */
+            origen: string;
+            /** Destino */
+            destino: string;
+            /**
+             * Justificacion
+             * @default
+             */
+            justificacion: string;
+        };
         /** AvisoContrafactual */
         AvisoContrafactual: {
             /** Codigo */
@@ -1362,7 +1374,7 @@ export interface components {
              * Tipo
              * @enum {string}
              */
-            tipo: "binaria" | "ordinal" | "one_hot" | "agrupacion";
+            tipo: "binaria" | "ordinal" | "one_hot" | "agrupacion" | "agrupar_raras";
             /** Orden */
             orden?: unknown[] | null;
             /** Valor Positivo */
@@ -1371,6 +1383,10 @@ export interface components {
             grupos?: {
                 [key: string]: unknown;
             } | null;
+            /** Maximo Niveles */
+            maximo_niveles?: number | null;
+            /** Frecuencia Minima */
+            frecuencia_minima?: number | null;
         };
         /** ColumnaDisposicion */
         ColumnaDisposicion: {
@@ -1396,7 +1412,7 @@ export interface components {
              * Tratamiento
              * @enum {string}
              */
-            tratamiento: "numerica" | "ordinal" | "one_hot" | "binaria" | "excluir" | "fecha";
+            tratamiento: "numerica" | "ordinal" | "one_hot" | "binaria" | "excluir" | "fecha" | "agrupar_raras";
             /** Subtipo */
             subtipo?: string | null;
             pregunta?: components["schemas"]["Pregunta"] | null;
@@ -1424,6 +1440,13 @@ export interface components {
              * @default 0
              */
             filas_no_faltantes: number;
+            /**
+             * Agrupacion Sugerida
+             * @description Nominal de muchas categorías: el mapeo que daría agrupar_raras (conservadas, agrupadas).
+             */
+            agrupacion_sugerida?: {
+                [key: string]: unknown;
+            } | null;
         };
         /** ComparacionOptimizadores */
         ComparacionOptimizadores: {
@@ -1687,6 +1710,24 @@ export interface components {
              */
             corte?: string | null;
         };
+        /** ConocimientoPrevio */
+        ConocimientoPrevio: {
+            /**
+             * Inmutables
+             * @description Columnas que nada puede causar (no reciben aristas): edad, sexo, origen…
+             */
+            inmutables?: string[];
+            /**
+             * Prohibidas
+             * @default []
+             */
+            prohibidas: components["schemas"]["AristaConocida"][];
+            /**
+             * Obligatorias
+             * @default []
+             */
+            obligatorias: components["schemas"]["AristaConocida"][];
+        };
         /** ContribucionPadre */
         ContribucionPadre: {
             /** Padre */
@@ -1889,6 +1930,8 @@ export interface components {
              * @default []
              */
             notas: string[];
+            /** @description Conocimiento previo para PC (v0.7): inmutables y aristas prohibidas u obligatorias. */
+            conocimiento_previo?: components["schemas"]["ConocimientoPrevio"] | null;
         };
         /** DetallesTrabajo */
         DetallesTrabajo: {
@@ -2644,6 +2687,19 @@ export interface components {
             /** Pasos */
             pasos: components["schemas"]["PasoFormula"][];
         };
+        /** ParNoMonotono */
+        ParNoMonotono: {
+            /** Variable A */
+            variable_a: string;
+            /** Variable B */
+            variable_b: string;
+            /** V Cramer */
+            v_cramer: number;
+            /** Spearman */
+            spearman: number;
+            /** P Chi2 */
+            p_chi2: number;
+        };
         /** ParVariables */
         ParVariables: {
             /** Variable A */
@@ -2983,6 +3039,22 @@ export interface components {
              * @default []
              */
             motivos: components["schemas"]["MotivoPrueba"][];
+            /** Motivo Max K */
+            motivo_max_k?: string | null;
+            /**
+             * Todas Discretas
+             * @default false
+             */
+            todas_discretas: boolean;
+            /**
+             * Pares No Monotonos
+             * @default []
+             */
+            pares_no_monotonos: components["schemas"]["ParNoMonotono"][];
+            /** Niveles Medios */
+            niveles_medios?: number | null;
+            /** Esperado Por Celda K1 */
+            esperado_por_celda_k1?: number | null;
         };
         /** ReglaDecision */
         ReglaDecision: {

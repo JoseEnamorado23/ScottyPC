@@ -91,8 +91,20 @@ class ConfiguracionValidacion:
     efecto_minimo_no_linealidad: float = 0.3
     # Correlación de Spearman considerada débil.
     spearman_debil: float = 0.1
-    # Por encima de esta proporción de variables categóricas o binarias se sugiere chisq.
+    # Proporción de variables categóricas o binarias a partir de la cual se avisa si se elige fisherz a mano
+    # (desde v0.7 ya no decide la prueba: con relaciones monótonas fisherz rinde más, ver el banco v0.7).
     proporcion_maxima_categoricas: float = 0.5
+    # v0.7 — Regla de prueba (validada con el banco de validación v0.7, pc-app/datasets_sinteticos/banco_v07):
+    # chisq solo si TODAS las variables son discretas, hay dependencias no monótonas entre ellas y quedan al
+    # menos ``esperado_minimo_por_celda`` filas esperadas por celda con un condicionante.
+    # Un par de discretas es «no monótono» si es dependiente (χ², p < alfa_no_monotonia) y la correlación de
+    # Spearman explica poco de esa dependencia: |ρ| < proporcion_monotona · V de Cramér.
+    alfa_no_monotonia: float = 0.001
+    proporcion_monotona: float = 0.5
+    esperado_minimo_por_celda: float = 5.0
+    # v0.7 — max_k de chisq: el mayor k (como mucho ``max_k_maximo_chisq``) con al menos
+    # ``esperado_minimo_por_celda`` filas esperadas por celda en una prueba con k condicionantes.
+    max_k_maximo_chisq: int = 3
     # Intervalos para discretizar variables continuas cuando se usa chisq.
     intervalos_chisq: int = 5
     # KCI solo se menciona como alternativa con menos filas y pocas variables.
@@ -104,6 +116,8 @@ class ConfiguracionValidacion:
     fraccion_submuestra_tiempo: float = 0.8
     corridas_bootstrap: int = 100
     segundos_limite_por_ejecucion: float = 300.0
+    # Hasta v0.7 fase 2 el tiempo estimado decidía max_k (dependía de la máquina). Ya no decide nada: el tiempo se
+    # estima y se registra solo para informar.
     segundos_maximos_chisq: float = 600.0
     max_k_sugerido: int = 3
 

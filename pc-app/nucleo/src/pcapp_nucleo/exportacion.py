@@ -128,6 +128,8 @@ def resultado_a_diccionario(
             "frecuencia_sin_orientar": (np.asarray(resultado.sin_orientar) / validas).round(4).tolist(),
         },
         "advertencias": grafo.advertencias,
+        # Conocimiento previo aplicado en cada corrida y al agregar (v0.7; ``None`` en resultados anteriores).
+        "conocimiento": resultado.conocimiento,
         "agregacion": {
             "umbral_frecuencia": grafo.umbral_frecuencia,
             "orientaciones_manuales": a_diccionario_serializable(configuracion.orientaciones_manuales),

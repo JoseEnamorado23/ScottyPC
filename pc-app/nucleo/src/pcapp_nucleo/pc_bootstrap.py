@@ -29,7 +29,7 @@ import time
 import warnings
 from collections.abc import Callable
 from concurrent.futures import FIRST_COMPLETED, Executor, ProcessPoolExecutor, wait
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -121,6 +121,8 @@ class ResultadoBootstrap:
     tiempo_s: float
     limites_discretizacion: dict[str, list[float]] = field(default_factory=dict)
     ejecucion: EjecucionBootstrap | None = None
+    # Conocimiento previo aplicado en cada corrida (``conocimiento.ConocimientoEfectivo`` como diccionario).
+    conocimiento: dict[str, Any] | None = None
 
 
 @dataclass(frozen=True)
@@ -185,6 +187,43 @@ def prohibiciones_por_niveles(configuracion: ConfiguracionPC) -> list[tuple[str,
     return [(a, b) for a in nivel for b in nivel if nivel[a] > nivel[b]]
 
 
+def conocimiento_para_pc(datos: DatosPreparados, configuracion: ConfiguracionPC):
+    """El conocimiento previo de las decisiones traducido a las variables de PC, con las reglas automáticas
+    (el objetivo no causa nada; los inmutables no tienen causas). Ver ``pcapp_nucleo.conocimiento``.
+
+    Raises:
+        ErrorConfiguracionPC: si el conocimiento es contradictorio (el mensaje dice qué regla choca con cuál).
+    """
+    from pcapp_nucleo.conocimiento import ErrorConocimiento, derivar, origenes_de_metadatos
+
+    declarado = datos.receta.decisiones.conocimiento_previo
+    mencionadas = [] if declarado is None else [
+        *declarado.inmutables, *(c for a in [*declarado.prohibidas, *declarado.obligatorias] for c in (a.origen, a.destino))]
+    try:
+        return derivar(declarado, [str(c) for c in datos.train.columns], origenes_de_metadatos(datos.columnas),
+                       datos.objetivo, prohibiciones_por_niveles(configuracion), mencionadas)
+    except ErrorConocimiento as error:
+        raise ErrorConfiguracionPC(str(error)) from error
+
+
+def _con_conocimiento(prohibidos, obligatorias):
+    """``BackgroundKnowledge`` con búsquedas por nombre en conjuntos (causal-learn recorre listas en cada consulta,
+    lento con cientos de pares; y exige el tipo exacto, así que no se puede subclasear)."""
+    from causallearn.graph.GraphNode import GraphNode
+    from causallearn.utils.PCUtils.BackgroundKnowledge import BackgroundKnowledge
+
+    conocimiento = BackgroundKnowledge()
+    for a, b in prohibidos:
+        conocimiento.add_forbidden_by_node(GraphNode(a), GraphNode(b))
+    for a, b in obligatorias:
+        conocimiento.add_required_by_node(GraphNode(a), GraphNode(b))
+    prohibidos_set = {(a, b) for a, b in prohibidos}
+    obligatorias_set = {(a, b) for a, b in obligatorias}
+    conocimiento.is_forbidden = lambda n1, n2: (n1.get_name(), n2.get_name()) in prohibidos_set
+    conocimiento.is_required = lambda n1, n2: (n1.get_name(), n2.get_name()) in obligatorias_set
+    return conocimiento
+
+
 # --- Una corrida -------------------------------------------------------------------------------------
 
 
@@ -210,11 +249,11 @@ def ejecutar_corrida(
     prohibidos: list[tuple[str, str]],
     configuracion: ConfiguracionPC,
     corrida: int,
+    obligatorias: list[tuple[str, str]] | tuple = (),
 ) -> _ResultadoCorrida:
-    """Ejecuta PC sobre la submuestra de la corrida ``corrida`` (función pura)."""
-    from causallearn.graph.GraphNode import GraphNode
+    """Ejecuta PC sobre la submuestra de la corrida ``corrida`` (función pura). ``prohibidos`` y ``obligatorias``
+    son el conocimiento previo (pares de nombres), aplicado dentro de PC."""
     from causallearn.search.ConstraintBased.PC import pc
-    from causallearn.utils.PCUtils.BackgroundKnowledge import BackgroundKnowledge
 
     datos = matriz[submuestra(len(matriz), configuracion.fraccion_submuestra, configuracion.semilla, corrida)]
     with warnings.catch_warnings():
@@ -226,11 +265,7 @@ def ejecutar_corrida(
             corrida, None, None, 0,
             f"columna constante en la submuestra: {', '.join(constantes)}",
         )
-    conocimiento = None
-    if prohibidos:
-        conocimiento = BackgroundKnowledge()
-        for a, b in prohibidos:
-            conocimiento.add_forbidden_by_node(GraphNode(a), GraphNode(b))
+    conocimiento = _con_conocimiento(prohibidos, obligatorias) if prohibidos or obligatorias else None
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
@@ -255,16 +290,17 @@ def ejecutar_corrida(
 _TRABAJADOR: dict[str, Any] = {}
 
 
-def _inicializar_trabajador(matriz, variables, prohibidos, configuracion) -> None:
+def _inicializar_trabajador(matriz, variables, prohibidos, configuracion, obligatorias=()) -> None:
     # Ctrl+C lo gestiona el proceso principal (activa la cancelación).
     signal.signal(signal.SIGINT, signal.SIG_IGN)
-    _TRABAJADOR.update(matriz=matriz, variables=variables, prohibidos=prohibidos, configuracion=configuracion)
+    _TRABAJADOR.update(matriz=matriz, variables=variables, prohibidos=prohibidos, configuracion=configuracion,
+                       obligatorias=obligatorias)
 
 
 def _corrida_en_trabajador(corrida: int) -> _ResultadoCorrida:
     return ejecutar_corrida(
         _TRABAJADOR["matriz"], _TRABAJADOR["variables"], _TRABAJADOR["prohibidos"],
-        _TRABAJADOR["configuracion"], corrida,
+        _TRABAJADOR["configuracion"], corrida, _TRABAJADOR["obligatorias"],
     )
 
 
@@ -316,19 +352,21 @@ class _Estado:
 
 
 def firma_analisis(
-    configuracion: ConfiguracionPC, datos: DatosPreparados, matriz: np.ndarray, variables: list[str]
+    configuracion: ConfiguracionPC, datos: DatosPreparados, matriz: np.ndarray, variables: list[str],
+    conocimiento: dict[str, Any] | None = None,
 ) -> str:
-    """Huella de todo lo que determina el resultado (no incluye ``procesos``)."""
+    """Huella de todo lo que determina el resultado (no incluye ``procesos``). ``conocimiento``: las prohibidas
+    y obligatorias que no salen de los niveles (si no hay, la huella es la de antes de la v0.7)."""
     relevante = a_diccionario_serializable(configuracion)
     for campo in (
         "procesos", "punto_control_cada", "modificables", "orientaciones_manuales",
         "modo_ejecucion", "umbral_paralelo_s",
     ):
         relevante.pop(campo, None)
-    contenido = json.dumps(
-        {"configuracion": relevante, "origen": datos.receta.origen.sha256, "variables": variables},
-        sort_keys=True,
-    ).encode("utf-8")
+    firmado = {"configuracion": relevante, "origen": datos.receta.origen.sha256, "variables": variables}
+    if conocimiento:
+        firmado["conocimiento"] = conocimiento
+    contenido = json.dumps(firmado, sort_keys=True).encode("utf-8")
     resumen = hashlib.sha256(contenido)
     resumen.update(np.ascontiguousarray(matriz).tobytes())
     return resumen.hexdigest()
@@ -413,8 +451,13 @@ def ejecutar_bootstrap(
     variables_train = [str(c) for c in datos.train.columns]
     validar_configuracion(configuracion, variables_train, datos.objetivo)
     matriz, variables, limites = matriz_para_pc(datos, configuracion)
-    prohibidos = prohibiciones_por_niveles(configuracion)
-    firma = firma_analisis(configuracion, datos, matriz, variables)
+    por_niveles = prohibiciones_por_niveles(configuracion)
+    efectivo = conocimiento_para_pc(datos, configuracion)
+    nuevas = sorted({tuple(p) for p in efectivo.prohibidas} - set(por_niveles))
+    prohibidos = [*por_niveles, *nuevas]
+    obligatorias = [tuple(p) for p in efectivo.obligatorias]
+    extra = {"prohibidas": [list(p) for p in nuevas], "obligatorias": [list(p) for p in obligatorias]}
+    firma = firma_analisis(configuracion, datos, matriz, variables, extra if nuevas or obligatorias else None)
     total = configuracion.corridas_bootstrap
     ruta = Path(punto_control) if punto_control is not None else None
     if reanudar and ruta is not None and ruta.exists():
@@ -457,12 +500,12 @@ def ejecutar_bootstrap(
         for corrida in corridas:
             if cancelado():
                 break
-            registrar(ejecutar_corrida(matriz, variables, prohibidos, configuracion, corrida))
+            registrar(ejecutar_corrida(matriz, variables, prohibidos, configuracion, corrida, obligatorias))
 
     ejecucion = _decidir_y_ejecutar(
         configuracion, pendientes, secuencial,
         lambda corridas: _en_paralelo(
-            matriz, variables, prohibidos, configuracion, corridas, registrar, cancelado, ejecutor
+            matriz, variables, prohibidos, configuracion, corridas, registrar, cancelado, ejecutor, obligatorias
         ),
         cancelado,
         al_decidir_modo,
@@ -488,6 +531,7 @@ def ejecutar_bootstrap(
         tiempo_s=round(transcurrido(), 3),
         limites_discretizacion=limites,
         ejecucion=ejecucion,
+        conocimiento=efectivo.a_diccionario(),
     )
 
 
@@ -588,6 +632,7 @@ def _en_paralelo(
     registrar: Callable[[_ResultadoCorrida], None],
     cancelado: Callable[[], bool],
     externo: Executor | None = None,
+    obligatorias: list[tuple[str, str]] | tuple = (),
 ) -> None:
     """Como mucho ``procesos`` corridas en vuelo; revisa la cancelación cada 0,5 s.
 
@@ -600,13 +645,13 @@ def _en_paralelo(
         ejecutor = externo
 
         def tarea(corrida: int):
-            return ejecutor.submit(ejecutar_corrida, matriz, variables, prohibidos, configuracion, corrida)
+            return ejecutor.submit(ejecutar_corrida, matriz, variables, prohibidos, configuracion, corrida, obligatorias)
     else:
         ejecutor = ProcessPoolExecutor(
             max_workers=procesos,
             mp_context=multiprocessing.get_context("spawn"),
             initializer=_inicializar_trabajador,
-            initargs=(matriz, variables, prohibidos, configuracion),
+            initargs=(matriz, variables, prohibidos, configuracion, obligatorias),
         )
 
         def tarea(corrida: int):
@@ -684,7 +729,8 @@ def agregar(
     if spearman is None:
         spearman = matriz_spearman(datos.train, resultado.variables)
     return agregar_cuentas(
-        resultado, configuracion.umbral_frecuencia, configuracion.orientaciones_manuales, spearman
+        resultado, configuracion.umbral_frecuencia, configuracion.orientaciones_manuales, spearman,
+        prohibiciones_por_niveles(configuracion),
     )
 
 
@@ -693,9 +739,13 @@ def agregar_cuentas(
     umbral_frecuencia: float,
     orientaciones_manuales: list[OrientacionManual],
     spearman: list[list[float | None]],
+    prohibidas_niveles: list[tuple[str, str]] | tuple = (),
 ) -> GrafoAgregado:
     """``agregar`` a partir de las cuentas y de la matriz de Spearman, sin los datos
-    (lo usa también la reagregación con otro umbral u otras orientaciones)."""
+    (lo usa también la reagregación con otro umbral u otras orientaciones).
+
+    Si el resultado trae conocimiento previo (análisis de la v0.7 en adelante), el grafo final lo respeta siempre
+    (``_aplicar_conocimiento``): ``prohibidas_niveles`` son los pares que prohíben los niveles de la configuración."""
     variables = resultado.variables
     validas = resultado.corridas_validas
     advertencias = []
@@ -746,6 +796,10 @@ def agregar_cuentas(
                 signo=0 if rho is None else int(np.sign(rho)),
             )
 
+    if resultado.conocimiento is not None:
+        # Antes de las orientaciones manuales: una flecha que forma un ciclo queda sin orientar y se puede orientar
+        # a mano (o por ajuste, que llega como orientación manual).
+        _romper_ciclos(aristas, variables, advertencias)
     for manual in orientaciones_manuales:
         clave = frozenset((manual.origen, manual.destino))
         arista = aristas.get(clave)
@@ -774,6 +828,9 @@ def agregar_cuentas(
                 justificacion=manual.justificacion,
             )
 
+    if resultado.conocimiento is not None:  # análisis de la v0.7 en adelante (los anteriores se agregan igual que antes)
+        _aplicar_conocimiento(aristas, resultado, prohibidas_niveles, spearman, advertencias)
+        _romper_ciclos(aristas, variables, advertencias)  # por si el conocimiento previo cerró un ciclo
     orden = {v: k for k, v in enumerate(variables)}
     lista = sorted(aristas.values(), key=lambda a: (orden[a.origen], orden[a.destino]))
     ciclos = ciclos_dirigidos(lista)
@@ -783,6 +840,105 @@ def agregar_cuentas(
             "(no se corrigen automáticamente)."
         )
     return GrafoAgregado(variables, resultado.objetivo, umbral_frecuencia, validas, lista, ciclos, advertencias)
+
+
+def _romper_ciclos(aristas: dict[frozenset[str], AristaAgregada], variables: list[str], advertencias: list[str]) -> None:
+    """La orientación por mayoría se decide arista por arista y puede formar un ciclo dirigido (con confusores
+    latentes, cada flecha gana su mayoría pero juntas no son un DAG). Mientras haya un ciclo, su flecha
+    **menos respaldada** (menor diferencia entre las corridas a favor y en contra de su sentido; a igualdad, por el
+    orden de las variables) vuelve a quedar sin orientar, con el motivo en su justificación. Las orientaciones
+    manuales y las del conocimiento previo no se tocan. Determinista: el mismo resultado en cualquier máquina."""
+    import networkx as nx
+
+    orden = {v: k for k, v in enumerate(variables)}
+    while True:
+        dirigido = nx.DiGraph()
+        dirigido.add_nodes_from(variables)
+        for arista in sorted(aristas.values(), key=lambda a: (orden[a.origen], orden[a.destino])):
+            if arista.tipo != "sin_orientar":
+                dirigido.add_edge(arista.origen, arista.destino)
+        try:
+            ciclo = nx.find_cycle(dirigido)
+        except nx.NetworkXNoCycle:
+            return
+        candidatas = [aristas[frozenset((o, d))] for o, d, *_ in ciclo]
+        candidatas = [a for a in candidatas if a.tipo == "dirigida"]
+        if not candidatas:
+            return  # solo orientaciones manuales o de conocimiento: se avisa abajo como ciclo
+        debil = min(candidatas, key=lambda a: (
+            a.frecuencia_origen_destino - a.frecuencia_destino_origen, orden[a.origen], orden[a.destino]))
+        recorrido = " → ".join([o for o, *_ in ciclo] + [ciclo[0][0]])
+        motivo = (
+            f"La orientación por mayoría formaba un ciclo ({recorrido}); esta era la flecha menos respaldada del "
+            f"ciclo ({100 * debil.frecuencia_origen_destino:.0f} % de las corridas a favor, "
+            f"{100 * debil.frecuencia_destino_origen:.0f} % en contra) y quedó sin orientar."
+        )
+        aristas[frozenset((debil.origen, debil.destino))] = replace(debil, tipo="sin_orientar", justificacion=motivo)
+        advertencias.append(f"{debil.origen} — {debil.destino}: {motivo}")
+
+
+def _aplicar_conocimiento(
+    aristas: dict[frozenset[str], AristaAgregada],
+    resultado: ResultadoBootstrap,
+    prohibidas_niveles: list[tuple[str, str]] | tuple,
+    spearman: list[list[float | None]],
+    advertencias: list[str],
+) -> None:
+    """Hace que el grafo agregado respete el conocimiento previo (se modifica ``aristas``).
+
+    Dentro de cada corrida causal-learn ya lo aplica, pero la agregación por mayoría puede dejar sin orientar una
+    arista con un sentido prohibido (empates) y el esqueleto de causal-learn no protege las obligatorias. Aquí:
+
+    - una arista prohibida en los dos sentidos se elimina;
+    - una arista sin orientar (o orientada a mano) con un sentido prohibido se orienta en el otro;
+    - cada arista obligatoria queda en el grafo, orientada como se declaró, aunque no supere el umbral.
+
+    Las aristas que cambian quedan como ``manual`` con la justificación del conocimiento previo.
+    """
+    conocimiento = resultado.conocimiento or {}
+    prohibidas = {tuple(p) for p in conocimiento.get("prohibidas", [])} | {tuple(p) for p in prohibidas_niveles}
+    obligatorias = [tuple(p) for p in conocimiento.get("obligatorias", [])]
+    if not prohibidas and not obligatorias:
+        return
+    variables = resultado.variables
+    indice = {v: k for k, v in enumerate(variables)}
+    validas = max(resultado.corridas_validas, 1)
+    dirigidas = np.asarray(resultado.dirigidas)
+    sin_orientar = np.asarray(resultado.sin_orientar)
+
+    def con_sentido(origen: str, destino: str, justificacion: str) -> AristaAgregada:
+        i, j = indice[origen], indice[destino]
+        ij, ji, u = int(dirigidas[i, j]), int(dirigidas[j, i]), int(sin_orientar[i, j])
+        rho = spearman[i][j]
+        return AristaAgregada(
+            origen=origen, destino=destino, tipo="manual", frecuencia_total=round((ij + ji + u) / validas, 4),
+            frecuencia_origen_destino=round(ij / validas, 4), frecuencia_destino_origen=round(ji / validas, 4),
+            frecuencia_sin_orientar=round(u / validas, 4), spearman=rho, signo=0 if rho is None else int(np.sign(rho)),
+            justificacion=justificacion,
+        )
+
+    for clave, arista in list(aristas.items()):
+        a, b = arista.origen, arista.destino
+        ab, ba = (a, b) in prohibidas, (b, a) in prohibidas
+        if ab and ba:
+            del aristas[clave]
+            advertencias.append(f"La arista {a} — {b} se eliminó: el conocimiento previo prohíbe los dos sentidos.")
+        elif ab:
+            if arista.tipo == "manual" and arista.justificacion:
+                advertencias.append(f"La orientación manual {a} → {b} contradice el conocimiento previo: se invirtió.")
+            aristas[clave] = con_sentido(b, a, f"Conocimiento previo: {a} → {b} está prohibida.")
+        elif ba and arista.tipo == "sin_orientar":
+            aristas[clave] = con_sentido(a, b, f"Conocimiento previo: {b} → {a} está prohibida.")
+    for a, b in obligatorias:
+        clave = frozenset((a, b))
+        actual = aristas.get(clave)
+        if actual is not None and actual.tipo != "sin_orientar" and actual.origen == a:
+            continue
+        frecuencia = con_sentido(a, b, "").frecuencia_total
+        justificacion = "Arista obligatoria (conocimiento previo)."
+        if actual is None:
+            justificacion += f" PC la encontró en el {100 * frecuencia:.0f} % de las corridas (menos que el umbral)."
+        aristas[clave] = con_sentido(a, b, justificacion)
 
 
 def ciclos_dirigidos(aristas: list[AristaAgregada], maximo: int = 20) -> list[list[str]]:

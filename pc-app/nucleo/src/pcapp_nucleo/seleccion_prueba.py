@@ -5,14 +5,26 @@
 sugerida, el motivo, la evidencia por variable, las alternativas y el tiempo
 estimado. Es una sugerencia: el usuario siempre puede elegir otra prueba.
 
-Reglas (en este orden; la recomendación informa TODAS las que aplican y decide la primera):
+Reglas (v0.7, validadas con el banco de validación ``pc-app/datasets_sinteticos/banco_v07``; la
+recomendación informa TODAS las que aplican y decide la primera):
 
 1. Quedan faltantes → ``mv_fisherz``.
-2. Más de ``proporcion_maxima_categoricas`` de variables categóricas o
-   binarias → ``chisq`` (con las continuas discretizadas en quintiles).
-3. Alguna variable con relación no monótona con el objetivo → ``chisq``
-   sobre quintiles, citando esas variables.
-4. En otro caso → ``fisherz``.
+2. TODAS las variables (y el objetivo) son discretas —binarias, one-hot, indicadores u ordinales de hasta
+   ``MAXIMO_NIVELES_DISCRETOS`` niveles—, hay al menos un par de ellas con dependencia **no monótona** (ver
+   abajo) y con un condicionante quedan al menos ``esperado_minimo_por_celda`` filas esperadas por celda →
+   ``chisq`` (sin discretizar nada).
+3. En otro caso → ``fisherz``. Una variable continua con relación no monótona con el objetivo se informa
+   (motivo no decisivo), pero ya no lleva a chisq: discretizar en quintiles pierde más potencia de la que
+   gana (banco v0.7: datasets c y permanencia).
+
+Par no monótono: dos discretas (al menos una con 3 o más niveles) dependientes según χ² (p <
+``alfa_no_monotonia``) cuya correlación de Spearman explica poco de esa dependencia (|ρ| <
+``proporcion_monotona`` · V de Cramér): una relación en U, que fisherz (lineal sobre los códigos) no ve.
+
+``max_k`` (v0.7) se decide solo con propiedades de los datos, igual en cualquier máquina: con chisq, el mayor k
+(como mucho ``max_k_maximo_chisq``) con al menos ``esperado_minimo_por_celda`` filas esperadas por celda,
+n / L^(k+2), siendo L la media geométrica de los niveles; con fisherz y mv_fisherz, sin límite. El tiempo
+estimado se calcula solo para informar.
 
 No linealidad: cada variable continua se divide en sextiles (límites de
 entrenamiento) y se calcula la tasa (objetivo binario) o la media
@@ -111,6 +123,17 @@ class MotivoPrueba:
 
 
 @dataclass(frozen=True)
+class ParNoMonotono:
+    """Dos variables discretas dependientes cuya correlación de Spearman explica poco de la dependencia."""
+
+    variable_a: str
+    variable_b: str
+    v_cramer: float
+    spearman: float
+    p_chi2: float
+
+
+@dataclass(frozen=True)
 class RecomendacionPrueba:
     """Prueba sugerida para PC, con su justificación y el tiempo estimado."""
 
@@ -133,6 +156,12 @@ class RecomendacionPrueba:
     nota_tiempo: str | None = None
     # Todos los motivos que aplican (``motivo`` es el decisivo, el primero).
     motivos: list[MotivoPrueba] = field(default_factory=list)
+    # v0.7: por qué ese max_k (en lenguaje llano) y la evidencia de la regla de prueba.
+    motivo_max_k: str | None = None
+    todas_discretas: bool = False
+    pares_no_monotonos: list[ParNoMonotono] = field(default_factory=list)
+    niveles_medios: float | None = None
+    esperado_por_celda_k1: float | None = None
 
 
 # --- Diagnóstico de no linealidad ----------------------------------------------------------
@@ -343,6 +372,53 @@ def tipos_para_prueba(datos: DatosPreparados) -> dict[str, str]:
     return tipos
 
 
+# --- Regla de prueba y max_k (v0.7) -------------------------------------------------------------
+
+
+def _es_discreta(tipo: str | None) -> bool:
+    return tipo in (BINARIA, ORDINAL, ONE_HOT, INDICADOR)
+
+
+def pares_no_monotonos(
+    train: pd.DataFrame, discretas: list[str], configuracion: ConfiguracionValidacion
+) -> list[ParNoMonotono]:
+    """Pares de discretas con dependencia no monótona (ver el docstring del módulo), en orden estable."""
+    niveles = {c: int(train[c].nunique()) for c in discretas}
+    salida = []
+    for i, a in enumerate(discretas):
+        for b in discretas[i + 1:]:
+            if max(niveles[a], niveles[b]) < 3 or min(niveles[a], niveles[b]) < 2:
+                continue
+            tabla = pd.crosstab(train[a], train[b]).to_numpy()
+            chi2, p, _, _ = stats.chi2_contingency(tabla)
+            if not p < configuracion.alfa_no_monotonia:
+                continue
+            cramer = float(np.sqrt(chi2 / (tabla.sum() * (min(tabla.shape) - 1))))
+            rho = abs(float(stats.spearmanr(train[a], train[b])[0]))
+            if rho < configuracion.proporcion_monotona * cramer:
+                salida.append(ParNoMonotono(a, b, round(cramer, 4), round(rho, 4), float(p)))
+    return salida
+
+
+def niveles_medios(train: pd.DataFrame, columnas: list[str]) -> float:
+    """Media geométrica del número de niveles (el tamaño típico de un lado de una tabla de contingencia)."""
+    return float(np.exp(np.mean(np.log([max(int(train[c].nunique()), 1) for c in columnas]))))
+
+
+def esperado_por_celda(filas: int, niveles: float, k: int) -> float:
+    """Filas esperadas por celda en una prueba χ² de dos variables con k condicionantes: n / L^(k+2)."""
+    return filas / niveles ** (k + 2)
+
+
+def max_k_chisq(filas: int, niveles: float, configuracion: ConfiguracionValidacion) -> int:
+    """El mayor k (1..max_k_maximo_chisq) con suficientes filas esperadas por celda (0 si ni con k = 1)."""
+    k = 0
+    while (k < configuracion.max_k_maximo_chisq
+           and esperado_por_celda(filas, niveles, k + 1) >= configuracion.esperado_minimo_por_celda):
+        k += 1
+    return k
+
+
 # --- Recomendación ------------------------------------------------------------------------------
 
 
@@ -372,6 +448,14 @@ def recomendar_prueba(
     no_monotonas = [d.nombre for d in diagnosticos if d.monotona is False]
 
     kci_posible = len(train) < configuracion.filas_maximas_kci and len(variables) <= configuracion.variables_maximas_kci
+    objetivo_discreto = datos.tipo_objetivo in (TipoObjetivo.BINARIO, TipoObjetivo.MULTICLASE)
+    todas_discretas = objetivo_discreto and all(_es_discreta(tipos.get(v)) for v in variables)
+    columnas = [*variables, objetivo]
+    pares = pares_no_monotonos(train, columnas, configuracion) if todas_discretas and not faltantes else []
+    niveles = niveles_medios(train, columnas) if todas_discretas else None
+    esperado_k1 = esperado_por_celda(len(train), niveles, 1) if niveles else None
+    minimo = configuracion.esperado_minimo_por_celda
+
     # Todos los motivos que aplican, en el orden de las reglas; decide el primero.
     motivos: list[MotivoPrueba] = []
     if faltantes:
@@ -385,27 +469,55 @@ def recomendar_prueba(
                 f"mv_fisherz (lineal) puede no detectar: {', '.join(no_monotonas)}."
             )
         motivos.append(MotivoPrueba(MV_FISHERZ, texto))
-    if proporcion > configuracion.proporcion_maxima_categoricas:
+    ejemplos = ", ".join(f"{p.variable_a}–{p.variable_b}" for p in pares[:5]) + (" …" if len(pares) > 5 else "")
+    if pares and esperado_k1 is not None and esperado_k1 >= minimo:
         motivos.append(MotivoPrueba(CHISQ, (
-            f"El {100 * proporcion:.0f} % de las variables son categóricas o binarias; chi-cuadrado "
-            "no supone relaciones lineales (las continuas se discretizan en quintiles)."
+            f"Todas las variables son discretas y {len(pares)} pares tienen una relación no monótona (en U), que "
+            f"fisherz no detecta: {ejemplos}. Con un condicionante quedan unas {esperado_k1:.0f} filas esperadas por "
+            f"celda (mínimo {minimo:g}), suficientes para chi-cuadrado."
         )))
-    if no_monotonas:
-        texto = (
-            "Estas variables tienen una relación no monótona con el objetivo, que una prueba "
-            f"lineal como fisherz puede no detectar: {', '.join(no_monotonas)}. Se sugiere "
-            "chi-cuadrado con las variables continuas discretizadas en quintiles."
-        )
-        if kci_posible:
-            texto += " Con pocas filas y variables, KCI es una alternativa más potente pero mucho más lenta."
-        motivos.append(MotivoPrueba(CHISQ, texto))
+    elif pares:
+        motivos.append(MotivoPrueba(FISHERZ, (
+            f"Hay relaciones no monótonas entre variables discretas ({ejemplos}), pero con un condicionante "
+            f"quedarían unas {esperado_k1:.1f} filas esperadas por celda (mínimo {minimo:g}): demasiado pocas para "
+            "chi-cuadrado. Fisher-z puede no detectar esas relaciones."
+        )))
+    elif todas_discretas and not faltantes:
+        motivos.append(MotivoPrueba(FISHERZ, (
+            "Todas las variables son discretas, pero sus relaciones son monótonas: Fisher-z sobre los códigos las "
+            "detecta con más potencia que chi-cuadrado, que necesita muchas filas por celda."
+        )))
+    if no_monotonas and not faltantes:
+        motivos.append(MotivoPrueba(FISHERZ, (
+            "Estas variables continuas tienen una relación no monótona con el objetivo, que una prueba lineal como "
+            f"fisherz puede no detectar: {', '.join(no_monotonas)}. Aun así se sugiere fisherz: chi-cuadrado "
+            "necesitaría discretizarlas y eso pierde más de lo que gana."
+            + (" Con pocas filas y variables, KCI es una alternativa más potente pero mucho más lenta." if kci_posible else "")
+        )))
     if not motivos:
         motivos.append(MotivoPrueba(FISHERZ, (
-            "No quedan faltantes, predominan las variables continuas y sus relaciones con el "
-            "objetivo son monótonas; Fisher-z es rápida y potente en este caso."
+            "No quedan faltantes, hay variables continuas y no se encontraron relaciones no monótonas entre "
+            "variables discretas: Fisher-z es rápida y potente en este caso."
         )))
     prueba, motivo = motivos[0].prueba, motivos[0].texto
     motivos = [replace(m, decisivo=i == 0) for i, m in enumerate(motivos)]
+
+    if prueba == CHISQ:
+        max_k = max_k_chisq(len(train), niveles, configuracion)
+        motivo_max_k = (
+            f"max_k = {max_k}: con {len(train)} filas y unos {niveles:.1f} niveles por variable, una prueba con "
+            f"{max_k} condicionantes tiene unas {esperado_por_celda(len(train), niveles, max_k):.0f} filas esperadas "
+            f"por celda (mínimo {minimo:g})"
+            + (f"; con {max_k + 1} quedarían {esperado_por_celda(len(train), niveles, max_k + 1):.1f}."
+               if max_k < configuracion.max_k_maximo_chisq else
+               f"; no se pasa de {configuracion.max_k_maximo_chisq}, el máximo para chi-cuadrado.")
+        )
+    else:
+        max_k = None
+        motivo_max_k = (
+            f"Sin límite de condicionamiento: con {prueba} cada prueba usa todas las filas sin dividirlas en celdas y "
+            "el banco de validación v0.7 no mostró ganancia por limitarlo."
+        )
 
     discretizacion, limites = None, {}
     matriz = train[[*variables, objetivo]]
@@ -413,8 +525,9 @@ def recomendar_prueba(
         continuas = [v for v in variables if tipos.get(v) == CONTINUA]
         if datos.tipo_objetivo == TipoObjetivo.CONTINUO:
             continuas.append(objetivo)
-        matriz, limites = discretizar(matriz, continuas, configuracion.intervalos_chisq)
-        discretizacion = "quintiles" if configuracion.intervalos_chisq == 5 else f"{configuracion.intervalos_chisq} cuantiles"
+        if continuas:  # con la regla v0.7 no ocurre (chisq solo con todo discreto); se conserva por compatibilidad
+            matriz, limites = discretizar(matriz, continuas, configuracion.intervalos_chisq)
+            discretizacion = "quintiles" if configuracion.intervalos_chisq == 5 else f"{configuracion.intervalos_chisq} cuantiles"
 
     alternativas = [
         AlternativaPrueba(p, *_VENTAJAS_DESVENTAJAS[p])
@@ -423,37 +536,25 @@ def recomendar_prueba(
     if kci_posible:
         alternativas.append(AlternativaPrueba(KCI, *_VENTAJAS_DESVENTAJAS[KCI]))
 
-    tiempo, completa, total, max_k, nota, total_max_k = None, False, None, None, None, None
+    # El tiempo estimado solo informa (v0.7): no decide la prueba ni max_k, que no dependen de la máquina.
+    tiempo, completa, total, nota, total_max_k = None, False, None, None, None
     semilla = datos.receta.separacion.semilla
     if estimar:
-        tiempo, completa = estimar_tiempo(
-            matriz.to_numpy(dtype=float), prueba, configuracion, semilla
-        )
+        tiempo, completa = estimar_tiempo(matriz.to_numpy(dtype=float), prueba, configuracion, semilla, None, max_k)
         if tiempo is not None:
             total = tiempo * configuracion.corridas_bootstrap
+            total_max_k = round(total, 1) if max_k is not None else None
+            nota = (
+                f"Tiempo estimado del bootstrap ({configuracion.corridas_bootstrap} corridas"
+                + (f", max_k = {max_k}" if max_k is not None else "") + f"): unos {formatear_duracion(total)}. "
+                "Solo informa: no cambia la prueba ni max_k."
+            )
         else:
             nota = (
                 f"Una ejecución de PC superó {configuracion.segundos_limite_por_ejecucion:.0f} s; "
-                f"{configuracion.corridas_bootstrap} corridas de bootstrap tardarían horas."
+                f"{configuracion.corridas_bootstrap} corridas de bootstrap tardarían horas. Solo informa: no cambia "
+                "la prueba ni max_k."
             )
-        lento = total is None or total > configuracion.segundos_maximos_chisq
-        if prueba == CHISQ and lento:
-            max_k = configuracion.max_k_sugerido
-            nota = (nota + " " if nota else "") + (
-                f"Se sugiere limitar el condicionamiento a max_k = {max_k}: PC solo probará "
-                f"independencias con hasta {max_k} variables de condicionamiento, lo que reduce "
-                "mucho el tiempo, pero algunas aristas que solo se explican con conjuntos "
-                "mayores podrían no eliminarse (el grafo puede tener aristas de más)."
-            )
-            tiempo_max_k, _ = estimar_tiempo(
-                matriz.to_numpy(dtype=float), prueba, configuracion, semilla, 1, max_k
-            )
-            if tiempo_max_k is not None:
-                total_max_k = round(tiempo_max_k * configuracion.corridas_bootstrap, 1)
-                nota += (
-                    f" Con max_k = {max_k}, {configuracion.corridas_bootstrap} corridas tardarían "
-                    f"unos {formatear_duracion(total_max_k)}."
-                )
     return RecomendacionPrueba(
         prueba=prueba,
         motivo=motivo,
@@ -473,6 +574,11 @@ def recomendar_prueba(
         max_k_sugerido=max_k,
         tiempo_estimado_bootstrap_max_k_s=total_max_k,
         nota_tiempo=nota,
+        motivo_max_k=motivo_max_k,
+        todas_discretas=bool(todas_discretas),
+        pares_no_monotonos=pares,
+        niveles_medios=None if niveles is None else round(niveles, 3),
+        esperado_por_celda_k1=None if esperado_k1 is None else round(esperado_k1, 2),
     )
 
 
@@ -547,24 +653,14 @@ def evaluar_eleccion(
 
     tiempo = None
     if prueba == r.prueba:
-        if max_k is None:
+        if max_k == r.max_k_sugerido:
             tiempo = r.tiempo_estimado_bootstrap_s
-        elif max_k == r.max_k_sugerido:
-            tiempo = r.tiempo_estimado_bootstrap_max_k_s
-        lento = r.tiempo_estimado_bootstrap_s is None or r.tiempo_estimado_bootstrap_s > configuracion.segundos_maximos_chisq
-        if prueba == CHISQ and max_k is None and r.max_k_sugerido is not None and lento:
-            duracion = (
-                f"unos {formatear_duracion(r.tiempo_estimado_bootstrap_s)}"
-                if r.tiempo_estimado_bootstrap_s is not None else "horas"
-            )
-            con_max_k = (
-                f" (con max_k = {r.max_k_sugerido}, unos {formatear_duracion(r.tiempo_estimado_bootstrap_max_k_s)})"
-                if r.tiempo_estimado_bootstrap_max_k_s is not None else ""
-            )
+        if prueba == CHISQ and r.max_k_sugerido is not None and (max_k is None or max_k > r.max_k_sugerido):
             avisos.append(AdvertenciaEleccion(
                 "CHISQ_SIN_MAX_K", "max_k",
-                f"Sin max_k, el análisis con chisq tardaría {duracion}. Se sugiere max_k = "
-                f"{r.max_k_sugerido}{con_max_k}.",
+                f"Con chisq y max_k = {'sin límite' if max_k is None else max_k}, las pruebas con muchos "
+                f"condicionantes tienen muy pocas filas por celda (y tardan mucho). Se sugiere max_k = "
+                f"{r.max_k_sugerido}: {r.motivo_max_k or ''}",
             ))
     elif r.tiempo_por_ejecucion_s is not None or r.nota_tiempo:
         avisos.append(AdvertenciaEleccion(

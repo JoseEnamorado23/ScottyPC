@@ -34,17 +34,24 @@ from pandas.api import types as tipos_pandas
 from sklearn.model_selection import train_test_split
 
 from pcapp_nucleo.configuracion import ConfiguracionValidacion
+from pcapp_nucleo.conocimiento import ConocimientoPrevio, ErrorConocimiento, conocimiento_desde_diccionario
 from pcapp_nucleo.fechas import convertir_fechas, interpretar_fechas_texto
 from pcapp_nucleo.perfilado import detectar_tipo_columna
 from pcapp_nucleo.revision import detectar_tipo_objetivo
-from pcapp_nucleo.utilidades import a_diccionario_serializable
+from pcapp_nucleo.utilidades import NUEVO_OPCIONAL, a_diccionario_serializable
 
 VERSION_RECETA = 2
 # Versiones de receta que se pueden leer (la 1 guardaba la separación en las decisiones).
 VERSIONES_RECETA_LEGIBLES = (1, 2)
 
 IMPUTACIONES = ("eliminar_filas", "mediana", "multivariada")
-TIPOS_CODIFICACION = ("binaria", "ordinal", "one_hot", "agrupacion")
+TIPOS_CODIFICACION = ("binaria", "ordinal", "one_hot", "agrupacion", "agrupar_raras")
+# ``agrupar_raras`` (v0.7, formato 4): nominales de muchas categorías. Valores por defecto (justificados con el banco de
+# validación v0.7 y DropOut; ver docs/entrenar_sin_interfaz.md): se conservan como mucho ``MAXIMO_NIVELES_AGRUPADA - 1``
+# categorías (3), cada una con al menos ``FRECUENCIA_MINIMA_AGRUPADA`` de las filas; el resto va a ``CATEGORIA_OTRAS``.
+MAXIMO_NIVELES_AGRUPADA = 4
+FRECUENCIA_MINIMA_AGRUPADA = 0.05
+CATEGORIA_OTRAS = "(otras)"
 TIPOS_SEPARACION = ("estratificada", "temporal")
 _CONDICIONES = {">": operator.gt, ">=": operator.ge, "<": operator.lt, "<=": operator.le}
 
@@ -85,12 +92,18 @@ class Codificacion:
       (referencia), para no introducir una dependencia exacta entre columnas.
       Aumenta el número de variables de PC.
     - ``agrupacion``: ``grupos`` = {valor_original: nuevo_valor}.
+    - ``agrupar_raras`` (formato 4): nominal de muchas categorías. Se conservan las categorías con al menos
+      ``frecuencia_minima`` de las filas, como mucho ``maximo_niveles - 1`` (las más frecuentes); el resto va a
+      ``"(otras)"``, que es la referencia del one-hot. Al preparar filas nuevas, una categoría no vista va a
+      ``"(otras)"``. El mapeo queda en la receta (``parametros_previos``).
     """
 
     tipo: str
     orden: list[Any] | None = None
     valor_positivo: Any = None
     grupos: dict[str, Any] | None = None
+    maximo_niveles: int | None = field(default=None, metadata=NUEVO_OPCIONAL)  # agrupar_raras (None: MAXIMO_NIVELES_AGRUPADA)
+    frecuencia_minima: float | None = field(default=None, metadata=NUEVO_OPCIONAL)  # agrupar_raras (None: FRECUENCIA_MINIMA_AGRUPADA)
 
 
 @dataclass(frozen=True)
@@ -162,6 +175,8 @@ class DecisionesUsuario:
     normalizar: bool = True
     columnas_fecha_disponibles: list[str] = field(default_factory=list)
     notas: list[str] = field(default_factory=list)
+    # v0.7 (formato 4): inmutables y aristas prohibidas u obligatorias para PC (``pcapp_nucleo.conocimiento``).
+    conocimiento_previo: ConocimientoPrevio | None = field(default=None, metadata=NUEVO_OPCIONAL)
 
 
 # --- Resultado y receta --------------------------------------------------------------
@@ -267,6 +282,10 @@ def decisiones_desde_diccionario(datos: Any) -> DecisionesUsuario:
             for i, valor in enumerate(datos.get("conversiones", []))
         ],
     }
+    try:
+        anidados["conocimiento_previo"] = conocimiento_desde_diccionario(datos.get("conocimiento_previo"))
+    except ErrorConocimiento as error:
+        raise ErrorPreparacion(str(error)) from error
     # 'separacion' de archivos antiguos se ignora aquí (ver ``separacion_heredada``).
     resto = {
         clave: valor for clave, valor in datos.items()
@@ -355,6 +374,12 @@ def _validar_decisiones(
         "conversiones": [c.columna for c in decisiones.conversiones],
         "logaritmos": decisiones.logaritmos,
     }
+    conocimiento = decisiones.conocimiento_previo
+    if conocimiento is not None:
+        referencias["conocimiento_previo"] = [
+            *conocimiento.inmutables,
+            *(c for a in [*conocimiento.prohibidas, *conocimiento.obligatorias] for c in (a.origen, a.destino)),
+        ]
     for seccion, nombres in referencias.items():
         faltan = [n for n in nombres if n not in existentes]
         if faltan:
@@ -366,6 +391,8 @@ def _validar_decisiones(
         raise ErrorPreparacion("La variable objetivo no puede excluirse.")
     if objetivo in decisiones.faltantes:
         raise ErrorPreparacion("La variable objetivo no admite tratamiento de faltantes.")
+    if conocimiento is not None and objetivo in conocimiento.inmutables:
+        raise ErrorPreparacion(f"El objetivo '{objetivo}' no puede ser inmutable: es lo que el modelo explica.")
     for columna, tratamiento in decisiones.faltantes.items():
         if tratamiento.imputacion not in (None, *IMPUTACIONES):
             raise ErrorPreparacion(
@@ -382,6 +409,11 @@ def _validar_decisiones(
             raise ErrorPreparacion(f"La codificación ordinal de '{columna}' necesita 'orden'.")
         if codificacion.tipo == "agrupacion" and not codificacion.grupos:
             raise ErrorPreparacion(f"La agrupación de '{columna}' necesita 'grupos'.")
+        if codificacion.tipo == "agrupar_raras":
+            if codificacion.maximo_niveles is not None and codificacion.maximo_niveles < 2:
+                raise ErrorPreparacion(f"La agrupación de categorías raras de '{columna}' necesita maximo_niveles ≥ 2.")
+            if codificacion.frecuencia_minima is not None and not 0 <= codificacion.frecuencia_minima < 1:
+                raise ErrorPreparacion(f"La frecuencia mínima de '{columna}' debe estar entre 0 y 1.")
     for conversion in decisiones.conversiones:
         if conversion.condicion not in _CONDICIONES:
             raise ErrorPreparacion(
@@ -628,6 +660,14 @@ def _codificar(
         if columna not in datos:
             continue
         serie = datos[columna]
+        if codificacion.tipo == "agrupar_raras":
+            guardada = guardadas[columna] if reproducir else agrupacion_de_raras(serie, codificacion)
+            guardadas[columna] = guardada
+            conservadas = guardada["categorias"]
+            datos[columna] = serie.map(lambda v: v if pd.isna(v) else next(
+                (c for c in conservadas if _mismo_valor(v, c)), guardada["otras"]))
+            datos = _one_hot(datos, columna, [guardada["otras"], *conservadas], registro)
+            continue
         if codificacion.tipo == "one_hot":
             categorias = (
                 guardadas[columna]["categorias"] if reproducir
@@ -658,6 +698,27 @@ def _codificar(
         datos[objetivo] = _mapear(datos[objetivo], pares, objetivo)
         registro.anotar(objetivo, "codificacion_automatica_objetivo", mapeo=pares)
     return datos
+
+
+def agrupacion_de_raras(serie: pd.Series, codificacion: Codificacion) -> dict[str, Any]:
+    """Mapeo de ``agrupar_raras``: ``{"tipo", "categorias" (conservadas, de más a menos frecuente), "otras",
+    "agrupadas" (las que van a otras), "frecuencias" (de cada categoría original), "maximo_niveles",
+    "frecuencia_minima"}``. Siempre queda al menos una categoría en «otras», que es la referencia del one-hot (así
+    una categoría nueva tiene adónde ir y el one-hot no tiene columnas redundantes)."""
+    maximo = codificacion.maximo_niveles or MAXIMO_NIVELES_AGRUPADA
+    minima = FRECUENCIA_MINIMA_AGRUPADA if codificacion.frecuencia_minima is None else codificacion.frecuencia_minima
+    conteos = serie.dropna().map(_nativo).value_counts()
+    total = int(conteos.sum())
+    orden = sorted(conteos.items(), key=lambda par: (-par[1], str(par[0])))
+    conservadas = [c for c, n in orden if total and n / total >= minima][: maximo - 1]
+    if len(conservadas) == len(orden):
+        conservadas = conservadas[:-1]
+    agrupadas = [c for c, _ in orden if c not in conservadas]
+    return {
+        "tipo": "agrupar_raras", "categorias": conservadas, "otras": CATEGORIA_OTRAS, "agrupadas": agrupadas,
+        "frecuencias": {str(c): round(n / total, 4) for c, n in orden} if total else {},
+        "maximo_niveles": maximo, "frecuencia_minima": minima,
+    }
 
 
 def _pares_codificacion(serie: pd.Series, columna: str, codificacion: Codificacion) -> list[list[Any]]:

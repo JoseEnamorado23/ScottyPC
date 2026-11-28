@@ -136,6 +136,28 @@ describe("Decisiones: errores 422 por campo", () => {
   });
 });
 
+describe("Decisiones: conocimiento previo (v0.7)", () => {
+  it("muestra los inmutables guardados, las aristas prohibidas que se derivan y los vuelve a guardar", async () => {
+    const usuario = userEvent.setup();
+    const guardadas = { ...GUARDADAS, conocimiento_previo: { inmutables: ["temp"], prohibidas: [], obligatorias: [] } };
+    const sidecar = renderizar("/proyectos/p1/decisiones", {
+      ...simulacionBase({ revision: "vigente", decisiones: "vigente" }, guardadas),
+      "PUT /proyectos/p1/decisiones": (p: Peticion) => p.cuerpo,
+    });
+
+    expect(await screen.findByText("Conocimiento previo")).toBeInTheDocument();
+    expect(screen.getByText(/está marcada como inmutable/)).toBeInTheDocument();
+    expect(screen.getByText(/el objetivo es el resultado, no causa a las demás/)).toBeInTheDocument();
+
+    const guardar = screen.getByRole("button", { name: "Guardar decisiones" });
+    await waitFor(() => expect(guardar).toBeEnabled());
+    await usuario.click(guardar);
+    await waitFor(() => expect(sidecar.peticiones.some((p) => p.metodo === "PUT")).toBe(true));
+    const cuerpo = sidecar.peticiones.find((p) => p.metodo === "PUT")!.cuerpo as Record<string, unknown>;
+    expect(cuerpo.conocimiento_previo).toEqual({ inmutables: ["temp"], prohibidas: [], obligatorias: [] });
+  });
+});
+
 describe("Advertencia de invalidación", () => {
   it("avisa qué etapas posteriores se desactualizarán y no guarda si se cancela", async () => {
     const usuario = userEvent.setup();
@@ -214,7 +236,9 @@ describe("Decisiones: marcar una columna como ordinal a mano", () => {
 
     const control = (await screen.findAllByLabelText("Variables ordinales"))[0];
     await usuario.click(control);
-    await usuario.click(await screen.findByRole("option", { name: "temp", hidden: true }));
+    // Hay otro selector con las mismas columnas (inmutables): se elige en la lista de este.
+    const lista = await screen.findByRole("listbox", { name: "Variables ordinales", hidden: true });
+    await usuario.click(within(lista).getByRole("option", { name: "temp", hidden: true }));
 
     expect(await screen.findByText("Orden de «temp»")).toBeInTheDocument();
     const enviada = sidecar.peticiones

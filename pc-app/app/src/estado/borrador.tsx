@@ -8,6 +8,7 @@ import type { Esquemas } from "../api/cliente";
 
 type Decisiones = Esquemas["DecisionesUsuario"];
 type Conversion = Esquemas["ConversionUnidades"];
+type Conocimiento = Esquemas["ConocimientoPrevio"];
 
 /** Los campos numéricos admiten texto mientras se editan: el servidor los valida (422 por campo). */
 export type ConversionEditada = Pick<Conversion, "condicion"> & {
@@ -20,6 +21,15 @@ export interface Ediciones {
   ordenes: Record<string, unknown[]>;
   grupos: Record<string, Record<string, number>>;
   conversiones: Record<string, ConversionEditada>;
+  /** Conocimiento previo para PC (v0.7): la app edita los inmutables y conserva las aristas guardadas. */
+  conocimiento?: Conocimiento;
+}
+
+const CONOCIMIENTO_VACIO: Conocimiento = { inmutables: [], prohibidas: [], obligatorias: [] };
+
+/** El conocimiento previo con otros inmutables (las aristas prohibidas u obligatorias se conservan). */
+export function conInmutables(ediciones: Ediciones, inmutables: string[]): Ediciones {
+  return { ...ediciones, conocimiento: { ...CONOCIMIENTO_VACIO, ...ediciones.conocimiento, inmutables } };
 }
 
 export interface Borrador {
@@ -88,6 +98,7 @@ export function borradorDesdeGuardadas(decisiones: Decisiones, columnas: string[
   for (const c of decisiones.conversiones) {
     ediciones.conversiones[c.columna] = { condicion: c.condicion, umbral: c.umbral, restar: c.restar, multiplicar: c.multiplicar };
   }
+  if (decisiones.conocimiento_previo) ediciones.conocimiento = decisiones.conocimiento_previo;
   return { elecciones, confirmadas, ediciones };
 }
 
@@ -125,7 +136,19 @@ export function aplicarEdiciones(base: Decisiones, ediciones: Ediciones): Decisi
       multiplicar: comoNumero(editada.multiplicar),
     } as Conversion;
   });
-  return { ...base, codificaciones, conversiones };
+  // Un inmutable cuya columna se excluyó después ya no aplica (el núcleo rechazaría la columna inexistente).
+  const conocimiento = ediciones.conocimiento && {
+    ...ediciones.conocimiento,
+    inmutables: (ediciones.conocimiento.inmutables ?? []).filter((c) => !base.columnas_excluidas.includes(c)),
+  };
+  const conConocimiento =
+    conocimiento &&
+    ((conocimiento.inmutables?.length ?? 0) > 0 ||
+      (conocimiento.prohibidas?.length ?? 0) > 0 ||
+      (conocimiento.obligatorias?.length ?? 0) > 0);
+  // Sin conocimiento previo la clave no se envía: las decisiones quedan como antes de v0.7.
+  const { conocimiento_previo: _, ...resto } = base;
+  return { ...resto, codificaciones, conversiones, ...(conConocimiento ? { conocimiento_previo: conocimiento } : {}) };
 }
 
 interface ValorBorradores {

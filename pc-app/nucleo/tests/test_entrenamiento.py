@@ -293,7 +293,9 @@ def test_esquema_aplicado_queda_en_el_registro_y_la_identidad_se_excluye(tmp_pat
     esquema = {"politica": "aplicar_confianza_alta",
                "decisiones": {"Horas": "numerica", "Creditos": "ordinal", "Sede": "one_hot",
                               "consecutivo": "numerica"}}
-    resultado = entrenar(datos, decisiones(esquema=esquema, opciones={"max_procesos": 1, "evaluar": False}),
+    politicas = {**decisiones()["politicas"], "aristas_sin_orientar": "por_ajuste"}
+    resultado = entrenar(datos, decisiones(esquema=esquema, politicas=politicas,
+                                           opciones={"max_procesos": 1, "evaluar": False}),
                          salida=tmp_path / "x.scotty")
     claves = {d.clave: d for d in resultado.registro.decisiones}
     nivel = claves["esquema:Nivel"]
@@ -304,8 +306,6 @@ def test_esquema_aplicado_queda_en_el_registro_y_la_identidad_se_excluye(tmp_pat
     consecutivo = claves["esquema:consecutivo"]
     assert consecutivo.advertencia and consecutivo.valor["tratamiento"] == "numerica"
     assert "esquema:Horas" not in claves  # decisión explícita: no es automática
-    decisiones_receta = cargar_artefacto(resultado.ruta).receta.decisiones
-    assert "correo" in decisiones_receta.columnas_excluidas
     # Cada columna dice de dónde salió su tratamiento (lo decidió una persona o el sistema, con su confianza).
     origenes = {c[len("origen:"):]: d.valor for c, d in claves.items() if c.startswith("origen:")}
     assert set(origenes) == set(datos.columns) - {"Y"}
@@ -314,6 +314,8 @@ def test_esquema_aplicado_queda_en_el_registro_y_la_identidad_se_excluye(tmp_pat
     assert origenes["consecutivo"]["origen"] == "preparacion_explicita"
     assert origenes["Nivel"] == {"origen": "esquema_automatico", "tratamiento": "ordinal", "confianza": "alta"}
     assert origenes["correo"] == {"origen": "esquema_automatico", "tratamiento": "excluir", "confianza": "alta"}
+    decisiones_receta = cargar_artefacto(resultado.ruta).receta.decisiones
+    assert "correo" in decisiones_receta.columnas_excluidas
     assert "consecutivo" not in decisiones_receta.columnas_excluidas
     assert decisiones_receta.codificaciones["Sede"].tipo == "one_hot"
     assert decisiones_receta.codificaciones["Creditos"].tipo == "ordinal"
@@ -341,8 +343,6 @@ def test_sin_politica_de_esquema_queda_una_advertencia_y_se_mantiene_el_comporta
                                                                        "Sede": "one_hot"}})
 
 
-def test_las_decisiones_sugeridas_escriben_la_politica_en_las_notas():
-    from pcapp_nucleo.analisis import analizar_dataset
 def test_el_origen_de_cada_columna_sin_politica_y_con_decisiones_completas():
     from pcapp_nucleo.analisis import analizar_dataset
     from pcapp_nucleo.plantilla import aplicar_elecciones
@@ -360,6 +360,8 @@ def test_el_origen_de_cada_columna_sin_politica_y_con_decisiones_completas():
     assert set(origenes.values()) == {"preparacion_explicita"}
 
 
+def test_las_decisiones_sugeridas_escriben_la_politica_en_las_notas():
+    from pcapp_nucleo.analisis import analizar_dataset
     from pcapp_nucleo.esquema import decisiones_sugeridas
 
     datos = dataset()
@@ -369,3 +371,36 @@ def test_el_origen_de_cada_columna_sin_politica_y_con_decisiones_completas():
     nota = decisiones_sugeridas(informe, datos, {"esquema:Horas": "numerica", "esquema:Creditos": "ordinal",
                                                  "esquema:Sede": "one_hot"}).decisiones.notas[-1]
     assert "3 con tratamiento elegido a mano." in nota and "por confirmar" not in nota
+
+
+# --- Conocimiento previo y parada temprana (v0.7, fase 3) -------------------------------------------------------
+
+
+def test_conocimiento_previo_queda_en_el_registro_y_se_respeta(tmp_path):
+    esquema = {"politica": "aplicar_confianza_alta",
+               "decisiones": {"Horas": "numerica", "Creditos": "ordinal", "Sede": "one_hot"}}
+    resultado = entrenar(dataset(), decisiones(
+        esquema=esquema, conocimiento_previo={"inmutables": ["Edad", "Sede"]},
+        opciones={"max_procesos": 1, "hasta": "pc"}))
+    assert resultado.ruta is None and resultado.grafo is not None
+    claves = {d.clave: d for d in resultado.registro.decisiones}
+    edad = claves["conocimiento:inmutable:Edad"]
+    assert edad.valor["derivada"] and ["Y", "Edad"] in edad.valor["aristas_prohibidas"]
+    assert "inmutable" in edad.motivo and "cada corrida del bootstrap" in edad.motivo
+    sede = claves["conocimiento:inmutable:Sede"]
+    assert any(par[1].startswith("Sede=") for par in sede.valor["aristas_prohibidas"])
+    assert claves["conocimiento:objetivo"].valor["regla"] == "objetivo"
+    for a in resultado.grafo["aristas"]:
+        assert a["destino"] != "Edad" and not a["destino"].startswith("Sede=") and a["origen"] != "Y"
+
+
+def test_conocimiento_previo_contradictorio_o_duplicado(tmp_path):
+    with pytest.raises(ErrorEntrenamiento, match="contradice") as error:
+        entrenar(dataset(), decisiones(conocimiento_previo={"inmutables": ["Edad"], "obligatorias": [["Nota", "Edad"]]},
+                                       opciones={"max_procesos": 1, "hasta": "pc"}))
+    assert error.value.etapa == "pc"
+    with pytest.raises(ErrorEntrenamiento, match="no existen"):
+        entrenar(dataset(), decisiones(conocimiento_previo={"inmutables": ["Fantasma"]},
+                                       opciones={"max_procesos": 1, "hasta": "pc"}))
+    with pytest.raises(ErrorEntrenamiento, match="hasta"):
+        entrenar(dataset(), decisiones(opciones={"hasta": "calibracion"}), salida=tmp_path / "x.scotty")

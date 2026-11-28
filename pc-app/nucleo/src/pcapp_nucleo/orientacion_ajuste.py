@@ -125,6 +125,8 @@ def orientar_por_ajuste(
     from pcapp_nucleo.pc_config import configuracion_desde_diccionario
 
     prohibidas = set(prohibiciones_por_niveles(configuracion_desde_diccionario(contenido["configuracion"])))
+    conocimiento = contenido.get("conocimiento") or {}
+    prohibidas_conocimiento = {tuple(p) for p in conocimiento.get("prohibidas", [])} - prohibidas
     aristas = [dict(a) for a in contenido["aristas"]]
     por_par = {frozenset((a["origen"], a["destino"])): a for a in aristas}
     variables = list(contenido["variables"])
@@ -143,6 +145,8 @@ def orientar_por_ajuste(
         def imposible(origen: str, destino: str) -> str | None:
             if (origen, destino) in prohibidas:
                 return f"{origen} → {destino} contradice los niveles de la configuración de PC"
+            if (origen, destino) in prohibidas_conocimiento:
+                return f"{origen} → {destino} está prohibida por el conocimiento previo"
             if nx.has_path(dirigido, destino, origen):
                 return f"{origen} → {destino} crearía un ciclo"
             return None

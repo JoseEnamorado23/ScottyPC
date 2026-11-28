@@ -346,10 +346,15 @@ def derivar_esquema_entrada(
         else:
             rol = f.FUERA_DEL_SUBGRAFO
         admite, imputacion, detalle = _imputacion(receta, modelo, derivadas, original)
+        agrupada = (receta.parametros_previos.get("codificaciones") or {}).get(original) or {}
+        agrupacion = None
+        if agrupada.get("tipo") == "agrupar_raras":
+            agrupacion = {"otras": agrupada["otras"], "conservadas": list(agrupada["categorias"]),
+                          "agrupadas": list(agrupada["agrupadas"])}
         columnas.append(f.ColumnaEntrada(
             nombre=original, nombre_visible=f.nombre_visible(original), tipo=tipo, categorias=categorias,
             minimo=minimo, maximo=maximo, rol=rol, admite_faltantes=admite, imputacion=imputacion,
-            detalle_imputacion=detalle, conversion=_descripcion_conversion(receta, original),
+            detalle_imputacion=detalle, conversion=_descripcion_conversion(receta, original), agrupacion=agrupacion,
         ))
     return f.EsquemaEntrada(columnas)
 

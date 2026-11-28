@@ -78,10 +78,11 @@ def test_dengue_pediatrico():
     assert hallazgos(informe, TipoHallazgo.TAMANO_EFECTIVO_INSUFICIENTE)
 
 
-def test_salud_fetal_recomienda_chisq_por_relacion_en_u():
+def test_salud_fetal_informa_la_relacion_en_u():
+    # v0.7: una continua no monótona se informa, pero ya no lleva a chisq (banco v0.7: discretizar pierde más).
     recomendacion = recomendar("fetal_health.csv", "fetal_health")
 
-    assert recomendacion.prueba == "chisq"
+    assert recomendacion.prueba == "fisherz"
     assert "mean_value_of_short_term_variability" in recomendacion.variables_no_monotonas
     assert "mean_value_of_short_term_variability" in recomendacion.motivo
 
@@ -93,7 +94,8 @@ def test_vino_tinto_recomienda_fisherz():
 def test_vino_blanco_tiene_relaciones_no_monotonas():
     recomendacion = recomendar("winequality-white.csv", "quality")
 
-    assert recomendacion.prueba == "chisq"
+    assert recomendacion.prueba == "fisherz"  # v0.7: ver la salud fetal
+    assert "no monótona" in recomendacion.motivo
     assert {"citric acid", "residual sugar", "free sulfur dioxide"} <= set(recomendacion.variables_no_monotonas)
 
 

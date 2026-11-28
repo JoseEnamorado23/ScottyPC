@@ -27,6 +27,7 @@ export const TRATAMIENTOS: Record<string, string> = {
   numerica: "Usar el número",
   ordinal: "Ordinal (por posición)",
   one_hot: "One-hot (una columna por categoría)",
+  agrupar_raras: "Agrupar las categorías raras en «otras» (one-hot de las frecuentes)",
   binaria: "Binaria (0/1)",
   excluir: "Excluir del modelo",
   fecha: "Fecha (solo para separar por tiempo)",

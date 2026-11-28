@@ -226,7 +226,9 @@ def test_aplicar_esquema_prellena_variantes_identidad_y_quita_el_logaritmo_de_lo
     resultado = aplicar_esquema(base, esquema, datos, "y", prellenar=True)
     d = resultado.decisiones
     assert "correo" in d.columnas_excluidas
-    assert d.codificaciones["programa"].tipo == "one_hot" and d.logaritmos == []
+    # 12 códigos sin orden (más de 10): se prellena agrupar las raras (v0.7), que sigue preguntando.
+    assert d.codificaciones["programa"].tipo == "agrupar_raras" and d.logaritmos == []
+    assert "programa" in {c.nombre for c in resultado.pendientes}
     assert resultado.logaritmos_quitados == ["programa"]
     # Variantes de escritura del mismo nivel: cada una toma la posición de su nivel.
     nivel = d.codificaciones["nivel"]

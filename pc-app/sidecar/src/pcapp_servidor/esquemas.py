@@ -198,7 +198,7 @@ class ColumnaSugerida(BaseModel):
     tipo: str
     confianza: Literal["alta", "media", "baja"]
     motivos: list[str]
-    tratamiento: Literal["numerica", "ordinal", "one_hot", "binaria", "excluir", "fecha"]
+    tratamiento: Literal["numerica", "ordinal", "one_hot", "binaria", "excluir", "fecha", "agrupar_raras"]
     subtipo: str | None = None
     pregunta: Pregunta | None = None
     orden_sugerido: list[Any] | None = None
@@ -207,6 +207,8 @@ class ColumnaSugerida(BaseModel):
     advertencias: list[AdvertenciaEsquema] = []
     valores_distintos: int = 0
     filas_no_faltantes: int = 0
+    agrupacion_sugerida: dict[str, Any] | None = Field(
+        None, description="Nominal de muchas categorías: el mapeo que daría agrupar_raras (conservadas, agrupadas).")
 
 
 class FormatoDetectado(BaseModel):
@@ -239,10 +241,26 @@ class TratamientoColumna(_Entrada):
 
 
 class Codificacion(_Entrada):
-    tipo: Literal["binaria", "ordinal", "one_hot", "agrupacion"]
+    tipo: Literal["binaria", "ordinal", "one_hot", "agrupacion", "agrupar_raras"]
     orden: list[Any] | None = None
     valor_positivo: Any = None
     grupos: dict[str, Any] | None = None
+    # agrupar_raras (v0.7): no aparecen si son nulos, como en el núcleo (el JSON de antes no cambia).
+    maximo_niveles: int | None = Field(None, exclude_if=lambda v: v is None)
+    frecuencia_minima: float | None = Field(None, exclude_if=lambda v: v is None)
+
+
+class AristaConocida(_Entrada):
+    origen: str
+    destino: str
+    justificacion: str = ""
+
+
+class ConocimientoPrevio(_Entrada):
+    inmutables: list[str] = Field(
+        default_factory=list, description="Columnas que nada puede causar (no reciben aristas): edad, sexo, origen…")
+    prohibidas: list[AristaConocida] = []
+    obligatorias: list[AristaConocida] = []
 
 
 class ConversionUnidades(_Entrada):
@@ -280,6 +298,9 @@ class DecisionesUsuario(_Entrada):
     normalizar: bool = True
     columnas_fecha_disponibles: list[str] = []
     notas: list[str] = []
+    conocimiento_previo: ConocimientoPrevio | None = Field(
+        None, exclude_if=lambda v: v is None,
+        description="Conocimiento previo para PC (v0.7): inmutables y aristas prohibidas u obligatorias.")
 
 
 class SolicitudPrevisualizar(_Entrada):
@@ -380,6 +401,14 @@ class MotivoPrueba(BaseModel):
     decisivo: bool
 
 
+class ParNoMonotono(BaseModel):
+    variable_a: str
+    variable_b: str
+    v_cramer: float
+    spearman: float
+    p_chi2: float
+
+
 class RecomendacionPrueba(BaseModel):
     prueba: str
     motivo: str
@@ -399,6 +428,12 @@ class RecomendacionPrueba(BaseModel):
     tiempo_estimado_bootstrap_max_k_s: float | None
     nota_tiempo: str | None
     motivos: list[MotivoPrueba] = []  # recomendaciones guardadas antes no lo traen
+    # v0.7 (las recomendaciones guardadas antes no los traen): por qué ese max_k y la evidencia de la regla de prueba.
+    motivo_max_k: str | None = None
+    todas_discretas: bool = False
+    pares_no_monotonos: list[ParNoMonotono] = []
+    niveles_medios: float | None = None
+    esperado_por_celda_k1: float | None = None
 
 
 class SolicitudEvaluarPrueba(_Entrada):
