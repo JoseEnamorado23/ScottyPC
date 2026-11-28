@@ -11,6 +11,7 @@ export const claves = {
   distribucion: (id: string, columna: string, hoja: string | null) =>
     ["proyectos", id, "distribucion", columna, hoja] as const,
   revision: (id: string) => ["proyectos", id, "revision"] as const,
+  esquema: (id: string) => ["proyectos", id, "esquema"] as const,
   decisionesGuardadas: (id: string) => ["proyectos", id, "decisiones"] as const,
   previsualizacion: (id: string, elecciones: Record<string, string>) =>
     ["proyectos", id, "previsualizacion", elecciones] as const,
@@ -106,6 +107,15 @@ export function useRevision(id: string) {
   return useQuery({
     queryKey: claves.revision(id),
     queryFn: () => datos(cliente.GET("/proyectos/{proyecto_id}/revision", ruta(id))),
+  });
+}
+
+/** Tipo sugerido de cada columna (confianza, motivos y, si hay duda, una pregunta); se calcula al revisar. */
+export function useEsquema(id: string) {
+  const { cliente } = useApi();
+  return useQuery({
+    queryKey: claves.esquema(id),
+    queryFn: () => datos(cliente.GET("/proyectos/{proyecto_id}/esquema", ruta(id))),
   });
 }
 

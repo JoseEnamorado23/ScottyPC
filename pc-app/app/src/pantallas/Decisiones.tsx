@@ -10,6 +10,7 @@ import { useApi } from "../api/contexto";
 import { useConfirmarInvalidacion } from "../componentes/ConfirmarInvalidacion";
 import { marcaOrdinal } from "../estado/borrador";
 import { EditorAgrupacion, EditorConversion, EditorOrden } from "../componentes/EditoresDecisiones";
+import { TiposColumna } from "../componentes/TiposColumna";
 
 import { MensajeError } from "../componentes/MensajeError";
 import { etapasQueSeDesactualizan, etapaDisponible } from "../estado/etapas";
@@ -30,7 +31,8 @@ export function PantallaDecisiones() {
   const consultas = useQueryClient();
   const navegar = useNavigate();
   const proyecto = useProyecto(id);
-  const { revision, borrador, elegir, editar, pendientes, previsualizacion, decisiones } = useElecciones(id);
+  const { revision, borrador, elegir, editar, pendientes, previsualizacion, decisiones, esquema, pendientesEsquema } =
+    useElecciones(id);
   const muestras = useDatosHoja(id, proyecto.data?.hoja ?? null);
   const { confirmar, modal } = useConfirmarInvalidacion();
 
@@ -92,7 +94,7 @@ export function PantallaDecisiones() {
           </Button>
           <Button
             leftSection={<IconDeviceFloppy size={16} />}
-            disabled={!decisiones || pendientes.length > 0}
+            disabled={!decisiones || pendientes.length > 0 || pendientesEsquema.length > 0}
             loading={guardar.isPending}
             onClick={() => decisiones && guardar.mutate(decisiones)}
           >
@@ -104,6 +106,13 @@ export function PantallaDecisiones() {
       {pendientes.length > 0 && (
         <Alert color="orange" title="Faltan confirmaciones">
           Hay {pendientes.length} hallazgos pendientes de confirmar en la revisión.
+        </Alert>
+      )}
+      {pendientesEsquema.length > 0 && (
+        <Alert color="orange" title="Tipos de columna por confirmar">
+          {pendientesEsquema.length === 1 ? "La columna" : `Las ${pendientesEsquema.length} columnas`}{" "}
+          {pendientesEsquema.join(", ")} {pendientesEsquema.length === 1 ? "tiene" : "tienen"} un tipo dudoso: elija o
+          confirme su tratamiento en «Tipos de columna».
         </Alert>
       )}
       {guardar.error && <MensajeError error={guardar.error} titulo="No se pudieron guardar las decisiones" />}
@@ -125,6 +134,14 @@ export function PantallaDecisiones() {
         </Center>
       ) : (
         <>
+          {esquema.data && (
+            <TiposColumna
+              esquema={esquema.data}
+              elecciones={borrador.elecciones}
+              confirmadas={borrador.confirmadas}
+              elegir={elegir}
+            />
+          )}
           <MultiSelect
             label="Variables ordinales"
             description="Marque como ordinal una columna numérica con pocos valores ordenados (p. ej. estrato, créditos): se codifica por su posición y, al prescribir, solo toma valores que existen. Quite la marca para tratarla como numérica."

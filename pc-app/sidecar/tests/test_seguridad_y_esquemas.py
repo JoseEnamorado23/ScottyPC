@@ -16,6 +16,7 @@ from pcapp_nucleo.prescripcion import lotes as p_lotes
 from pcapp_nucleo.prescripcion import prescriptor as p_prescriptor
 from pcapp_nucleo import (
     caracterizacion,
+    esquema as esquema_nucleo,
     informe,
     modelos,
     pc_bootstrap,
@@ -169,6 +170,14 @@ PARES = [
     (esquemas.ResultadoPrescripcion, p_prescriptor.ResultadoPrescripcion),
     (esquemas.ComparacionOptimizadores, p_lotes.ComparacionOptimizadores),
     (esquemas.EvaluacionPrescriptor, p_lotes.EvaluacionPrescriptor),
+    (esquemas.OpcionPregunta, esquema_nucleo.OpcionPregunta),
+    (esquemas.Pregunta, esquema_nucleo.Pregunta),
+    (esquemas.FaltanteDetectado, esquema_nucleo.FaltanteDetectado),
+    (esquemas.AdvertenciaEsquema, esquema_nucleo.Advertencia),
+    (esquemas.ColumnaSugerida, esquema_nucleo.ColumnaSugerida),
+    (esquemas.FormatoDetectado, esquema_nucleo.FormatoDetectado),
+    (esquemas.CandidataObjetivo, esquema_nucleo.CandidataObjetivo),
+    (esquemas.EsquemaSugerido, esquema_nucleo.EsquemaSugerido),
 ]
 
 
@@ -185,7 +194,7 @@ def test_openapi_completo(cliente):
         "/salud", "/apagar", "/proyectos", "/proyectos/{proyecto_id}", "/proyectos/{proyecto_id}/revision",
         "/proyectos/{proyecto_id}/decisiones/plantilla", "/proyectos/{proyecto_id}/decisiones",
         "/proyectos/{proyecto_id}/decisiones/previsualizar", "/proyectos/{proyecto_id}/datos",
-        "/proyectos/{proyecto_id}/distribucion",
+        "/proyectos/{proyecto_id}/distribucion", "/proyectos/{proyecto_id}/esquema",
         "/proyectos/{proyecto_id}/preparacion", "/proyectos/{proyecto_id}/recomendacion/evaluar",
         "/proyectos/{proyecto_id}/configuracion-pc/plantilla", "/proyectos/{proyecto_id}/configuracion-pc/validar",
         "/proyectos/{proyecto_id}/preparar", "/proyectos/{proyecto_id}/recomendacion",

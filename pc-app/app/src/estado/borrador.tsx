@@ -33,14 +33,30 @@ export interface Borrador {
 /** Identificador de la elección que marca (o quita) una columna como ordinal sin que haya un hallazgo. */
 export const marcaOrdinal = (columna: string) => `ordinal_manual:${columna}`;
 
+/** Identificador de la elección del tipo de una columna (esquema sugerido): su valor es el tratamiento. */
+export const eleccionEsquema = (columna: string) => `esquema:${columna}`;
+
+/** Tratamiento que unas decisiones guardadas dan a una columna (para restituir la elección al reabrir). */
+export function tratamientoGuardado(decisiones: Decisiones, columna: string): string | null {
+  if (decisiones.columnas_excluidas.includes(columna)) return "excluir";
+  if (decisiones.columnas_fecha_disponibles.includes(columna)) return "fecha";
+  const codificacion = decisiones.codificaciones[columna];
+  if (!codificacion) return "numerica";
+  if (codificacion.tipo === "agrupacion") return null; // variantes de escritura o grupos editados: se conservan
+  return codificacion.tipo;
+}
+
 export const BORRADOR_VACIO: Borrador = {
   elecciones: {},
   confirmadas: {},
   ediciones: { ordenes: {}, grupos: {}, conversiones: {} },
 };
 
-/** Borrador a partir de decisiones ya guardadas: todo queda confirmado y editado como estaba. */
-export function borradorDesdeGuardadas(decisiones: Decisiones): Borrador {
+/**
+ * Borrador a partir de decisiones ya guardadas: todo queda confirmado y editado como estaba. Con `columnas`
+ * (las del esquema, sin el objetivo) también se restituye el tipo elegido de cada columna.
+ */
+export function borradorDesdeGuardadas(decisiones: Decisiones, columnas: string[] = []): Borrador {
   const elecciones: Record<string, string> = {};
   const confirmadas: Record<string, boolean> = {};
   for (const [id, accion] of Object.entries(decisiones.acciones_hallazgos)) {
@@ -61,6 +77,13 @@ export function borradorDesdeGuardadas(decisiones: Decisiones): Borrador {
       }
     }
     if (codificacion.tipo === "agrupacion" && codificacion.grupos) ediciones.grupos[columna] = codificacion.grupos as Record<string, number>;
+  }
+  for (const columna of columnas) {
+    const tratamiento = tratamientoGuardado(decisiones, columna);
+    if (tratamiento) {
+      elecciones[eleccionEsquema(columna)] = tratamiento;
+      confirmadas[eleccionEsquema(columna)] = true;
+    }
   }
   for (const c of decisiones.conversiones) {
     ediciones.conversiones[c.columna] = { condicion: c.condicion, umbral: c.umbral, restar: c.restar, multiplicar: c.multiplicar };

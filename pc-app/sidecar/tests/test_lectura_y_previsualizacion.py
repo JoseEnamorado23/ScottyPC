@@ -161,3 +161,55 @@ def test_previsualizar_marca_manual_de_ordinal(cliente, diabetes):
 
     invalida = cliente.post(ruta, json={"elecciones": {"ordinal_manual:no_existe": "marcar"}})
     assert invalida.status_code == 422 and invalida.json()["error"]["codigo"] == "ELECCION_NO_VALIDA"
+
+
+# --- Esquema sugerido (v0.7, fase 2) ----------------------------------------------------------------------------
+
+
+def _proyecto_con_esquema(cliente, tmp_path):
+    import numpy as np
+
+    rng = np.random.default_rng(3)
+    n = 300
+    dataframe = pd.DataFrame({
+        "correo": [f"persona{i}@correo.com" for i in range(n)],
+        "programa": rng.choice([33, 171, 8014, 9003, 9070, 9119, 9130, 9147, 9238, 9254, 9500, 9556], n,
+                               p=rng.dirichlet(np.full(12, 0.6))),
+        "satisfaccion": rng.choice(["bajo", "medio", "alto"], n),
+        "estrato": rng.choice([1, 2, 3, 4, 5, 6], n, p=[0.15, 0.35, 0.3, 0.12, 0.05, 0.03]),
+        "nota": rng.normal(3.5, 0.5, n).round(2),
+        "y": rng.integers(0, 2, n),
+    })
+    ruta = tmp_path / "esquema.csv"
+    dataframe.to_csv(ruta, index=False)
+    proyecto = crear_proyecto(cliente, ruta)
+    ok(cliente.post(f"/proyectos/{proyecto}/revision", json={"objetivo": "y"}))
+    return proyecto
+
+
+def test_el_esquema_se_calcula_al_revisar_con_confianza_motivos_y_preguntas(cliente, tmp_path):
+    proyecto = _proyecto_con_esquema(cliente, tmp_path)
+    esquema = ok(cliente.get(f"/proyectos/{proyecto}/esquema"))
+    columnas = {c["nombre"]: c for c in esquema["columnas"]}
+    assert columnas["correo"]["tipo"] == "dato_personal" and columnas["correo"]["tratamiento"] == "excluir"
+    assert columnas["programa"]["tipo"] == "nominal"
+    assert columnas["satisfaccion"]["confianza"] == "alta" and columnas["satisfaccion"]["orden_sugerido"] == [
+        "bajo", "medio", "alto"]
+    assert columnas["estrato"]["pregunta"]["opciones"] and columnas["estrato"]["confianza"] != "alta"
+    assert all(c["motivos"] for c in esquema["columnas"])
+
+
+def test_las_decisiones_prellenan_el_esquema_y_una_eleccion_lo_cambia(cliente, tmp_path):
+    proyecto = _proyecto_con_esquema(cliente, tmp_path)
+    url = f"/proyectos/{proyecto}/decisiones/previsualizar"
+    sugeridas = ok(cliente.post(url, json={"elecciones": {}}))
+    assert "correo" in sugeridas["columnas_excluidas"]
+    assert sugeridas["codificaciones"]["programa"]["tipo"] == "one_hot"
+    assert sugeridas["codificaciones"]["satisfaccion"] == {
+        "tipo": "ordinal", "orden": ["bajo", "medio", "alto"], "valor_positivo": None, "grupos": None}
+    elegidas = ok(cliente.post(url, json={"elecciones": {"esquema:estrato": "numerica", "esquema:programa": "excluir"}}))
+    assert "estrato" not in elegidas["codificaciones"]
+    assert "programa" in elegidas["columnas_excluidas"] and "programa" not in elegidas["codificaciones"]
+    error = cliente.post(url, json={"elecciones": {"esquema:nota": "magia"}})
+    assert error.status_code == 422
+    assert error.json()["error"]["detalles"][0]["campo"] == "elecciones.esquema:nota"

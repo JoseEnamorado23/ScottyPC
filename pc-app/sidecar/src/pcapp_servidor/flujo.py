@@ -22,6 +22,10 @@ from pcapp_nucleo.etapas import (
     grupos_redundantes,
     plantilla_pc,
 )
+from pcapp_nucleo.esquema import (
+    PREFIJO_ELECCION, ErrorEsquema, OpcionesEsquema, decisiones_sugeridas, esquema_a_diccionario,
+    esquema_desde_diccionario, separar_elecciones_esquema, sugerir_esquema,
+)
 from pcapp_nucleo.exportacion import disposicion_por_niveles
 from pcapp_nucleo.informe import (
     etiqueta_version,
@@ -40,7 +44,6 @@ from pcapp_nucleo.pc_config import (
 )
 from pcapp_nucleo.plantilla import (
     ErrorEleccion,
-    aplicar_elecciones,
     aplicar_marcas_ordinales,
     separar_marcas_ordinales,
 )
@@ -163,6 +166,9 @@ def describir_distribucion(serie: pd.Series, columna: str) -> dict[str, Any]:
         categorias.append({"valor": "otros", "conteo": otros, "porcentaje": round(100 * otros / len(presentes), 2)})
     resultado.update(tipo="categorias", categorias=a_diccionario_serializable(categorias))
     return resultado
+
+
+ARCHIVO_ESQUEMA = "esquema.json"
 
 
 class Servicios(ServiciosModeloCausal, ServiciosPrescripcion, ServiciosFormulas):
@@ -290,7 +296,8 @@ class Servicios(ServiciosModeloCausal, ServiciosPrescripcion, ServiciosFormulas)
     def revisar(self, proyecto_id: str, objetivo: str, hoja: str | None) -> dict[str, Any]:
         proyecto = self.proyecto(proyecto_id)
         self.trabajos.exigir_sin_activo(proyecto_id)
-        resultado = analizar_dataset(self._cargar(proyecto, hoja), objetivo)
+        dataframe = self._cargar(proyecto, hoja)
+        resultado = analizar_dataset(dataframe, objetivo)
         datos = resultado_a_diccionario(resultado)
         if not resultado.valido:
             raise invalido(
@@ -299,6 +306,8 @@ class Servicios(ServiciosModeloCausal, ServiciosPrescripcion, ServiciosFormulas)
             )
         self.etapas.preparar_escritura(proyecto_id, "revision")
         self.archivos.escribir_json(self._ruta(proyecto, "revision.json"), datos)
+        esquema = sugerir_esquema(dataframe, OpcionesEsquema(objetivo=objetivo))
+        self.archivos.escribir_json(self._ruta(proyecto, ARCHIVO_ESQUEMA), esquema_a_diccionario(esquema))
         self.proyectos.actualizar(proyecto_id, objetivo=objetivo, hoja=hoja)
         self.etapas.registrar(proyecto_id, "revision")
         return datos
@@ -319,6 +328,20 @@ class Servicios(ServiciosModeloCausal, ServiciosPrescripcion, ServiciosFormulas)
             informacion_objetivo=datos["informacion_objetivo"],
         )
 
+    def esquema(self, proyecto_id: str) -> dict[str, Any]:
+        """Tipo sugerido de cada columna (``pcapp_nucleo.esquema``), calculado al revisar."""
+        proyecto = self.proyecto(proyecto_id)
+        self.etapas.exigir_vigente(proyecto_id, "revision")
+        return self._esquema_guardado(proyecto)
+
+    def _esquema_guardado(self, proyecto: Proyecto) -> dict[str, Any]:
+        ruta = self._ruta(proyecto, ARCHIVO_ESQUEMA)
+        if not ruta.exists():  # proyectos revisados antes de la v0.7
+            objetivo = self._leer(proyecto, "revision.json")["objetivo"]
+            esquema = sugerir_esquema(self._cargar(proyecto, proyecto.hoja), OpcionesEsquema(objetivo=objetivo))
+            self.archivos.escribir_json(ruta, esquema_a_diccionario(esquema))
+        return self._leer(proyecto, ARCHIVO_ESQUEMA)
+
     def plantilla_decisiones(self, proyecto_id: str) -> dict[str, Any]:
         return self.previsualizar_decisiones(proyecto_id, {})
 
@@ -327,10 +350,23 @@ class Servicios(ServiciosModeloCausal, ServiciosPrescripcion, ServiciosFormulas)
         proyecto = self.proyecto(proyecto_id)
         self.etapas.exigir(proyecto_id, "decisiones")
         hallazgos, marcas = separar_marcas_ordinales(elecciones)
+        _, tipos = separar_elecciones_esquema(hallazgos)
         try:
-            decisiones = aplicar_elecciones(self._informe_guardado(proyecto), hallazgos)
+            dataframe = self._cargar(proyecto, proyecto.hoja)
+            # La misma función que ``pcapp plantilla``: hallazgos + esquema sugerido (prellenado; las columnas que
+            # preguntan quedan marcadas en la pantalla hasta que se confirman).
+            decisiones = decisiones_sugeridas(
+                self._informe_guardado(proyecto), dataframe, hallazgos,
+                esquema_desde_diccionario(self._esquema_guardado(proyecto)),
+            ).decisiones
             if marcas:
-                decisiones = aplicar_marcas_ordinales(decisiones, self._cargar(proyecto, proyecto.hoja), marcas)
+                decisiones = aplicar_marcas_ordinales(decisiones, dataframe, marcas)
+        except ErrorEsquema as error:
+            columna = next((c for c in tipos if f"'{c}'" in str(error)), None)
+            raise invalido(
+                "ELECCION_NO_VALIDA", str(error),
+                [{"campo": f"elecciones.{PREFIJO_ELECCION}{columna}" if columna else "elecciones", "mensaje": str(error)}],
+            ) from error
         except ErrorEleccion as error:
             raise invalido(
                 "ELECCION_NO_VALIDA", str(error),

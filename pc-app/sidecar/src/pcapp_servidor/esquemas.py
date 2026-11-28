@@ -168,6 +168,67 @@ class Revision(BaseModel):
     informacion_objetivo: dict[str, Any]
 
 
+# --- Esquema sugerido (pcapp_nucleo.esquema) ------------------------------------------------
+
+
+class OpcionPregunta(BaseModel):
+    valor: str
+    etiqueta: str
+
+
+class Pregunta(BaseModel):
+    texto: str
+    opciones: list[OpcionPregunta]
+    sugerida: str
+
+
+class FaltanteDetectado(BaseModel):
+    valor: str
+    conteo: int
+    motivo: str
+
+
+class AdvertenciaEsquema(BaseModel):
+    codigo: str
+    mensaje: str
+
+
+class ColumnaSugerida(BaseModel):
+    nombre: str
+    tipo: str
+    confianza: Literal["alta", "media", "baja"]
+    motivos: list[str]
+    tratamiento: Literal["numerica", "ordinal", "one_hot", "binaria", "excluir", "fecha"]
+    subtipo: str | None = None
+    pregunta: Pregunta | None = None
+    orden_sugerido: list[Any] | None = None
+    confianza_orden: str | None = None
+    faltantes_detectados: list[FaltanteDetectado] = []
+    advertencias: list[AdvertenciaEsquema] = []
+    valores_distintos: int = 0
+    filas_no_faltantes: int = 0
+
+
+class FormatoDetectado(BaseModel):
+    separador: str | None
+    codificacion: str | None
+    separador_decimal: str
+    con_bom: bool = False
+
+
+class CandidataObjetivo(BaseModel):
+    columna: str
+    motivos: list[str]
+
+
+class EsquemaSugerido(BaseModel):
+    columnas: list[ColumnaSugerida]
+    filas: int
+    formato: FormatoDetectado | None = None
+    candidatas_objetivo: list[CandidataObjetivo] = []
+    objetivo: str | None = None
+
+
 # --- Decisiones -----------------------------------------------------------------------------
 
 

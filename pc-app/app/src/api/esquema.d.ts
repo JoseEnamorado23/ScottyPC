@@ -129,6 +129,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/proyectos/{proyecto_id}/esquema": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tipo sugerido de cada columna
+         * @description Tipo, confianza, motivos y, si hay duda, una pregunta por columna. Se calcula al revisar; en la pantalla de
+         *     decisiones se elige con ``esquema:<columna>`` en las elecciones.
+         */
+        get: operations["obtener_esquema_proyectos__proyecto_id__esquema_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/proyectos/{proyecto_id}/decisiones/previsualizar": {
         parameters: {
             query?: never;
@@ -1055,6 +1076,13 @@ export interface components {
              */
             nivel: "advertencia" | "info";
         };
+        /** AdvertenciaEsquema */
+        AdvertenciaEsquema: {
+            /** Codigo */
+            codigo: string;
+            /** Mensaje */
+            mensaje: string;
+        };
         /** Agregacion */
         Agregacion: {
             /** Umbral Frecuencia */
@@ -1194,6 +1222,13 @@ export interface components {
             cambio: "nueva" | "quitada";
             /** Frecuencia */
             frecuencia: number;
+        };
+        /** CandidataObjetivo */
+        CandidataObjetivo: {
+            /** Columna */
+            columna: string;
+            /** Motivos */
+            motivos: string[];
         };
         /** CandidatoExplicado */
         CandidatoExplicado: {
@@ -1343,6 +1378,52 @@ export interface components {
             titulo: string;
             /** Variables */
             variables: string[];
+        };
+        /** ColumnaSugerida */
+        ColumnaSugerida: {
+            /** Nombre */
+            nombre: string;
+            /** Tipo */
+            tipo: string;
+            /**
+             * Confianza
+             * @enum {string}
+             */
+            confianza: "alta" | "media" | "baja";
+            /** Motivos */
+            motivos: string[];
+            /**
+             * Tratamiento
+             * @enum {string}
+             */
+            tratamiento: "numerica" | "ordinal" | "one_hot" | "binaria" | "excluir" | "fecha";
+            /** Subtipo */
+            subtipo?: string | null;
+            pregunta?: components["schemas"]["Pregunta"] | null;
+            /** Orden Sugerido */
+            orden_sugerido?: unknown[] | null;
+            /** Confianza Orden */
+            confianza_orden?: string | null;
+            /**
+             * Faltantes Detectados
+             * @default []
+             */
+            faltantes_detectados: components["schemas"]["FaltanteDetectado"][];
+            /**
+             * Advertencias
+             * @default []
+             */
+            advertencias: components["schemas"]["AdvertenciaEsquema"][];
+            /**
+             * Valores Distintos
+             * @default 0
+             */
+            valores_distintos: number;
+            /**
+             * Filas No Faltantes
+             * @default 0
+             */
+            filas_no_faltantes: number;
         };
         /** ComparacionOptimizadores */
         ComparacionOptimizadores: {
@@ -1948,6 +2029,21 @@ export interface components {
             /** Nota */
             nota: string;
         };
+        /** EsquemaSugerido */
+        EsquemaSugerido: {
+            /** Columnas */
+            columnas: components["schemas"]["ColumnaSugerida"][];
+            /** Filas */
+            filas: number;
+            formato?: components["schemas"]["FormatoDetectado"] | null;
+            /**
+             * Candidatas Objetivo
+             * @default []
+             */
+            candidatas_objetivo: components["schemas"]["CandidataObjetivo"][];
+            /** Objetivo */
+            objetivo?: string | null;
+        };
         /** EstadoPreparacion */
         EstadoPreparacion: {
             /**
@@ -2116,6 +2212,29 @@ export interface components {
             mejora: number;
             /** Texto */
             texto: string;
+        };
+        /** FaltanteDetectado */
+        FaltanteDetectado: {
+            /** Valor */
+            valor: string;
+            /** Conteo */
+            conteo: number;
+            /** Motivo */
+            motivo: string;
+        };
+        /** FormatoDetectado */
+        FormatoDetectado: {
+            /** Separador */
+            separador: string | null;
+            /** Codificacion */
+            codificacion: string | null;
+            /** Separador Decimal */
+            separador_decimal: string;
+            /**
+             * Con Bom
+             * @default false
+             */
+            con_bom: boolean;
         };
         /** GrupoVecinos */
         GrupoVecinos: {
@@ -2464,6 +2583,13 @@ export interface components {
              */
             clase_positiva: 0 | 1;
         };
+        /** OpcionPregunta */
+        OpcionPregunta: {
+            /** Valor */
+            valor: string;
+            /** Etiqueta */
+            etiqueta: string;
+        };
         /** OrientacionManual */
         OrientacionManual: {
             /** Origen */
@@ -2582,6 +2708,15 @@ export interface components {
             minimo: number | null;
             /** Maximo */
             maximo: number | null;
+        };
+        /** Pregunta */
+        Pregunta: {
+            /** Texto */
+            texto: string;
+            /** Opciones */
+            opciones: components["schemas"]["OpcionPregunta"][];
+            /** Sugerida */
+            sugerida: string;
         };
         /** ProblemaAplicabilidad */
         ProblemaAplicabilidad: {
@@ -4391,6 +4526,55 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Distribucion"];
+                };
+            };
+            /** @description No encontrado. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RespuestaError"];
+                };
+            };
+            /** @description Falta una etapa previa o hay un trabajo en curso. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RespuestaError"];
+                };
+            };
+            /** @description Datos no válidos (detalles por campo). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RespuestaError"];
+                };
+            };
+        };
+    };
+    obtener_esquema_proyectos__proyecto_id__esquema_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proyecto_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EsquemaSugerido"];
                 };
             };
             /** @description No encontrado. */

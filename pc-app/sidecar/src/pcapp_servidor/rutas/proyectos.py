@@ -14,6 +14,7 @@ from pcapp_servidor.esquemas import (
     DatosHoja,
     DecisionesUsuario,
     Distribucion,
+    EsquemaSugerido,
     EstadoPreparacion,
     EvaluacionEleccion,
     Procedencia,
@@ -95,6 +96,13 @@ def distribucion(
 @router.get("/{proyecto_id}/revision", response_model=Revision, summary="Revisión guardada")
 def obtener_revision(proyecto_id: str, s: Servicios = Depends(servicios)) -> dict:
     return s.revision(proyecto_id)
+
+
+@router.get("/{proyecto_id}/esquema", response_model=EsquemaSugerido, summary="Tipo sugerido de cada columna")
+def obtener_esquema(proyecto_id: str, s: Servicios = Depends(servicios)) -> dict:
+    """Tipo, confianza, motivos y, si hay duda, una pregunta por columna. Se calcula al revisar; en la pantalla de
+    decisiones se elige con ``esquema:<columna>`` en las elecciones."""
+    return s.esquema(proyecto_id)
 
 
 @router.post(

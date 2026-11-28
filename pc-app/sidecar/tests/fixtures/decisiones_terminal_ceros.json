@@ -103,5 +103,7 @@
   "logaritmos": [],
   "normalizar": true,
   "columnas_fecha_disponibles": [],
-  "notas": []
+  "notas": [
+    "Tipos de columna: política aplicar_confianza_alta (se aplican las sugerencias de confianza alta); 0 con tratamiento elegido a mano; 5 por confirmar, con la opción sugerida: Glucosa, Presion, Pliegue, Insulina, Edad."
+  ]
 }

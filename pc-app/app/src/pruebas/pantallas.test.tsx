@@ -238,3 +238,77 @@ describe("Decisiones: marcar una columna como ordinal a mano", () => {
     });
   });
 });
+
+describe("Decisiones: tipos de columna sugeridos", () => {
+  const ESQUEMA = {
+    filas: 2,
+    objetivo: "clase",
+    formato: null,
+    candidatas_objetivo: [],
+    columnas: [
+      {
+        nombre: "temp", tipo: "continua", confianza: "alta", tratamiento: "numerica",
+        motivos: ["Tiene 40 valores decimales distintos."], subtipo: null, pregunta: null, orden_sugerido: null,
+        confianza_orden: null, faltantes_detectados: [], advertencias: [], valores_distintos: 40, filas_no_faltantes: 2,
+      },
+      {
+        nombre: "estrato", tipo: "ordinal", confianza: "baja", tratamiento: "ordinal",
+        motivos: ["Tiene 6 valores enteros distintos."], subtipo: null, orden_sugerido: [1, 2, 3, 4, 5, 6],
+        confianza_orden: "media", faltantes_detectados: [], advertencias: [], valores_distintos: 6, filas_no_faltantes: 2,
+        pregunta: {
+          texto: "¿Los valores de 'estrato' siguen este orden: 1 < 2 < 3 < 4 < 5 < 6?",
+          sugerida: "ordinal",
+          opciones: [
+            { valor: "ordinal", etiqueta: "Escala" }, { valor: "numerica", etiqueta: "Cantidad" },
+            { valor: "excluir", etiqueta: "Excluir" },
+          ],
+        },
+      },
+      {
+        nombre: "correo", tipo: "dato_personal", confianza: "alta", tratamiento: "excluir", subtipo: "correo",
+        motivos: ["El 100 % de los valores contiene «@»."], pregunta: null, orden_sugerido: null, confianza_orden: null,
+        faltantes_detectados: [], advertencias: [], valores_distintos: 2, filas_no_faltantes: 2,
+      },
+    ],
+  };
+  const elecciones = (p: Peticion) => (p.cuerpo as { elecciones: Record<string, string> }).elecciones;
+
+  it("muestra confianza y motivo, marca lo que falta confirmar y no deja guardar hasta confirmarlo", async () => {
+    const usuario = userEvent.setup();
+    const sidecar = renderizar("/proyectos/p1/decisiones", {
+      ...simulacionBase({ revision: "vigente" }),
+      "GET /proyectos/p1/esquema": ESQUEMA,
+    });
+
+    const estrato = await screen.findByTestId("tipo-estrato");
+    expect(within(estrato).getByText("Por confirmar")).toBeInTheDocument();
+    expect(within(estrato).getByText("baja")).toBeInTheDocument();
+    expect(within(screen.getByTestId("tipo-temp")).getByText("Tiene 40 valores decimales distintos.")).toBeInTheDocument();
+    expect(within(screen.getByTestId("tipo-correo")).getByText("Dato personal (correo)")).toBeInTheDocument();
+    expect(screen.getByText(/tienen un tipo dudoso|tiene un tipo dudoso/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Guardar decisiones" })).toBeDisabled();
+
+    await usuario.click(within(estrato).getByRole("button", { name: "Confirmar" }));
+    await waitFor(() => expect(within(screen.getByTestId("tipo-estrato")).queryByText("Por confirmar")).toBeNull());
+    await waitFor(() =>
+      expect(sidecar.peticiones.filter((p) => p.ruta.endsWith("/previsualizar")).some((p) => elecciones(p)["esquema:estrato"] === "ordinal")).toBe(true),
+    );
+  });
+
+  it("al reabrir decisiones guardadas restituye el tipo elegido de cada columna", async () => {
+    const guardadas = decisionesPara({ "mezcla:temp": "conservar", "ceros:glucosa": "conservar" });
+    guardadas.columnas_excluidas = ["correo"];
+    const sidecar = renderizar("/proyectos/p1/decisiones", {
+      ...simulacionBase({ revision: "vigente", decisiones: "vigente" }, guardadas),
+      "GET /proyectos/p1/esquema": ESQUEMA,
+    });
+
+    const estrato = await screen.findByTestId("tipo-estrato");
+    expect(within(estrato).queryByText("Por confirmar")).toBeNull();
+    await waitFor(() => expect(sidecar.peticiones.some((p) => p.ruta.endsWith("/previsualizar"))).toBe(true));
+    const ultima = sidecar.peticiones.filter((p) => p.ruta.endsWith("/previsualizar")).at(-1)!;
+    expect(elecciones(ultima)).toMatchObject({
+      "esquema:estrato": "numerica", "esquema:temp": "numerica", "esquema:correo": "excluir",
+    });
+  });
+});

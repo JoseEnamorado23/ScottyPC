@@ -30,7 +30,7 @@ REQUISITOS: dict[str, str | None] = {
 }
 
 ARCHIVOS = {
-    "revision": ["revision.json"],
+    "revision": ["revision.json", "esquema.json"],
     "decisiones": ["decisiones.json"],
     "preparacion": ["receta.json", "preparacion.json", "train.csv", "test.csv"],
     "recomendacion": ["recomendacion.json"],
