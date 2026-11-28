@@ -144,9 +144,30 @@ cada formato (v0.5.0, v0.5.2 y v0.6.2; `tests/fixtures/formatos/generar_fixtures
 
 ### Formato 4 (en desarrollo)
 
-**En desarrollo hasta el tag v0.7.0:** las fases siguientes de la v0.7 le agregan campos (conocimiento previo,
-valores por defecto de la prescripción), así que un artefacto de formato 4 exportado antes de v0.7.0 puede no
-cargar en la versión final. El resto del contenido es igual al del formato 3.
+**En desarrollo hasta el tag v0.7.0:** la fase 4 de la v0.7 le agregará campos (valores por defecto de la
+prescripción), así que un artefacto de formato 4 exportado antes de v0.7.0 puede no cargar en la versión final. El
+resto del contenido es igual al del formato 3.
+
+Campos que solo existen en el formato 4 (un artefacto de formato 1 a 3 que los traiga se rechaza como alterado):
+
+- **Receta, `decisiones.conocimiento_previo`** (v0.7 fase 3): `{"inmutables": [...], "prohibidas": [{"origen",
+  "destino", "justificacion"}], "obligatorias": [...]}`, tal como se declaró (las aristas derivadas están en el
+  registro). Sin conocimiento previo la clave no aparece y la receta es la misma que antes.
+- **Receta, codificación `agrupar_raras`** (v0.7 fase 3): `{"tipo": "agrupar_raras", "maximo_niveles",
+  "frecuencia_minima"}` (los dos últimos solo si se fijaron; el esquema sugerido fija `maximo_niveles` cuando el
+  presupuesto de 50 columnas de PC recortó categorías). Por defecto: como mucho 3 conservadas con al menos el 5 % de
+  las filas. El mapeo está en
+  `parametros_previos.codificaciones.<columna>` = `{"tipo": "agrupar_raras", "categorias": [conservadas, de más a
+  menos frecuente], "otras": "(otras)", "agrupadas": [...], "frecuencias": {...}, "maximo_niveles",
+  "frecuencia_minima"}`; las columnas preparadas son el one-hot de las conservadas («(otras)» es la referencia).
+- **`esquema_entrada.json`, `agrupacion`** en la columna (categórica) con `agrupar_raras`: `{"otras", "conservadas",
+  "agrupadas"}`. `categorias` lleva las conservadas y «(otras)». Al predecir o prescribir, un valor que no está en
+  `categorias` va a «(otras)»: la fila es válida y el valor se informa en `categorias_no_vistas` (las columnas sin
+  `agrupacion` siguen rechazando la fila).
+- **`registro_decisiones.json`**: `pc/max_k` con su motivo (filas esperadas por celda con chisq, o sin límite con
+  fisherz), las reglas de conocimiento previo (`pc/conocimiento:*`) y el mapeo de cada columna agrupada
+  (`preparacion/agrupacion:<columna>`, con el motivo del presupuesto de columnas si lo hubo). Ver
+  [`docs/entrenar_sin_interfaz.md`](entrenar_sin_interfaz.md), «Reglas automáticas de PC».
 
 Añade `registro_decisiones.json`, que exporta `entrenar` (`pcapp_nucleo.entrenamiento`; ver
 [`docs/entrenar_sin_interfaz.md`](entrenar_sin_interfaz.md)):

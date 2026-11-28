@@ -77,6 +77,13 @@ etapas, entre corridas del bootstrap y entre bloques de la calibración y la eva
                      ["promedio_semestre", "materias_reprobadas"],
                      ["permanece"]]},
 
+  "conocimiento_previo": {
+    "inmutables": ["estrato", "genero", "edad_ingreso"],
+    "prohibidas": [["apoyo_bienestar", "estrato"]],
+    "obligatorias": [{"origen": "horas_estudio_semana", "destino": "promedio_semestre",
+                      "justificacion": "Estudiar sube el promedio (literatura)."}]
+  },
+
   "modelo_causal": null,
 
   "prescripcion": {
@@ -108,6 +115,7 @@ si nadie lo fijó, queda en el registro).
 | `preparacion.separacion` | Separación train/test (`ConfiguracionSeparacion`). | La sugerida por las decisiones (registrada). |
 | `esquema` | Tipo de cada columna (ver «Esquema» abajo). No se usa con `preparacion.decisiones`. | Solo se excluyen identificadores y datos personales. |
 | `pc` | Cambios sobre la plantilla de PC de la app (todas las variables en un nivel y el objetivo al final, con la prueba recomendada): `prueba`, `alpha`, `corridas_bootstrap`, `max_k`, `niveles`, `umbral_frecuencia`, `semilla`... `procesos` y `modificables` no van aquí. | La plantilla; la prueba y `max_k` quedan en el registro con el motivo de la recomendación. |
+| `conocimiento_previo` | Lo que se sabe antes de ver los datos (ver «Conocimiento previo» abajo): `inmutables`, `prohibidas`, `obligatorias`. No se usa con `preparacion.decisiones` (allí va dentro de las decisiones). | Solo la regla del objetivo. |
 | `modelo_causal` | `ConfiguracionModeloCausal` (p. ej. `umbral_parsimonia`). | La de la app. |
 | `prescripcion.configuracion` | Cambios sobre la configuración por defecto de la prescripción (se mezclan: basta lo que cambia). | La de la app; cada acción, el objetivo y μ por defecto quedan en el registro. |
 | `prescripcion.supuestos_confirmados` | Variables prescriptivas cuyos supuestos confirmó una persona. | Ver la política `supuestos`. |
@@ -145,7 +153,7 @@ si nadie lo fijó, queda en el registro).
     - cada arista queda en el registro como «orientada automáticamente» con la diferencia de BIC, y como
       advertencia si está en un camino de una variable modificable al objetivo.
 
-    El conocimiento previo (fase 3 de la v0.7) se aplicará antes que esta política.
+    El conocimiento previo se aplica antes que esta política: `por_ajuste` nunca elige una dirección prohibida.
 
 ### Esquema
 
@@ -158,7 +166,7 @@ valores (el nombre de la columna es solo una señal más).
 | Clave | Qué es |
 |---|---|
 | `esquema.politica` | `null` (por defecto, para que los `decisiones.json` existentes sigan funcionando): el resto de columnas queda como lo dejan los hallazgos y queda una **advertencia** en el registro (`esquema:politica`). `aplicar_confianza_alta`: se aplican las sugerencias que no preguntan; si alguna columna pregunta y no tiene decisión, **error** que lista las columnas, su pregunta y sus opciones. `exigir_todo`: toda columna (menos el objetivo y las de identidad) necesita decisión. |
-| `esquema.decisiones` | `{columna: tratamiento}` con `numerica`, `ordinal`, `one_hot`, `binaria`, `excluir` o `fecha`. Siempre manda. |
+| `esquema.decisiones` | `{columna: tratamiento}` con `numerica`, `ordinal`, `one_hot`, `agrupar_raras`, `binaria`, `excluir` o `fecha`. Siempre manda. |
 | `esquema.ordenes` | `{columna: [valores de menor a mayor]}` para las ordinales; sin él se usa el orden sugerido. |
 
 - Los **identificadores y datos personales** (correos, nombres, teléfonos, documentos, consecutivos, UUID) se
@@ -176,6 +184,104 @@ valores (el nombre de la columna es solo una señal más).
   quedaron por confirmar).
 - Con `preparacion.decisiones` (completas) no se cambia nada; solo se registra como advertencia cada columna de
   identidad que quede incluida.
+- **Nominales de varias categorías** (más de 5): la columna siempre **pregunta** (nunca se decide en silencio) y la
+  opción sugerida es `agrupar_raras`: se conservan las categorías con al menos el 5 % de las filas, como mucho 3
+  (las más frecuentes), y el resto va a «(otras)», que es la referencia del one-hot. Si menos de dos categorías llegan
+  al 5 %, la sugerida es `excluir` (incluso agrupando aportaría poca información). El texto de la pregunta dice qué categorías se conservarían y `agrupacion_sugerida`
+  trae el mapeo. Con `aplicar_confianza_alta` hay que decidirla en `esquema.decisiones` (la app y `pcapp plantilla`
+  la prellenan con la sugerida). El mapeo queda en la receta y se aplica igual al predecir y al prescribir: una
+  categoría que no se vio en train va a «(otras)» (no es un error). Solo existe en el formato 4 del artefacto.
+- **Presupuesto de columnas de PC** (50, objetivo incluido). Si las opciones sugeridas dan más:
+  1. se quitan categorías conservadas de las nominales agrupadas, empezando por las menos frecuentes de todo el
+     dataset, sin bajar de 1 categoría por nominal (más «(otras)»);
+  2. si ni así cabe, la sugerida de la nominal menos informativa (menor información mutua con el objetivo) pasa a
+     `excluir`, una a una hasta caber. Sigue siendo una **pregunta** con esa respuesta sugerida.
+
+  El motivo va en el texto de la pregunta y en los motivos de la columna; al entrenar, `preparacion/agrupacion:<col>`
+  guarda el mapeo (conservadas, otras, agrupadas) con ese motivo y `preparacion/presupuesto:<col>` la exclusión,
+  también cuando la decisión fue explícita.
+
+  Por qué 5 %, 3 categorías y más de 5: con 5 categorías por nominal (lo que se probó primero) DropOut quedaba en 62
+  columnas y no corría; con 3 queda en 49 (47 + `Marital status` agrupada) sin recortes del presupuesto y `Course`
+  conserva sus 3 programas más frecuentes. Subir la frecuencia mínima al 10 % habría excluido `Course` (solo uno
+  llega al 10 %). En el banco (dataset d, nominales de 15 a 40 categorías con frecuencias Zipf) el one-hot completo
+  (108 variables) no terminó en una hora y pasó de 4,7 GB; agrupando con 3 categorías da F1 0,96 (con 5: 0,92) en
+  24 s y 240 MB, y las causas nominales verdaderas (ciudad, programa) siguen apareciendo. Una categoría con menos
+  del 5 % de las filas deja celdas casi vacías en las pruebas de independencia y su columna one-hot casi nunca
+  supera el umbral del bootstrap.
+
+### Conocimiento previo
+
+```json
+"conocimiento_previo": {
+  "inmutables": ["edad", "sexo"],
+  "prohibidas": [["A", "B"], {"origen": "C", "destino": "D", "justificacion": "..."}],
+  "obligatorias": [["E", "F"]]
+}
+```
+
+- **Inmutables**: variables que nada puede causar (edad, sexo, lugar de origen). Se derivan las aristas prohibidas
+  `X → inmutable` para toda variable X. En una categórica en one-hot se aplica a cada una de sus columnas.
+- **Objetivo**: regla automática, siempre activa: el objetivo no causa nada (`objetivo → X` prohibida para toda X).
+- **Prohibidas**: un sentido concreto (`A → B`); para prohibir la arista entera, se declaran los dos sentidos.
+- **Obligatorias**: `A → B` queda en el grafo final orientada así, aunque PC la encuentre en menos corridas que el
+  umbral (la justificación lo dice). Cada extremo debe ser una sola variable de PC (no una categórica en one-hot).
+- **Niveles temporales**: siguen en `pc.niveles` (causal-learn los admite como capas; `conocimiento_previo` no los
+  repite y una clave `niveles` aquí da error con esa indicación).
+
+Se aplica **dentro de cada corrida del bootstrap** (el `BackgroundKnowledge` de causal-learn: Meek y la
+orientación de colisionadores lo respetan) y otra vez al agregar (la mayoría podría dejar sin orientar una arista
+con un sentido prohibido, y el esqueleto de causal-learn no protege las obligatorias), y antes de `por_ajuste`.
+Ninguna arista del grafo final contradice el conocimiento previo. Una contradicción (una obligatoria hacia un
+inmutable o que sale del objetivo, obligatoria y prohibida a la vez, obligatorias en los dos sentidos, contra los
+niveles) es un **error claro** antes de correr PC, que nombra la arista y las reglas que chocan. Cada regla queda
+en el registro (`pc/conocimiento:*`, ver abajo). En la app se marcan los inmutables en Decisiones, que muestra las
+aristas prohibidas que se derivan.
+
+## Reglas automáticas de PC (v0.7)
+
+Todas dependen solo de propiedades medibles de los datos (no de la máquina ni del tiempo estimado), son las mismas
+en la app y en `entrenar` (`pcapp_nucleo.seleccion_prueba`) y quedan en el registro con su motivo. Se validaron con
+el banco de validación (`pc-app/datasets_sinteticos/banco_v07`, cinco datasets sintéticos con su grafo verdadero
+más permanencia; `evaluar.py` reproduce las tablas).
+
+**Prueba de independencia**
+
+1. Si quedan faltantes: `mv_fisherz`.
+2. `chisq` solo si **todas** las variables (y el objetivo) son discretas —binarias, one-hot o ordinales de hasta 10
+   niveles—, hay al menos un par de ellas con dependencia **no monótona** y con un condicionante quedan al menos
+   5 filas esperadas por celda. Un par es no monótono si χ² da p < 0,001 y la correlación de Spearman explica poco
+   de esa dependencia: |ρ| < 0,5 · V de Cramér (una relación en U, que fisherz no ve).
+3. Si no, `fisherz`. Una continua con relación no monótona con el objetivo se informa, pero no lleva a chisq.
+
+Antes (hasta la fase 2) se elegía chisq si más de la mitad de las variables eran categóricas o si alguna continua
+era no monótona. En el banco eso eligió chisq donde fisherz era mejor: dataset a (todo discreto y monótono) F1 0,75
+frente a 0,93; b (mixto, 500 filas) 0,44 frente a 0,97; permanencia 0,63 frente a 0,85. Discretizar una continua
+en quintiles pierde más de lo que gana: en c (continuas con una U parcial) fisherz da 0,93 y chisq 0,85. Chisq solo
+gana cuando todo es discreto y hay relaciones en U (dataset e: 0,86 y 1,0 frente a 0,57 y 0,67).
+
+**max_k** (condicionamiento máximo)
+
+- Con `chisq`: el mayor k, como mucho 3, con al menos 5 filas esperadas por celda en una prueba con k
+  condicionantes: `n / L^(k+2) ≥ 5`, siendo L la media geométrica del número de niveles de las variables.
+- Con `fisherz` y `mv_fisherz`: sin límite (cada prueba usa todas las filas; en el banco limitar a 3 no cambió
+  ningún grafo).
+
+Hasta la fase 2, max_k = 3 se sugería si el bootstrap con chisq se estimaba en más de 10 minutos: el mismo dataset
+podía dar otro grafo en otra máquina. Ahora el tiempo se estima (con `estimar_tiempo`) y se registra **solo para
+informar**.
+
+**Umbral de frecuencia del bootstrap**: se mantiene en 0,6 con 100 corridas. En el banco se reagregó cada
+análisis con umbrales de 0,40 a 0,70 sin repetir el bootstrap: entre 0,50 y 0,70 el F1 del esqueleto es idéntico
+en todos los casos menos uno (d con conocimiento: 0,92 hasta 0,50 y 0,96 desde 0,55); por debajo de 0,50 solo
+mejora a_n300 (300 filas: 0,93 → 1,0 en 0,40), a costa de admitir aristas que aparecen en menos de la mitad de las
+corridas. 0,6 queda en la zona estable, por encima de la mayoría simple.
+
+**Ciclos de la orientación por mayoría.** Cada arista se orienta por la mayoría de las corridas, y juntas pueden
+formar un ciclo (pasa con confusores latentes). Mientras haya un ciclo, su flecha menos respaldada (menor
+diferencia entre corridas a favor y en contra) queda sin orientar, con el motivo en su justificación y como
+advertencia; luego la orienta `por_ajuste` (que nunca crea ciclos) o una persona. Solo en análisis de la v0.7 en
+adelante (los resultados anteriores se reagregan igual que antes).
 
 ### Opciones
 
@@ -183,7 +289,7 @@ valores (el nombre de la columna es solo una señal más).
 |---|---|---|
 | `max_procesos` | Tope de procesos de trabajo (gana sobre el cálculo; también `SCOTTY_MAX_PROCESOS`). | Calculado por memoria. |
 | `reserva_mb` | Memoria que se deja libre al calcular los procesos. | 512 |
-| `estimar_tiempo` | La recomendación de prueba estima el tiempo del bootstrap, como la app por defecto. Con `chisq` y un bootstrap estimado de más de 10 min sugiere `max_k = 3`, que cambia el grafo (puede conservar aristas que solo se eliminan con conjuntos de condicionamiento mayores). `false` (o `--sin-estimacion`) es más rápido, pero nunca sugiere `max_k` y el grafo puede diferir del de la app; queda como advertencia en el registro. | `true` |
+| `estimar_tiempo` | La recomendación de prueba estima el tiempo del bootstrap, como la app por defecto. Desde la v0.7 **solo informa** (queda en el registro): la prueba y `max_k` salen de los datos y son los mismos con o sin estimación. `false` (o `--sin-estimacion`) es más rápido. | `true` |
 | `evaluar` | Evalúa el prescriptor en test (la evaluación va en el artefacto). | `true` |
 | `nombre` | Nombre del proyecto en el manifest. | El del archivo. |
 
@@ -208,10 +314,23 @@ decisiones con `etapa`, `clave`, `valor`, `motivo`, `alternativa` y `advertencia
 
 - `recursos/procesos`: cuántos y por qué;
 - `preparacion/hallazgo:<id>`: acciones sugeridas aplicadas sin elección explícita; `preparacion/separacion`;
-- `seleccion_prueba/estimacion_tiempo`: la estimación del bootstrap (tiempo por ejecución, total, total con
-  `max_k`) con la nota de la recomendación, o una advertencia si se desactivó;
-- `pc/prueba` (con el motivo de la recomendación y las alternativas), `pc/max_k` (el elegido y por qué; con
-  advertencia si limita el condicionamiento), `pc/modo_ejecucion`;
+- `preparacion/origen:<columna>`: una por columna (menos el objetivo), con `{"origen", "tratamiento", "confianza"}`.
+  `origen` dice quién decidió el tratamiento: `preparacion_explicita` (una persona: `preparacion.decisiones`
+  completas, `esquema.decisiones` o la elección de un hallazgo de tipo), `esquema_automatico` (el sistema, con la
+  sugerencia de esquema; `confianza` es la de la sugerencia) o `revision_automatica` (el sistema, sin política de
+  esquema: la acción sugerida por la revisión). El portal la usa para separar lo que decidió una persona de lo que
+  decidió el sistema;
+- `seleccion_prueba/estimacion_tiempo`: la estimación del bootstrap (tiempo por ejecución y total, con el `max_k`
+  de la regla) con la nota de la recomendación, o una advertencia si se desactivó; solo informa;
+- `pc/prueba` (con el motivo de la recomendación y las alternativas), `pc/max_k` (el elegido y por qué —las filas
+  esperadas por celda con chisq—; con advertencia si limita el condicionamiento), `pc/modo_ejecucion`;
+- `pc/conocimiento:objetivo`, `pc/conocimiento:inmutable:<X>`, `pc/conocimiento:prohibida:A -> B` y
+  `pc/conocimiento:obligatoria:A -> B`: cada regla de conocimiento previo con sus aristas
+  (`{"regla", "derivada", "aristas_prohibidas" | "aristas_obligatorias"}`); `derivada` = `true` si la dedujo el
+  sistema (objetivo, inmutables) y no se declaró arista por arista;
+- `preparacion/agrupacion:<columna>`: el mapeo de `agrupar_raras` (`{"conservadas", "otras", "agrupadas"}`) con el
+  motivo del presupuesto de columnas si lo cambió; `preparacion/presupuesto:<columna>`: una nominal excluida por el
+  presupuesto;
 - `modelo_causal/orientacion:<origen>-><destino>`: aristas orientadas por la política `por_ajuste`;
 - `configuracion_prescripcion/accion:<variable>`, `objetivo`, `mu`: valores por defecto que nadie fijó;
   `supuestos:<variable>` con la política `aceptar_y_registrar`;
