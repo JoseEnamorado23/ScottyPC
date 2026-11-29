@@ -184,6 +184,11 @@ def construir_parser() -> argparse.ArgumentParser:
     entrenar.add_argument("--max-procesos", type=int, help="Tope de procesos (gana sobre el cálculo por memoria).")
     entrenar.add_argument("--sin-evaluacion", action="store_true", help="No evaluar el prescriptor en test.")
     entrenar.add_argument(
+        "--evaluacion", choices=["rapida", "completa"],
+        help="Evaluación del prescriptor: rapida (por defecto: hasta 200 casos estratificados, solo la prescripción base) "
+             "o completa (todos los casos, con comparador y sensibilidades).",
+    )
+    entrenar.add_argument(
         "--sin-estimacion", action="store_true",
         help="No estimar el tiempo del bootstrap (más rápido; sin estimación no se sugiere max_k y el grafo puede "
              "diferir del de la app, que estima por defecto).",
@@ -213,7 +218,7 @@ def main(argumentos: list[str] | None = None) -> int:
 
         return cli_entrenar.ejecutar_entrenar(
             Path(opciones.csv), Path(opciones.decisiones), Path(opciones.salida), opciones.max_procesos,
-            opciones.sin_evaluacion, opciones.sin_estimacion,
+            opciones.sin_evaluacion, opciones.sin_estimacion, opciones.evaluacion,
         )
 
     if opciones.comando == "exportar-artefacto":

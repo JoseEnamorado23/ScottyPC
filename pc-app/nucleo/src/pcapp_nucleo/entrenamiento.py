@@ -105,6 +105,9 @@ class OpcionesEntrenamiento:
     # bootstrap lento sugiere max_k (cambia el grafo). False lo omite (más rápido, sin max_k sugerido).
     estimar_tiempo: bool = True
     evaluar: bool = True  # evaluación del prescriptor sobre test (la incluye el artefacto)
+    # "rapida" (por defecto desde la v0.7): muestra estratificada de hasta 200 casos de test, solo la prescripción
+    # base. "completa": todos los casos, con comparador de métodos, sensibilidades y los dos optimizadores.
+    evaluacion: str = "rapida"
     nombre: str | None = None  # nombre del proyecto en el manifest
     # Hasta qué etapa llegar (para validar el descubrimiento sin prescribir): ``None`` (todas, con artefacto),
     # ``"pc"`` o ``"modelo_causal"``. Sin artefacto: ``ResultadoEntrenamiento.ruta`` es ``None``.
@@ -124,6 +127,8 @@ class ResultadoEntrenamiento:
     grafo: dict[str, Any] | None = None
     recomendacion: dict[str, Any] | None = None
     preparados: Any = None
+    # Con ``opciones.hasta = "modelo_causal"``: el modelo causal construido (su diccionario), para validar.
+    modelo_causal: dict[str, Any] | None = None
 
 
 def politicas_desde_diccionario(datos: Any) -> PoliticasEntrenamiento:
@@ -151,6 +156,8 @@ def opciones_desde_diccionario(datos: Any) -> OpcionesEntrenamiento:
     opciones = OpcionesEntrenamiento(**datos)
     if opciones.hasta not in HASTA:
         raise ErrorEntrenamiento(f"opciones.hasta debe ser null, 'pc' o 'modelo_causal' (vale {opciones.hasta!r}).")
+    if opciones.evaluacion not in ("rapida", "completa"):
+        raise ErrorEntrenamiento(f"opciones.evaluacion debe ser 'rapida' o 'completa' (vale {opciones.evaluacion!r}).")
     return opciones
 
 
@@ -557,7 +564,7 @@ def _modificables_validos(datos, modificables: list[str]) -> None:
 def _configuracion_prescripcion(modelo, politicas: PoliticasEntrenamiento, cambios: dict[str, Any], registro: _Registro):
     from pcapp_nucleo.prescripcion import (
         ErrorConfiguracionPrescripcion, completar, configuracion_desde_diccionario, configuracion_por_defecto,
-        confirmar_supuestos, variables_prescriptivas,
+        confirmar_supuestos, variables_congeladas, variables_prescriptivas,
     )
 
     desconocidas = sorted(set(cambios) - {"configuracion", "supuestos_confirmados"})
@@ -576,16 +583,22 @@ def _configuracion_prescripcion(modelo, politicas: PoliticasEntrenamiento, cambi
             "Ninguna de las variables modificables es ancestro del objetivo en el modelo causal: no hay nada que prescribir.",
             "configuracion_prescripcion",
         )
-    # Valores por defecto que nadie fijó (fases 3 y 4 de la v0.7 revisan estos valores).
+    # Valores por defecto que nadie fijó.
+    _anotar_reglas(registro, modelo, configuracion, explicita)
     acciones_explicitas = explicita.get("acciones") or {}
     for v in prescriptivas:
         if v not in acciones_explicitas:
             registro.anotar("configuracion_prescripcion", f"accion:{v}", base["acciones"].get(v),
-                            "Restricciones por defecto de la acción (ninguna explícita en las decisiones).")
+                            _motivo_accion(modelo, configuracion, v))
     if "objetivo" not in explicita:
-        registro.anotar("configuracion_prescripcion", "objetivo", base["objetivo"], "Objetivo deseado por defecto.")
+        registro.anotar("configuracion_prescripcion", "objetivo", base["objetivo"],
+                        "Meta por defecto: el umbral de decisión del modelo ± 0,1 (la clase de interés es la 1; se baja "
+                        "su probabilidad si es la minoritaria y se sube si no). Es la meta pedida.")
     if "mu" not in explicita:
         registro.anotar("configuracion_prescripcion", "mu", base["mu"], "μ automático: se calibra en train.")
+    for v, motivo in variables_congeladas(modelo, configuracion).items():
+        registro.anotar("configuracion_prescripcion", f"congelada:{v}", True,
+                        f"«{v}» no se puede mover: {motivo}. Nunca aparecerá en las recomendaciones.", advertencia=True)
 
     confirmadas = cambios.get("supuestos_confirmados")
     if politicas.supuestos == "exigir_confirmacion":
@@ -608,6 +621,110 @@ def _configuracion_prescripcion(modelo, politicas: PoliticasEntrenamiento, cambi
                 alternativa=False, advertencia=True,
             )
     return configuracion
+
+
+def _expandir_niveles(registro: _Registro, niveles: Any, preparados, columnas_originales: list[str]) -> list[list[str]]:
+    """``pc.niveles`` con nombres de columnas originales → variables de PC (con lo expandido en el registro)."""
+    from pcapp_nucleo.conocimiento import origenes_de_metadatos
+    from pcapp_nucleo.pc_config import ErrorConfiguracionPC, expandir_niveles
+
+    if not isinstance(niveles, list) or not all(isinstance(n, list) for n in niveles):
+        raise ErrorEntrenamiento("'pc.niveles' debe ser una lista de listas de nombres de columna.", "pc")
+    try:
+        expandidos = expandir_niveles(
+            niveles, [str(c) for c in preparados.train.columns], origenes_de_metadatos(preparados.columnas),
+            preparados.objetivo, columnas_originales,
+        )
+    except ErrorConfiguracionPC as error:
+        raise ErrorEntrenamiento(f"Los niveles temporales no son válidos: {error}", "pc") from error
+    registro.anotar("pc", "niveles", expandidos.niveles,
+                    f"Niveles temporales de las decisiones ({len(expandidos.niveles)} niveles): una variable de un nivel "
+                    "posterior no puede causar una de un nivel anterior.")
+    for original, derivadas in expandidos.expansiones.items():
+        registro.anotar("pc", f"niveles:{original}", derivadas,
+                        f"«{original}» se preparó como {len(derivadas)} variables; todas van en el mismo nivel.")
+    if expandidos.excluidas:
+        registro.anotar("pc", "niveles:excluidas", expandidos.excluidas,
+                        "Columnas mencionadas en los niveles que no entraron al análisis: se ignoran.", advertencia=True)
+    if expandidos.objetivo_agregado:
+        registro.anotar("pc", "niveles:objetivo", preparados.objetivo,
+                        "El objetivo no estaba en ningún nivel: se agregó en un nivel final.")
+    return expandidos.niveles
+
+
+def _anotar_corridas(registro: _Registro, resultado) -> None:
+    """Corridas del bootstrap descartadas y con columnas quitadas (con sus columnas)."""
+    columnas = sorted({c for a in resultado.corridas_ajustadas for c in a.columnas})
+    descartadas = len(resultado.corridas_fallidas)
+    ajustadas = len(resultado.corridas_ajustadas)
+    valor = {
+        "total": resultado.corridas_totales, "validas": resultado.corridas_validas, "descartadas": descartadas,
+        "con_columnas_quitadas": ajustadas, "columnas": columnas,
+        "motivos_descarte": sorted({f.motivo for f in resultado.corridas_fallidas})[:5],
+    }
+    if descartadas or ajustadas:
+        texto = (f"{resultado.corridas_validas} de {resultado.corridas_totales} corridas válidas"
+                 + (f"; {descartadas} descartadas" if descartadas else "")
+                 + (f"; en {ajustadas} se dejaron fuera columnas constantes o colineales en su submuestra "
+                    f"({', '.join(columnas)}), que en esas corridas no tienen aristas" if ajustadas else "") + ".")
+    else:
+        texto = f"Las {resultado.corridas_totales} corridas fueron válidas, sin quitar columnas."
+    registro.anotar("pc", "corridas", valor, texto, advertencia=bool(descartadas))
+
+
+def _anotar_reglas(registro: _Registro, modelo, configuracion, explicita: dict[str, Any]) -> None:
+    """Qué reglas de prescripción se usaron, el margen de seguridad (con su motivo) y si se aplica a la meta."""
+    from pcapp_nucleo.prescripcion import MARGEN_SEGURIDAD, es_meta_por_defecto
+
+    if configuracion.v07:
+        registro.anotar("configuracion_prescripcion", "reglas", configuracion.reglas,
+                        "Reglas de prescripción de la v0.7: cambio máximo de al menos un paso, μ adaptativo, éxito con "
+                        "margen numérico y meta efectiva con margen de seguridad.", "v0.6")
+    else:
+        registro.anotar("configuracion_prescripcion", "reglas", configuracion.reglas,
+                        "Reglas de prescripción anteriores a la v0.7 (pedidas en las decisiones).", "v0.7", advertencia=True)
+    if configuracion.v07 and "margen_seguridad" not in explicita:
+        registro.anotar(
+            "configuracion_prescripcion", "margen_seguridad", configuracion.margen_seguridad,
+            f"Margen de seguridad δ = {MARGEN_SEGURIDAD:g} (valor PROVISIONAL, pendiente de confirmar con el asesor). Las "
+            "estimaciones suponen que no hay confusores sin medir; para cubrir ese riesgo el sistema apunta a una meta "
+            "efectiva = min(meta pedida + δ, techo) y, si no la alcanza, a la pedida (y lo marca). Contra la verdad, con "
+            "un confusor latente: en el sintético de permanencia (meta 0,80) el éxito verdadero pasó de 37,8 % con δ = 0 "
+            "a 48,3 % con δ = 0,10, y en el banco B de 6,2 % a 30,5 %; con δ = 0,15 ya no mejoraba.",
+        )
+    if configuracion.v07 and configuracion.margen_seguridad > 0:
+        if es_meta_por_defecto(modelo, configuracion.objetivo):
+            registro.anotar(
+                "configuracion_prescripcion", "margen_aplicado", 0.0,
+                "La meta es la de por defecto (umbral de decisión ± 0,1, o mediana + 0,1·rango si el objetivo es "
+                "continuo), que ya incluye un margen respecto del umbral: no se le suma δ y la meta efectiva es la "
+                "pedida. δ solo se aplica a una meta fijada explícitamente.",
+                configuracion.margen_seguridad,
+            )
+        else:
+            registro.anotar(
+                "configuracion_prescripcion", "margen_aplicado", configuracion.margen_seguridad,
+                f"La meta se fijó explícitamente ({configuracion.objetivo.valor:g}): se apunta a una meta efectiva con "
+                f"δ = {configuracion.margen_seguridad:g} (recortada al techo) y, si no se alcanza, a la pedida.",
+                0.0,
+            )
+
+
+def _motivo_accion(modelo, configuracion, variable: str) -> str:
+    from pcapp_nucleo.prescripcion.configuracion import salto_minimo
+
+    if not configuracion.v07:
+        return "Restricciones por defecto de la acción (ninguna explícita en las decisiones)."
+    a = configuracion.acciones.get(variable)
+    if a is None or a.cambio_maximo is None:
+        return "Restricciones por defecto de la acción (ninguna explícita en las decisiones): sin límites de cambio."
+    salto = salto_minimo(modelo, variable, a.paso)
+    motivo = ("Restricciones por defecto (ninguna explícita): el rango de train como límites y un cambio máximo del 25 % "
+              "del rango")
+    if salto and a.cambio_maximo <= salto + 1e-9:
+        motivo += (f", subido a {a.cambio_maximo:g} para permitir al menos un paso (el 25 % del rango era menor que un "
+                   "paso y la variable habría quedado congelada)")
+    return motivo + "."
 
 
 def _etapa_modelo_causal(contenido: dict[str, Any], preparados, politicas: PoliticasEntrenamiento,
@@ -847,6 +964,8 @@ def entrenar(
             registro.anotar("pc", "prueba", plantilla["prueba"], "Recomendación de prueba vigente. " + " ".join(motivos), alternativas)
         if "max_k" not in cambios_pc:
             _anotar_max_k(registro, recomendacion, plantilla["max_k"], opciones.estimar_tiempo)
+        if "niveles" in cambios_pc:
+            cambios_pc["niveles"] = _expandir_niveles(registro, cambios_pc["niveles"], preparados, [str(c) for c in df.columns])
         try:
             pc = pc_desde_diccionario({
                 **plantilla, **cambios_pc, "modificables": list(politicas.modificables), "procesos": calculo.procesos,
@@ -869,6 +988,7 @@ def entrenar(
             )
         if resultado_pc.ejecucion is not None:
             registro.anotar("pc", "modo_ejecucion", resultado_pc.ejecucion.modo_usado, resultado_pc.ejecucion.motivo)
+        _anotar_corridas(registro, resultado_pc)
         carpeta_pc = temporal / "pc"
         carpeta_pc.mkdir()
         caracterizacion = etapas.cerrar_analisis_pc(
@@ -884,7 +1004,7 @@ def entrenar(
                 "mecanismos": len(modelo_json["mecanismos"]) if modelo_json is not None else None,
             }
             return ResultadoEntrenamiento(None, registro.final(), metricas, [], None, tiempos, contenido, recomendacion,
-                                          preparados)
+                                          preparados, modelo_json)
 
         if opciones.hasta == "pc":
             terminado_bien = True
@@ -939,12 +1059,20 @@ def entrenar(
                 raise EntrenamientoCancelado() from error
             contenido_prescripcion = etapas.con_calibracion(contenido_prescripcion, calibracion)
             mu = calibracion.mu
-            registro.anotar(
-                "calibracion", "mu", mu,
-                f"El mayor μ de la rejilla con éxito ≥ {100 * calibracion.exito_requerido:.0f} % de los {calibracion.alcanzables} "
-                "casos alcanzables de train." if not calibracion.advertencia else calibracion.advertencia,
-                [p.mu for p in calibracion.rejilla if p.mu != mu], advertencia=bool(calibracion.advertencia),
-            )
+            if calibracion.motivo is not None:  # reglas v0.7
+                registro.anotar(
+                    "calibracion", "mu", mu, calibracion.motivo + (f" {calibracion.advertencia}" if calibracion.advertencia else ""),
+                    [p.mu for p in calibracion.rejilla if p.mu != mu], advertencia=bool(calibracion.advertencia),
+                )
+                for i, texto in enumerate(calibracion.ampliaciones or []):
+                    registro.anotar("calibracion", f"ampliacion:{i + 1}", None, texto)
+            else:
+                registro.anotar(
+                    "calibracion", "mu", mu,
+                    f"El mayor μ de la rejilla con éxito ≥ {100 * calibracion.exito_requerido:.0f} % de los {calibracion.alcanzables} "
+                    "casos alcanzables de train." if not calibracion.advertencia else calibracion.advertencia,
+                    [p.mu for p in calibracion.rejilla if p.mu != mu], advertencia=bool(calibracion.advertencia),
+                )
             terminar(f"μ = {mu:g}")
         else:
             terminar(f"μ fijado en las decisiones: {mu:g}")
@@ -960,9 +1088,18 @@ def entrenar(
                 evaluacion = evaluar_prescriptor(
                     modelo, preparados.test, configuracion, mu, referencia_desde_diccionario(contenido_prescripcion["referencia"]),
                     progreso=lambda h, t: avance(h, t, "Caso"), cancelacion=cancelar, ejecutor=grupo, train=preparados.train,
+                    modo=opciones.evaluacion,
                 )
             except LoteCancelado as error:
                 raise EntrenamientoCancelado() from error
+            if opciones.evaluacion == "rapida":
+                registro.anotar(
+                    "evaluacion", "modo", "rapida",
+                    f"Evaluación rápida: {evaluacion.casos} casos de test (muestra estratificada por la distancia a la meta, "
+                    f"de {evaluacion.casos_no_cumplen} que no la cumplen); solo la prescripción base. El comparador de "
+                    "métodos y las sensibilidades quedan para la evaluación completa (opciones.evaluacion = 'completa').",
+                    "completa",
+                )
             meta = etapas.meta_evaluacion(1, evaluacion, mu, configuracion, modelo)
             evaluaciones.append((meta, a_diccionario_serializable(evaluacion)))
             terminar(f"Éxito en el {100 * evaluacion.tasa_exito:.1f} % de {evaluacion.casos} casos")
@@ -987,6 +1124,9 @@ def entrenar(
         try:
             exportado = exportar_artefacto_completo(
                 proyecto, Path(salida), progreso=lambda h, t, m: avisar("exportacion", h / t if t else 1.0, m), cancelacion=cancelar,
+                # El golden y su verificación, repartidos entre los procesos; la comparación informativa con el flujo
+                # de Scotty PC solo con la evaluación completa.
+                ejecutor=grupo, comparar=opciones.evaluacion == "completa",
             )
         except ExportacionCancelada as error:
             raise EntrenamientoCancelado() from error
@@ -1000,6 +1140,8 @@ def entrenar(
             "modelo_test": test, "mu": mu, "procesos": calculo.procesos,
             "tasa_exito_prescriptor": evaluacion.tasa_exito if evaluacion is not None else None,
             "casos_evaluados": evaluacion.casos if evaluacion is not None else None,
+            "evaluacion": opciones.evaluacion if evaluacion is not None else None,
+            "calidad": exportado.calidad,
         }
         terminado_bien = True
         return ResultadoEntrenamiento(exportado.ruta, final, metricas, exportado.advertencias, exportado.comparacion, tiempos)

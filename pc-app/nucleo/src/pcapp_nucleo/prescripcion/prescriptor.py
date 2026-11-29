@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import zlib
+import time
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -21,9 +22,11 @@ from pcapp_nucleo.causal.contrafactuales import (
 )
 from pcapp_nucleo.causal.modelo import INTERMEDIA, ModeloCausal
 from pcapp_nucleo.causal.unidades import ORDINAL
-from pcapp_nucleo.prescripcion.configuracion import BAJAR, ConfiguracionPrescripcion, SUBIR
+from pcapp_nucleo.prescripcion.configuracion import BAJAR, ConfiguracionPrescripcion, SUBIR, es_meta_por_defecto
 from pcapp_nucleo.prescripcion.evidencia import EvidenciaVecinos, IndiceVecinos, evidencia_caso, valores_de_columnas
-from pcapp_nucleo.prescripcion.optimizadores import Optimizador, Solucion, crear_optimizador, optimizar_caso
+from pcapp_nucleo.prescripcion.optimizadores import (
+    Optimizador, Solucion, crear_optimizador, optimizar_caso, sin_arranques_aleatorios, terminar,
+)
 from pcapp_nucleo.prescripcion.problema import CAMBIO_MAXIMO, DIRECCION, LIMITE, ProblemaPrescripcion
 from pcapp_nucleo.prescripcion.referencia import ModeloReferencia
 from pcapp_nucleo.prescripcion.rejilla import comprobar_rejilla
@@ -95,6 +98,9 @@ class ResultadoPrescripcion:
     evidencia: EvidenciaVecinos | None = None
     # El objetivo solo se alcanzaría con valores intermedios (fuera de la rejilla de ``paso``).
     solo_con_cambios_intermedios: bool = False
+    # Reglas v0.7 (formato 4): meta pedida y efectiva, predicción y si alcanza cada una (ver ``_metas``);
+    # ``None`` con las reglas anteriores.
+    metas: dict[str, Any] | None = None
 
 
 def semilla_de_caso(modelo: ModeloCausal, caso: Caso, por_valores: bool = False) -> np.random.SeedSequence:
@@ -286,14 +292,10 @@ def _perfil_referencia(
     return base
 
 
-def resolver(
+def _resolver_meta(
     problema: ProblemaPrescripcion, optimizador: Optimizador, semilla: np.random.SeedSequence
-) -> tuple[Solucion, bool, float]:
-    """(solución, ya cumple, segundos). Si el objetivo no se alcanza con el costo, devuelve la
-    solución que más se acerca sin penalizarlo."""
-    ceros = Solucion(np.zeros(problema.k), problema.actual, 0.0, 0.0)
-    if problema.alcanzado(_exacta(problema, ceros)):
-        return ceros, True, 0.0
+) -> tuple[Solucion, float]:
+    """Solución para la meta del problema; si no se alcanza con el costo, la que más se acerca sin penalizarlo."""
     solucion, segundos = optimizar_caso(problema, optimizador, semilla)
     if not problema.alcanzado(_exacta(problema, solucion)):
         # Mejor solución posible: sin penalizar el costo.
@@ -304,7 +306,69 @@ def resolver(
             np.array([_exacta(problema, solucion)])
         )[0] - 1e-12:
             solucion = alternativa
-    return solucion, False, segundos
+    return solucion, segundos
+
+
+def resolver(
+    problema: ProblemaPrescripcion, optimizador: Optimizador, semilla: np.random.SeedSequence
+) -> tuple[Solucion, bool, float]:
+    """(solución, ya cumple, segundos). Si el objetivo no se alcanza con el costo, devuelve la
+    solución que más se acerca sin penalizarlo."""
+    solucion, ya_cumple, segundos, _ = resolver_con_meta(problema, optimizador, semilla)
+    return solucion, ya_cumple, segundos
+
+
+# Caída a la meta pedida (v0.7): primero desde la solución de la meta efectiva (pulir o arranque en caliente) y solo si
+# no la alcanza, desde cero. ``False``: siempre desde cero (para validar que el éxito no cambia; ver validar_fase4).
+CAIDA_EN_CALIENTE = True
+
+
+def _costo(problema: ProblemaPrescripcion, solucion: Solucion) -> float:
+    """Costo de una solución (sin μ)."""
+    sin_mu = problema.con_mu(1.0)
+    return float(sin_mu.penalizacion(np.atleast_2d(solucion.d), np.atleast_2d(np.asarray(solucion.estado)))[0])
+
+
+def resolver_con_meta(
+    problema: ProblemaPrescripcion, optimizador: Optimizador, semilla: np.random.SeedSequence
+) -> tuple[Solucion, bool, float, bool]:
+    """Como ``resolver``, y si se cayó a la meta pedida (reglas v0.7 con margen).
+
+    Un caso «ya cumple» si alcanza la meta pedida sin intervenir. Si no, se optimiza la meta efectiva; si no se
+    alcanza, se intenta la pedida (la caída queda marcada); si tampoco, la mejor solución posible para la efectiva."""
+    ceros = Solucion(np.zeros(problema.k), problema.actual, 0.0, 0.0)
+    if problema.alcanza_pedida(_exacta(problema, ceros)):
+        return ceros, True, 0.0, False
+    solucion, segundos = _resolver_meta(problema, optimizador, semilla)
+    if problema.alcanzado(_exacta(problema, solucion)) or not problema.con_margen:
+        return solucion, False, segundos, False
+    pedida = problema.con_meta_pedida()
+    if CAIDA_EN_CALIENTE:
+        t = time.perf_counter()
+        if pedida.alcanzado(_exacta(pedida, solucion)):
+            # La mejor solución para la efectiva ya alcanza la pedida: se pule y se recorta hacia la pedida. Pulir no
+            # basta si la solución quedó muy por debajo de la meta (p. ej. la de costo sin penalizar): un descenso en
+            # caliente, sin arranques al azar, la devuelve a la frontera. Se queda la más barata que alcanza la pedida.
+            pulida = terminar(pedida, solucion)
+            caliente, _ = optimizar_caso(pedida, sin_arranques_aleatorios(optimizador), semilla, solucion)
+            segundos += time.perf_counter() - t
+            candidatas = [s for s in (caliente, pulida) if pedida.alcanzado(_exacta(pedida, s))]
+            mejor = min(candidatas, key=lambda s: _costo(pedida, s)) if candidatas else solucion
+            return mejor, False, segundos, True
+        # Arranque en caliente desde esa solución, sin arranques al azar.
+        caliente, extra = optimizar_caso(pedida, sin_arranques_aleatorios(optimizador), semilla, solucion)
+        segundos += extra
+        if pedida.alcanzado(_exacta(pedida, caliente)):
+            return caliente, False, segundos, True
+        # Sin reoptimizar desde cero: ``solucion`` ya es la mejor posible para la efectiva (sin penalizar el costo si
+        # no la alcanzó), así que si ni ella ni el arranque en caliente alcanzan la pedida, se da por inalcanzable.
+        return solucion, False, segundos, False
+    # Desde cero (como hasta la v0.7 fase 4; ``CAIDA_EN_CALIENTE = False``, solo para validar).
+    alternativa, extra = _resolver_meta(pedida, optimizador, semilla)
+    segundos += extra
+    if pedida.alcanzado(_exacta(pedida, alternativa)):
+        return alternativa, False, segundos, True
+    return solucion, False, segundos, False
 
 
 def fijadas_de(problema: ProblemaPrescripcion, solucion: Solucion) -> dict[str, float]:
@@ -355,10 +419,12 @@ def prescribir_con_solucion(
     problema = problema or ProblemaPrescripcion(modelo, caso, configuracion, mu)
     semilla = semilla_de_caso(modelo, caso, semilla_por_valores)
     p_antes = _exacta(problema, Solucion(np.zeros(problema.k), problema.actual, 0.0, 0.0))
-    solucion, ya_cumple, segundos = resolver(problema, optimizador, semilla)
+    solucion, ya_cumple, segundos, cae_a_pedida = resolver_con_meta(problema, optimizador, semilla)
     comprobar_rejilla(problema, solucion.d)  # nunca un valor fuera de la rejilla (error interno)
     p_despues = _exacta(problema, solucion)
-    alcanzado = problema.alcanzado(p_despues)
+    # «alcanzado» es siempre la meta PEDIDA (la que ve la persona); la efectiva va aparte (reglas v0.7).
+    alcanzado = problema.alcanza_pedida(p_despues)
+    alcanza_efectiva = problema.alcanzado(p_despues)
     fijadas, nombres = _fijadas(problema, solucion)
     contrafactual = contrafactual_preparado(modelo, caso, fijadas, nombres, problema.abduccion)
     restricciones = [] if alcanzado or ya_cumple else _restricciones_activas(problema, solucion)
@@ -405,7 +471,7 @@ def prescribir_con_solucion(
     if referencia is not None:
         perfil = _perfil_referencia(problema, fila, fijadas, referencia)
         p_ref = float(problema.a_clase(referencia.predecir(perfil))[0])
-        alcanzado_ref = problema.alcanzado(p_ref)
+        alcanzado_ref = problema.alcanza_pedida(p_ref)
         requiere_revision = alcanzado_ref != (alcanzado or ya_cumple)
         datos_referencia = {"despues": _a_medida(modelo, p_ref), "alcanzado": alcanzado_ref}
     costo = float(problema.con_mu(1.0).penalizacion(*problema.matrices([solucion.d], [solucion.estado]))[0])
@@ -442,8 +508,29 @@ def prescribir_con_solucion(
         avisos=contrafactual.avisos,
         evidencia=evidencia,
         solo_con_cambios_intermedios=bool(solucion.solo_relajada and not (alcanzado or ya_cumple)),
+        metas=_metas(problema, p_antes, p_despues, alcanzado or ya_cumple, alcanza_efectiva, cae_a_pedida)
+        if problema.v07 else None,
     )
     return _con_explicacion(resultado), solucion
+
+
+def _metas(problema: ProblemaPrescripcion, p_antes: float, p_despues: float, alcanza_pedida: bool,
+           alcanza_efectiva: bool, cae_a_pedida: bool) -> dict[str, Any]:
+    """Meta pedida y efectiva de una prescripción con las reglas v0.7 (en la medida del objetivo)."""
+    modelo = problema.modelo
+    return {
+        "meta_pedida": problema.configuracion.objetivo.valor,
+        "meta_efectiva": _a_medida(modelo, problema.deseado),
+        # δ aplicado (0 con la meta por defecto, que ya incluye un margen) y si la meta es la de por defecto.
+        "margen_seguridad": problema.margen,
+        "meta_por_defecto": es_meta_por_defecto(modelo, problema.configuracion.objetivo),
+        "prediccion_antes": _a_medida(modelo, p_antes),
+        "prediccion": _a_medida(modelo, p_despues),
+        "alcanza_meta_pedida": bool(alcanza_pedida),
+        "alcanza_meta_efectiva": bool(alcanza_efectiva),
+        # La meta efectiva no se pudo alcanzar y la prescripción se calculó para la pedida.
+        "cae_a_meta_pedida": bool(cae_a_pedida),
+    }
 
 
 def _con_explicacion(r: ResultadoPrescripcion) -> ResultadoPrescripcion:

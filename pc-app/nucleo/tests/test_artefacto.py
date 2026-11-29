@@ -402,14 +402,28 @@ def test_unas_predicciones_guardadas_alteradas_no_se_cargan(exportado):
         cargar_artefacto(cambiado)
 
 
+def _sin_campos_v07(contenido: bytes) -> bytes:
+    """prescripcion.json sin los campos de configuración que existen desde el formato 4."""
+    datos = json.loads(contenido)
+    for campo in ("reglas", "margen_seguridad"):
+        datos["configuracion"].pop(campo, None)
+    return json.dumps(datos).encode()
+
+
 def como_formato_1(ruta, **cambios_versiones) -> bytes:
+    with zipfile.ZipFile(ruta) as z:
+        prescripcion = _sin_campos_v07(z.read(f.PRESCRIPCION))
+
     def manifest(m):
         m["version_formato"] = 1
+        m["archivos"][f.PRESCRIPCION] = f.sha256_bytes(prescripcion)
         m["archivos"].pop(f.PREDICCIONES_TRAIN)
-        m["archivos"].pop(f.REGISTRO_DECISIONES)  # existe desde el formato 4
+        m["archivos"].pop(f.REGISTRO_DECISIONES)  # existen desde el formato 4
+        m["archivos"].pop(f.CALIDAD)
         m["versiones_librerias"].update(cambios_versiones)
 
-    return reempaquetar(ruta, manifest=manifest, quitar=(f.PREDICCIONES_TRAIN, f.REGISTRO_DECISIONES))
+    return reempaquetar(ruta, manifest=manifest, archivos={f.PRESCRIPCION: lambda _: prescripcion},
+                        quitar=(f.PREDICCIONES_TRAIN, f.REGISTRO_DECISIONES, f.CALIDAD))
 
 
 def test_el_formato_1_se_sigue_cargando_con_la_comprobacion_estricta(exportado, monkeypatch):

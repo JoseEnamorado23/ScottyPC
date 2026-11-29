@@ -24,6 +24,15 @@ Uso (desde ``pc-app/nucleo``; necesita git y el entorno ``.venv`` del núcleo, c
 
     .venv/Scripts/python.exe tests/fixtures/formatos/generar_fixtures.py
 
+**Formato 4** (congelado al cerrar la v0.7; se exporta con el núcleo del árbol de trabajo, no con un tag):
+
+    .venv/Scripts/python.exe tests/fixtures/formatos/generar_fixtures.py --formato4
+
+escribe ``formato4.scotty`` y ``esperado_formato4.json``. El proyecto es el mismo, con los campos opcionales de las
+fases 1 a 4: conocimiento previo en la receta, reglas de prescripción v0.7 con margen de seguridad (``metas`` en cada
+prescripción), μ calibrado (curva μ–éxito–costo), registro de decisiones y ``calidad.json``. Desde entonces el núcleo
+debe dar exactamente lo mismo con ese artefacto (``tests/test_compatibilidad_formatos.py``).
+
 Modos internos (los usa el propio script en subprocesos con ``PYTHONPATH`` apuntando al worktree):
 ``--exportar DESTINO`` y ``--esperado CARPETA``.
 """
@@ -69,8 +78,8 @@ def dataset(n: int = 1200, semilla: int = 7):
     })
 
 
-def construir_proyecto():
-    """Proyecto en memoria, con la API común a v0.5.0, v0.5.2 y v0.6.2."""
+def construir_proyecto(formato4: bool = False):
+    """Proyecto en memoria, con la API común a v0.5.0, v0.5.2 y v0.6.2 (``formato4``: con los campos de la v0.7)."""
     from dataclasses import replace
 
     from pcapp_nucleo.artefacto.exportar import ProyectoParaExportar
@@ -80,6 +89,11 @@ def construir_proyecto():
     from pcapp_nucleo.utilidades import a_diccionario_serializable
 
     df = dataset()
+    extra = {}
+    if formato4:
+        from pcapp_nucleo.conocimiento import ConocimientoPrevio
+
+        extra["conocimiento_previo"] = ConocimientoPrevio(inmutables=["Edad", "Sede"])
     datos = preparar(df, "Y", DecisionesUsuario(
         codificaciones={
             "Sede": Codificacion("one_hot"),
@@ -87,6 +101,7 @@ def construir_proyecto():
             "Creditos": Codificacion("ordinal", orden=list(range(12, 19))),
         },
         faltantes={"Edad": TratamientoColumna(imputacion="mediana")},
+        **extra,
     ))
     variables = list(datos.train.columns)
     aristas = [
@@ -102,26 +117,70 @@ def construir_proyecto():
     configuracion = configuracion_por_defecto(modelo, ["Horas", "Tutoria", "Nivel", "Creditos"])
     configuracion = replace(configuracion, objetivo=ObjetivoDeseado("subir", 0.75), mu=0.01)
     configuracion = confirmar_supuestos(configuracion, list(configuracion.acciones))
+    calibracion = None
+    if formato4:
+        from pcapp_nucleo.prescripcion import calibrar_mu
+
+        assert configuracion.reglas == "v0.7" and configuracion.margen_seguridad > 0
+        configuracion = replace(configuracion, mu="automatico")
+        calibracion = a_diccionario_serializable(calibrar_mu(modelo, datos.train, configuracion))
     prescripcion = {
         "configuracion": a_diccionario_serializable(configuracion),
         "modelo_causal": {"huella": modelo_json["huella"], "version_resultado": 1},
         "referencia": a_diccionario_serializable(ajustar_referencia(datos.train, "Y", True)),
-        "calibracion": None, "semilla": modelo.semilla,
+        "calibracion": calibracion, "semilla": modelo.semilla,
     }
     modelo_json["resultado_pc"] = {"version": 1, "sha256": "b" * 64}
     receta = receta_a_diccionario(datos.receta)
     receta["origen"]["sha256"] = "c" * 64
+    registro = {}
+    if formato4:
+        from pcapp_nucleo.artefacto.formato import DecisionRegistrada, RegistroDecisiones
+
+        registro["registro_decisiones"] = RegistroDecisiones(
+            {"supuestos": "aceptar_y_registrar", "aristas_sin_orientar": "por_ajuste"},
+            [DecisionRegistrada("configuracion_prescripcion", "reglas", "v0.7", "Reglas de prescripción de la v0.7.", "v0.6"),
+             DecisionRegistrada("pc", "corridas", {"total": 100, "validas": 100, "descartadas": 0, "con_columnas_quitadas": 0,
+                                                   "columnas": [], "motivos_descarte": []}, "Todas válidas.")],
+        )
     return ProyectoParaExportar(
         id="f" * 32, nombre="Fixture sintetico", archivo_original="sintetico.csv", receta=receta,
-        modelo_causal=modelo_json, evaluacion_modelo=evaluacion, prescripcion=prescripcion, original=df,
+        modelo_causal=modelo_json, evaluacion_modelo=evaluacion, prescripcion=prescripcion, original=df, **registro,
     )
 
 
-def exportar(destino: Path) -> None:
+def exportar(destino: Path, formato4: bool = False) -> None:
     from pcapp_nucleo.artefacto.exportar import exportar_artefacto_completo
 
-    resultado = exportar_artefacto_completo(construir_proyecto(), destino)
+    resultado = exportar_artefacto_completo(construir_proyecto(formato4) if formato4 else construir_proyecto(), destino)
     print(f"exportado: {resultado.ruta}")
+
+
+def generar_formato4() -> None:
+    """``formato4.scotty`` y ``esperado_formato4.json`` con el núcleo del árbol de trabajo."""
+    from pcapp_nucleo import __version__
+    from pcapp_nucleo.artefacto import cargar_artefacto, verificar_golden
+
+    destino = AQUI / "formato4.scotty"
+    destino.unlink(missing_ok=True)
+    exportar(destino, formato4=True)
+    art = cargar_artefacto(destino)
+    informe = verificar_golden(art)
+    assert informe.correcto, informe.diferencias[:3]
+    resultado = {
+        "generado_con": f"pcapp_nucleo {__version__} (v0.7, formato 4)",
+        "golden": {
+            "correcto": informe.correcto, "casos": informe.casos, "casos_identicos": informe.casos_identicos,
+            "casos_equivalentes": informe.casos_equivalentes, "casos_fallidos": informe.casos_fallidos,
+        },
+        "informe_carga": art.informe_carga.tipo,
+        "controles": art.controles.a_diccionario(),
+        "calidad": art.calidad,
+        "resultados": calcular_esperado(art),
+    }
+    texto = json.dumps(resultado, ensure_ascii=False, indent=1, allow_nan=False, sort_keys=True)
+    (AQUI / "esperado_formato4.json").write_text(texto + "\n", encoding="utf-8")
+    print(f"esperado: {AQUI / 'esperado_formato4.json'}")
 
 
 def _sin_segundos(valor):
@@ -211,8 +270,11 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     p.add_argument("--exportar", type=Path)
     p.add_argument("--esperado", type=Path)
+    p.add_argument("--formato4", action="store_true")
     args = p.parse_args(argv)
-    if args.exportar:
+    if args.formato4:
+        generar_formato4()
+    elif args.exportar:
         exportar(args.exportar)
     elif args.esperado:
         esperado(args.esperado)

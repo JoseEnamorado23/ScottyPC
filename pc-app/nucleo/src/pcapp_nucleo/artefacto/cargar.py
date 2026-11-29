@@ -346,6 +346,9 @@ def cargar_artefacto(
         _envolver(f.registro_desde_diccionario, _json(f.REGISTRO_DECISIONES, archivos[f.REGISTRO_DECISIONES]))
         if manifest.version_formato >= 4 else None
     )
+    calidad = _json(f.CALIDAD, archivos[f.CALIDAD]) if manifest.version_formato >= 4 else None
+    if calidad is not None and (not isinstance(calidad, dict) or calidad.get("nivel") not in ("verde", "amarillo", "rojo")):
+        raise ErrorArtefacto(f"{f.CALIDAD} no tiene la forma esperada (nivel verde, amarillo o rojo).", "FORMATO")
     try:
         train = pd.read_parquet(io.BytesIO(archivos[f.TRAIN]), engine="pyarrow")
     except Exception as error:  # pyarrow lanza varios tipos
@@ -383,6 +386,10 @@ def cargar_artefacto(
             raise ErrorArtefacto(
                 "La receta usa campos del formato 4 (agrupar_raras o conocimiento_previo) en un artefacto de formato "
                 f"{manifest.version_formato}.", "FORMATO")
+        if {"reglas", "margen_seguridad"} & set(prescripcion["configuracion"]):
+            raise ErrorArtefacto(
+                "La configuración de la prescripción usa campos del formato 4 (reglas o margen_seguridad) en un artefacto "
+                f"de formato {manifest.version_formato}.", "FORMATO")
     problemas = evaluar_prescribibilidad(modelo, configuracion)
     bloqueantes = [p.mensaje for p in problemas if p.severidad == BLOQUEANTE]
     if bloqueantes:
@@ -404,7 +411,7 @@ def cargar_artefacto(
     indice = construir_indice(modelo, train, configuracion)
     return Artefacto(
         manifest, esquema, controles, evaluacion, golden, receta, modelo, configuracion, referencia, mu, indice, train,
-        avisos, datos, informe_carga, registro,
+        avisos, datos, informe_carga, registro, calidad, prescripcion.get("calibracion"),
     )
 
 
@@ -419,6 +426,7 @@ class Artefacto:
         golden: dict[str, Any] | None, receta: Receta, modelo, configuracion: ConfiguracionPrescripcion, referencia: ModeloReferencia,
         mu: float, indice: IndiceVecinos | None, train: pd.DataFrame, avisos_carga: list[str], datos: bytes,
         informe_carga: InformeCarga, registro_decisiones: f.RegistroDecisiones | None = None,
+        calidad: dict[str, Any] | None = None, calibracion: dict[str, Any] | None = None,
     ) -> None:
         self.manifest, self.esquema_entrada, self.controles, self.evaluacion, self.golden = manifest, esquema_entrada, controles, evaluacion, golden
         self.receta, self.modelo, self.configuracion, self.referencia, self.mu = receta, modelo, configuracion, referencia, mu
@@ -427,6 +435,10 @@ class Artefacto:
         self.informe_carga = informe_carga
         # Formato 4: lo que se decidió sin un humano al entrenar (``None`` en los formatos 1 a 3).
         self.registro_decisiones = registro_decisiones
+        # Formato 4: el resumen de calidad (semáforo: nivel, motivos y nota; ``None`` en los formatos 1 a 3) y la
+        # calibración de μ guardada (con las reglas v0.7, la curva μ–éxito–costo en ``rejilla``).
+        self.calidad = calidad
+        self.calibracion = calibracion
         self._centinelas = set(ConfiguracionValidacion().valores_centinela_faltantes)
         self._controles = {d["nombre"]: d for d in descripcion_variables(modelo)}
         self._tipicos = self._valores_tipicos()
@@ -647,7 +659,7 @@ class Artefacto:
         else:
             resultado["valor"] = modelo.unidades.a_original_numerico(modelo.objetivo, p_modelo)
         resultado.update(
-            cumple_objetivo=bool(problema.alcanzado(p_objetivo)),
+            cumple_objetivo=bool(problema.alcanza_pedida(p_objetivo)),
             causas=self._causas(caso, problema, p_modelo),
             extrapolacion=any(a["codigo"] in ("CASO_FUERA_DE_RANGO", "VALOR_FUERA_DE_RANGO") for a in avisos),
             avisos=avisos,
@@ -661,7 +673,10 @@ class Artefacto:
             self.modelo, caso, self.configuracion, self.mu, self.referencia, preparada, vecinos=self.indice,
             semilla_por_valores=True,
         )
-        return a_diccionario_serializable(resultado)
+        datos = a_diccionario_serializable(resultado)
+        if datos.get("metas") is None:  # reglas anteriores (formatos 1 a 3): la misma respuesta que en v0.6.2
+            datos.pop("metas", None)
+        return datos
 
     def prescribir(self, fila_original: dict[str, Any]) -> dict[str, Any]:
         """Prescripción de una fila (mismo formato que ``ResultadoPrescripcion`` serializado, con evidencia)."""

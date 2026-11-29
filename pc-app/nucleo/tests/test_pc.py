@@ -240,7 +240,8 @@ def test_punto_de_control_de_otra_configuracion_se_rechaza(tmp_path):
         ejecutar_bootstrap(datos, configuracion(datos, alpha=0.01), punto_control=punto, reanudar=True)
 
 
-def test_corridas_fallidas_se_descartan():
+def test_columna_constante_en_la_submuestra_se_quita_en_esa_corrida():
+    """v0.7: una columna constante en la submuestra se deja fuera de esa corrida (antes se descartaba la corrida)."""
     dataframe = cadena()
     dataframe["rara"] = 0.0
     dataframe.loc[[5, 900], "rara"] = 1.0  # en muchas submuestras queda constante
@@ -248,10 +249,41 @@ def test_corridas_fallidas_se_descartan():
 
     resultado = ejecutar_bootstrap(datos, configuracion(datos, corridas_bootstrap=20))
 
-    assert resultado.corridas_fallidas
-    assert resultado.corridas_validas + len(resultado.corridas_fallidas) == 20
-    assert "constante" in resultado.corridas_fallidas[0].motivo
-    assert "descartaron" in agregar(resultado, datos, configuracion(datos)).advertencias[0]
+    assert not resultado.corridas_fallidas
+    assert resultado.corridas_validas == 20
+    assert resultado.corridas_ajustadas
+    assert all(a.columnas == ["rara"] and "constante" in a.motivo for a in resultado.corridas_ajustadas)
+    i = resultado.variables.index("rara")
+    assert all(resultado.dirigidas[i][j] + resultado.dirigidas[j][i] <= 20 - len(resultado.corridas_ajustadas)
+               for j in range(len(resultado.variables)))
+    assert any("se dejaron fuera" in a for a in agregar(resultado, datos, configuracion(datos)).advertencias)
+
+
+def test_columna_colineal_se_quita_y_la_corrida_sigue_valida():
+    from pcapp_nucleo.pc_bootstrap import columnas_colineales
+
+    dataframe = cadena()
+    dataframe["suma"] = dataframe["A"] + dataframe["B"]  # combinación lineal exacta: matriz singular
+    datos = preparados(dataframe, "C")
+
+    resultado = ejecutar_bootstrap(datos, configuracion(datos, corridas_bootstrap=6))
+
+    assert resultado.corridas_validas == 6 and not resultado.corridas_fallidas
+    assert resultado.corridas_ajustadas  # solo donde la matriz resultó singular (antes, corridas descartadas)
+    assert all("colineal" in a.motivo and len(a.columnas) == 1 for a in resultado.corridas_ajustadas)
+    matriz = datos.train[["A", "B", "suma", "C"]].to_numpy(dtype=float)
+    assert columnas_colineales(matriz, ["A", "B", "suma", "C"], "C") and "C" not in columnas_colineales(
+        matriz, ["A", "B", "suma", "C"], "C")
+
+
+def test_objetivo_constante_descarta_la_corrida():
+    from pcapp_nucleo.pc_bootstrap import ejecutar_corrida
+
+    variables = ["A", "B", "Y"]
+    matriz = np.column_stack([np.arange(50.0), np.arange(50.0) % 7, np.zeros(50)])
+    datos = preparados(cadena(), "C")
+    r = ejecutar_corrida(matriz, variables, [], configuracion(datos), 0, (), "Y")
+    assert r.fallo is not None and "objetivo" in r.fallo
 
 
 def test_faltantes_requieren_mv_fisherz():
@@ -599,16 +631,23 @@ def test_adaptativo_descuenta_el_calentamiento_de_la_primera_corrida():
 
 
 def test_progreso_detallado_incluye_fallidas_y_el_progreso_simple_no_cambia():
-    dataframe = cadena()
-    dataframe["rara"] = 0.0
-    dataframe.loc[[5, 900], "rara"] = 1.0
-    datos = preparados(dataframe, "C")
+    from unittest import mock
+
+    from pcapp_nucleo import pc_bootstrap
+
+    datos = preparados(cadena(), "C")
+    original = pc_bootstrap.ejecutar_corrida
+
+    def falla_las_pares(*args, **kwargs):
+        r = original(*args, **kwargs)
+        return replace(r, dirigidas=None, sin_orientar=None, bidireccionales=0, fallo="falla simulada") if r.corrida % 2 == 0 else r
     simples, detallados = [], []
 
-    resultado = ejecutar_bootstrap(
-        datos, configuracion(datos, corridas_bootstrap=12),
-        progreso=lambda *args: simples.append(args), progreso_detallado=detallados.append,
-    )
+    with mock.patch.object(pc_bootstrap, "ejecutar_corrida", falla_las_pares):
+        resultado = ejecutar_bootstrap(
+            datos, configuracion(datos, corridas_bootstrap=12, modo_ejecucion="secuencial"),
+            progreso=lambda *args: simples.append(args), progreso_detallado=detallados.append,
+        )
 
     assert [s[:2] for s in simples] == [(k, 12) for k in range(1, 13)]
     assert [d.completadas for d in detallados] == list(range(1, 13))

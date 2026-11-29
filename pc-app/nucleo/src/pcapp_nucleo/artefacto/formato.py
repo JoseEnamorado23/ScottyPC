@@ -60,12 +60,13 @@ EVALUACION = "evaluacion.json"
 PREDICCIONES_TRAIN = "predicciones_train.parquet"
 GOLDEN = "golden.json"
 REGISTRO_DECISIONES = "registro_decisiones.json"
+CALIDAD = "calidad.json"  # formato 4: el resumen de calidad (semáforo), ver pcapp_nucleo.calidad
 # Archivos cuyo sha256 queda en el manifest (todos menos el propio manifest), del formato más reciente.
 ARCHIVOS_CONTENIDO = (
     RECETA, MODELO_CAUSAL, PRESCRIPCION, TRAIN, PREDICCIONES_TRAIN, ESQUEMA_ENTRADA, CONTROLES, EVALUACION, GOLDEN,
-    REGISTRO_DECISIONES,
+    REGISTRO_DECISIONES, CALIDAD,
 )
-ARCHIVOS_CONTENIDO_V3 = tuple(n for n in ARCHIVOS_CONTENIDO if n != REGISTRO_DECISIONES)
+ARCHIVOS_CONTENIDO_V3 = tuple(n for n in ARCHIVOS_CONTENIDO if n not in (REGISTRO_DECISIONES, CALIDAD))
 ARCHIVOS_CONTENIDO_V1 = tuple(n for n in ARCHIVOS_CONTENIDO_V3 if n != PREDICCIONES_TRAIN)
 # Librerías cuya versión debe coincidir exactamente al cargar un artefacto (los parámetros del modelo dependen de
 # ellas). Las demás versiones del manifest (python, pandas, pyarrow, networkx) solo avisan si difieren.

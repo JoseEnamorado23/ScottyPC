@@ -405,6 +405,10 @@ def construir_modelo(
             "maximo": float(np.nanmax(valores)),
             "faltantes_train": int(np.isnan(valores).sum()),
         }
+        if v == objetivo and not binaria:
+            # Techo y piso de la meta efectiva de un objetivo continuo (reglas v0.7): un valor atípico no los define.
+            info_variables[v]["percentil_01"] = float(np.nanpercentile(valores, 1))
+            info_variables[v]["percentil_99"] = float(np.nanpercentile(valores, 99))
     imputadas = [v for v in sub.variables if info_variables[v]["faltantes_train"] and v != objetivo]
 
     grupos = {c.parametros.get("columna_original") for c in datos.columnas if c.nombre in sub.variables and c.tipo_final == "one_hot"}

@@ -115,13 +115,13 @@ class GradienteProximal:
         return mejor
 
     def _gradiente(self, problema, d, estado) -> np.ndarray:
-        """Gradiente de la parte suave (max(0, brecha)²) por diferencias finitas, en un lote."""
+        """Gradiente de la parte suave (``problema.parte_suave``) por diferencias finitas, en un lote."""
         k = problema.k
         pasos = np.where(d + PASO_DIFERENCIAS <= problema.hi, PASO_DIFERENCIAS, -PASO_DIFERENCIAS)
         D = np.repeat(d[None, :], k + 1, axis=0)
         D[np.arange(1, k + 1), np.arange(k)] += pasos
         p = problema.p(D, [estado] * (k + 1), suave=True)
-        suave = np.maximum(0.0, problema.brecha(p)) ** 2
+        suave = problema.parte_suave(p)
         return (suave[1:] - suave[0]) / pasos
 
     def descenso(self, problema: ProblemaPrescripcion, estado, d0: np.ndarray) -> Solucion:
@@ -306,10 +306,22 @@ def optimizar_caso(
 ) -> tuple[Solucion, float]:
     """Optimiza, pule, cierra y recorta; devuelve la solución y los segundos empleados."""
     t = time.perf_counter()
-    solucion = cerrar(problema, pulir(problema, optimizador.optimizar(problema, semilla, inicio)))
-    solucion = recortar(problema, solucion)
-    solucion = _a_rejilla(problema, solucion)
+    solucion = terminar(problema, optimizador.optimizar(problema, semilla, inicio))
     return solucion, time.perf_counter() - t
+
+
+def terminar(problema: ProblemaPrescripcion, solucion: Solucion) -> Solucion:
+    """Pule, cierra, recorta y pasa a la rejilla una solución (lo que sigue a la optimización)."""
+    solucion = recortar(problema, cerrar(problema, pulir(problema, solucion)))
+    return _a_rejilla(problema, solucion)
+
+
+def sin_arranques_aleatorios(optimizador: Optimizador) -> Optimizador:
+    """El mismo optimizador sin arranques al azar (para arrancar en caliente desde una solución dada). El genético
+    no tiene arranques: se devuelve igual (``inicio`` entra como individuo)."""
+    if isinstance(optimizador, GradienteProximal):
+        return GradienteProximal(0, optimizador.iteraciones_maximas, optimizador.tolerancia)
+    return optimizador
 
 
 def _a_rejilla(problema: ProblemaPrescripcion, relajada: Solucion) -> Solucion:

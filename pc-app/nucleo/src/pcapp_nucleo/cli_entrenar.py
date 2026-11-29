@@ -16,7 +16,7 @@ SALIDA_CANCELADO = 130
 
 def ejecutar_entrenar(
     csv: Path, ruta_decisiones: Path, salida: Path, max_procesos: int | None = None, sin_evaluacion: bool = False,
-    sin_estimacion: bool = False,
+    sin_estimacion: bool = False, evaluacion: str | None = None,
 ) -> int:
     """Entrena con las decisiones de ``ruta_decisiones`` y escribe el artefacto en ``salida``. Ctrl+C cancela
     sin dejar archivos a medias."""
@@ -37,6 +37,8 @@ def ejecutar_entrenar(
         opciones["evaluar"] = False
     if sin_estimacion:
         opciones["estimar_tiempo"] = False
+    if evaluacion is not None:
+        opciones["evaluacion"] = evaluacion
 
     ultimo = {"etapa": None, "momento": 0.0}
 
@@ -69,7 +71,12 @@ def ejecutar_entrenar(
     lineas = ["", SEPARADOR, "ENTRENAMIENTO COMPLETADO", SEPARADOR, "", f"Artefacto: {resultado.ruta}",
               f"Procesos: {m['procesos']}", f"Prueba de PC: {m['prueba']}", f"μ: {m['mu']:g}"]
     if m.get("tasa_exito_prescriptor") is not None:
-        lineas.append(f"Éxito del prescriptor en test: {100 * m['tasa_exito_prescriptor']:.1f} % de {m['casos_evaluados']} casos")
+        lineas.append(f"Éxito del prescriptor en test: {100 * m['tasa_exito_prescriptor']:.1f} % de {m['casos_evaluados']} casos"
+                      + (" (evaluación rápida)" if m.get("evaluacion") == "rapida" else ""))
+    if m.get("calidad"):
+        calidad = m["calidad"]
+        lineas.append(f"Calidad: {calidad['nivel'].upper()}")
+        lineas += [f"  - [{motivo['severidad']}] {motivo['texto']}" for motivo in calidad["motivos"]]
     lineas += ["", "Tiempo por etapa:"] + [f"- {e}: {s:.1f} s" for e, s in resultado.segundos_por_etapa.items()]
     advertencias = resultado.registro.advertencias
     lineas += ["", f"Decisiones automáticas registradas: {len(resultado.registro.decisiones)} ({len(advertencias)} para revisar)"]

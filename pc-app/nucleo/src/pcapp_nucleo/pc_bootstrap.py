@@ -48,7 +48,7 @@ from pcapp_nucleo.preparacion import CONTINUA, DatosPreparados
 from pcapp_nucleo.seleccion_prueba import discretizar, tipos_para_prueba
 from pcapp_nucleo.utilidades import a_diccionario_serializable
 
-VERSION_PUNTO_CONTROL = 1
+VERSION_PUNTO_CONTROL = 2  # 2 (v0.7): corridas con columnas quitadas
 _INTERVALOS_CHISQ = 5
 
 Progreso = Callable[[int, int, float], None]
@@ -65,6 +65,16 @@ class Cancelacion(Protocol):
 @dataclass(frozen=True)
 class CorridaFallida:
     corrida: int
+    motivo: str
+
+
+@dataclass(frozen=True)
+class CorridaAjustada:
+    """Corrida en la que se dejaron fuera columnas constantes o colineales en su submuestra (desde la v0.7; antes se
+    descartaba). Esas columnas no tienen aristas en esa corrida."""
+
+    corrida: int
+    columnas: list[str]
     motivo: str
 
 
@@ -123,6 +133,8 @@ class ResultadoBootstrap:
     ejecucion: EjecucionBootstrap | None = None
     # Conocimiento previo aplicado en cada corrida (``conocimiento.ConocimientoEfectivo`` como diccionario).
     conocimiento: dict[str, Any] | None = None
+    # Corridas válidas en las que se quitaron columnas constantes o colineales de su submuestra (v0.7).
+    corridas_ajustadas: list[CorridaAjustada] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -246,6 +258,8 @@ class _ResultadoCorrida:
     sin_orientar: np.ndarray | None
     bidireccionales: int
     fallo: str | None
+    quitadas: tuple[str, ...] = ()
+    motivo_quitadas: str | None = None
 
 
 def submuestra(n: int, fraccion: float, semilla: int, corrida: int) -> np.ndarray:
@@ -255,6 +269,55 @@ def submuestra(n: int, fraccion: float, semilla: int, corrida: int) -> np.ndarra
     return np.sort(generador.choice(n, size=tamano, replace=False))
 
 
+# Rango numérico de la matriz de correlación: una columna cuyo residuo (tras proyectarla sobre las anteriores, en el
+# orden del pivoteo de QR) es menor que esta fracción de su norma se considera combinación lineal de las demás.
+TOLERANCIA_COLINEALIDAD = 1e-8
+
+
+def _constantes(datos: np.ndarray, variables: list[str]) -> list[str]:
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)
+        dispersion = np.nanstd(datos, axis=0)
+    return [v for v, d in zip(variables, dispersion) if not d > 0]
+
+
+def columnas_colineales(datos: np.ndarray, variables: list[str], protegida: str | None = None) -> list[str]:
+    """Columnas que son combinación lineal de las demás (las que hacen singular la matriz de correlación). QR con
+    pivoteo sobre los datos estandarizados (filas completas); ``protegida`` (el objetivo) se pone primero para que
+    nunca sea la que se quita."""
+    from scipy.linalg import qr
+
+    completas = datos[~np.isnan(datos).any(axis=1)]
+    if len(completas) < 2:
+        return []
+    z = (completas - completas.mean(axis=0)) / completas.std(axis=0)
+    orden = list(range(len(variables)))
+    if protegida in variables:
+        orden.remove(variables.index(protegida))
+        orden.insert(0, variables.index(protegida))
+    z = z[:, orden]
+    _, r, pivote = qr(z, mode="economic", pivoting=True)
+    diagonal = np.abs(np.diag(r))
+    rango = int(np.sum(diagonal > TOLERANCIA_COLINEALIDAD * max(diagonal[0], 1e-300))) if len(diagonal) else 0
+    dependientes = [variables[orden[j]] for j in pivote[rango:]]
+    if protegida in dependientes:  # el pivoteo eligió el objetivo: se quita, en cambio, la última de las demás
+        dependientes.remove(protegida)
+        dependientes.append(variables[orden[pivote[rango - 1]]])
+    return sorted(dependientes, key=variables.index)
+
+
+def _pc(datos, variables, configuracion, conocimiento):
+    from causallearn.search.ConstraintBased.PC import pc
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        return pc(
+            datos, configuracion.alpha, configuracion.prueba, stable=True,
+            background_knowledge=conocimiento, verbose=False, show_progress=False,
+            node_names=variables, max_k=configuracion.max_k,
+        )
+
+
 def ejecutar_corrida(
     matriz: np.ndarray,
     variables: list[str],
@@ -262,38 +325,48 @@ def ejecutar_corrida(
     configuracion: ConfiguracionPC,
     corrida: int,
     obligatorias: list[tuple[str, str]] | tuple = (),
+    objetivo: str | None = None,
 ) -> _ResultadoCorrida:
     """Ejecuta PC sobre la submuestra de la corrida ``corrida`` (función pura). ``prohibidos`` y ``obligatorias``
-    son el conocimiento previo (pares de nombres), aplicado dentro de PC."""
-    from causallearn.search.ConstraintBased.PC import pc
+    son el conocimiento previo (pares de nombres), aplicado dentro de PC.
 
+    Si en la submuestra hay columnas constantes, o la matriz de correlación es singular (columnas colineales), esas
+    columnas se dejan fuera **solo en esta corrida** (no tienen aristas en ella) y la corrida sigue siendo válida;
+    queda en ``quitadas``. Solo se descarta si el objetivo es constante o PC falla por otro motivo."""
     datos = matriz[submuestra(len(matriz), configuracion.fraccion_submuestra, configuracion.semilla, corrida)]
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore", RuntimeWarning)
-        dispersion = np.nanstd(datos, axis=0)
-    constantes = [v for v, s in zip(variables, dispersion) if not s > 0]
+    quitadas: list[str] = []
+    motivos: list[str] = []
+    constantes = _constantes(datos, variables)
+    if objetivo is not None and objetivo in constantes:
+        return _ResultadoCorrida(corrida, None, None, 0, f"el objetivo es constante en la submuestra ({objetivo})")
     if constantes:
-        return _ResultadoCorrida(
-            corrida, None, None, 0,
-            f"columna constante en la submuestra: {', '.join(constantes)}",
-        )
+        quitadas += constantes
+        motivos.append(f"constante en la submuestra: {', '.join(constantes)}")
     conocimiento = _con_conocimiento(prohibidos, obligatorias) if prohibidos or obligatorias else None
-    try:
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")
-            grafo = pc(
-                datos, configuracion.alpha, configuracion.prueba, stable=True,
-                background_knowledge=conocimiento, verbose=False, show_progress=False,
-                node_names=variables, max_k=configuracion.max_k,
-            )
-    except Exception as error:  # noqa: BLE001 - cualquier fallo de PC descarta la corrida
-        return _ResultadoCorrida(corrida, None, None, 0, f"{type(error).__name__}: {error}")
-    g = np.asarray(grafo.G.graph)
+    for intento in range(2):
+        usadas = [v for v in variables if v not in quitadas]
+        if len(usadas) < 2:
+            return _ResultadoCorrida(corrida, None, None, 0, "quedan menos de dos columnas no constantes en la submuestra")
+        indices = [variables.index(v) for v in usadas]
+        try:
+            grafo = _pc(datos[:, indices], usadas, configuracion, conocimiento)
+            break
+        except Exception as error:  # noqa: BLE001 - cualquier otro fallo de PC descarta la corrida
+            singular = "singular" in str(error).lower()
+            colineales = columnas_colineales(datos[:, indices], usadas, objetivo) if singular and intento == 0 else []
+            if not colineales:
+                return _ResultadoCorrida(corrida, None, None, 0, f"{type(error).__name__}: {error}")
+            quitadas += colineales
+            motivos.append(f"colineal con otras columnas en la submuestra: {', '.join(colineales)}")
+    n = len(variables)
+    g = np.zeros((n, n), dtype=int)
+    g[np.ix_(indices, indices)] = np.asarray(grafo.G.graph)
     dirigidas = ((g == -1) & (g.T == 1)).astype(np.int64)
     sin_orientar = ((g == -1) & (g.T == -1)).astype(np.int64)
     bidireccional = ((g == 1) & (g.T == 1)).astype(np.int64)
     return _ResultadoCorrida(
-        corrida, dirigidas, sin_orientar + bidireccional, int(np.triu(bidireccional, 1).sum()), None
+        corrida, dirigidas, sin_orientar + bidireccional, int(np.triu(bidireccional, 1).sum()), None,
+        tuple(sorted(quitadas, key=variables.index)), "; ".join(motivos) or None,
     )
 
 
@@ -302,17 +375,17 @@ def ejecutar_corrida(
 _TRABAJADOR: dict[str, Any] = {}
 
 
-def _inicializar_trabajador(matriz, variables, prohibidos, configuracion, obligatorias=()) -> None:
+def _inicializar_trabajador(matriz, variables, prohibidos, configuracion, obligatorias=(), objetivo=None) -> None:
     # Ctrl+C lo gestiona el proceso principal (activa la cancelación).
     signal.signal(signal.SIGINT, signal.SIG_IGN)
     _TRABAJADOR.update(matriz=matriz, variables=variables, prohibidos=prohibidos, configuracion=configuracion,
-                       obligatorias=obligatorias)
+                       obligatorias=obligatorias, objetivo=objetivo)
 
 
 def _corrida_en_trabajador(corrida: int) -> _ResultadoCorrida:
     return ejecutar_corrida(
         _TRABAJADOR["matriz"], _TRABAJADOR["variables"], _TRABAJADOR["prohibidos"],
-        _TRABAJADOR["configuracion"], corrida, _TRABAJADOR["obligatorias"],
+        _TRABAJADOR["configuracion"], corrida, _TRABAJADOR["obligatorias"], _TRABAJADOR.get("objetivo"),
     )
 
 
@@ -351,6 +424,7 @@ class _Estado:
         self.bidireccionales = 0
         self.completadas: set[int] = set()
         self.fallidas: dict[int, str] = {}
+        self.ajustadas: dict[int, tuple[list[str], str]] = {}
         self.tiempo_previo = 0.0
 
     def sumar(self, resultado: _ResultadoCorrida) -> None:
@@ -361,6 +435,8 @@ class _Estado:
         self.dirigidas += resultado.dirigidas
         self.sin_orientar += resultado.sin_orientar
         self.bidireccionales += resultado.bidireccionales
+        if resultado.quitadas:
+            self.ajustadas[resultado.corrida] = (list(resultado.quitadas), resultado.motivo_quitadas or "")
 
 
 def firma_analisis(
@@ -393,6 +469,7 @@ def _guardar_punto_control(ruta: Path, estado: _Estado, firma: str, variables: l
         "corridas_totales": total,
         "corridas_completadas": sorted(estado.completadas),
         "corridas_fallidas": [{"corrida": k, "motivo": m} for k, m in sorted(estado.fallidas.items())],
+        "corridas_ajustadas": [{"corrida": k, "columnas": c, "motivo": m} for k, (c, m) in sorted(estado.ajustadas.items())],
         "dirigidas": estado.dirigidas.tolist(),
         "sin_orientar": estado.sin_orientar.tolist(),
         "bidireccionales": estado.bidireccionales,
@@ -420,6 +497,7 @@ def _cargar_punto_control(ruta: Path, firma: str, n: int) -> _Estado:
     estado.bidireccionales = int(contenido["bidireccionales"])
     estado.completadas = set(contenido["corridas_completadas"])
     estado.fallidas = {f["corrida"]: f["motivo"] for f in contenido["corridas_fallidas"]}
+    estado.ajustadas = {a["corrida"]: (a["columnas"], a["motivo"]) for a in contenido.get("corridas_ajustadas", [])}
     estado.tiempo_previo = float(contenido["tiempo_acumulado_s"])
     return estado
 
@@ -512,12 +590,13 @@ def ejecutar_bootstrap(
         for corrida in corridas:
             if cancelado():
                 break
-            registrar(ejecutar_corrida(matriz, variables, prohibidos, configuracion, corrida, obligatorias))
+            registrar(ejecutar_corrida(matriz, variables, prohibidos, configuracion, corrida, obligatorias, datos.objetivo))
 
     ejecucion = _decidir_y_ejecutar(
         configuracion, pendientes, secuencial,
         lambda corridas: _en_paralelo(
-            matriz, variables, prohibidos, configuracion, corridas, registrar, cancelado, ejecutor, obligatorias
+            matriz, variables, prohibidos, configuracion, corridas, registrar, cancelado, ejecutor, obligatorias,
+            datos.objetivo,
         ),
         cancelado,
         al_decidir_modo,
@@ -544,6 +623,7 @@ def ejecutar_bootstrap(
         limites_discretizacion=limites,
         ejecucion=ejecucion,
         conocimiento=efectivo.a_diccionario(),
+        corridas_ajustadas=[CorridaAjustada(k, c, m) for k, (c, m) in sorted(estado.ajustadas.items())],
     )
 
 
@@ -645,6 +725,7 @@ def _en_paralelo(
     cancelado: Callable[[], bool],
     externo: Executor | None = None,
     obligatorias: list[tuple[str, str]] | tuple = (),
+    objetivo: str | None = None,
 ) -> None:
     """Como mucho ``procesos`` corridas en vuelo; revisa la cancelación cada 0,5 s.
 
@@ -657,13 +738,13 @@ def _en_paralelo(
         ejecutor = externo
 
         def tarea(corrida: int):
-            return ejecutor.submit(ejecutar_corrida, matriz, variables, prohibidos, configuracion, corrida, obligatorias)
+            return ejecutor.submit(ejecutar_corrida, matriz, variables, prohibidos, configuracion, corrida, obligatorias, objetivo)
     else:
         ejecutor = ProcessPoolExecutor(
             max_workers=procesos,
             mp_context=multiprocessing.get_context("spawn"),
             initializer=_inicializar_trabajador,
-            initargs=(matriz, variables, prohibidos, configuracion, obligatorias),
+            initargs=(matriz, variables, prohibidos, configuracion, obligatorias, objetivo),
         )
 
         def tarea(corrida: int):
@@ -770,6 +851,12 @@ def agregar_cuentas(
         advertencias.append(
             f"{len(resultado.corridas_fallidas)} corridas fallaron y se descartaron; las "
             f"frecuencias se calculan sobre {validas} corridas válidas."
+        )
+    if resultado.corridas_ajustadas:
+        columnas = sorted({c for a in resultado.corridas_ajustadas for c in a.columnas})
+        advertencias.append(
+            f"En {len(resultado.corridas_ajustadas)} corridas se dejaron fuera columnas constantes o colineales en su "
+            f"submuestra ({', '.join(columnas)}); en esas corridas no tienen aristas."
         )
     if resultado.bidireccionales:
         advertencias.append(

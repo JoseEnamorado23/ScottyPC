@@ -29,6 +29,26 @@ REJILLA_MU = tuple(float(v) for v in np.round(np.logspace(-3, -1, 9), 6))
 MARGEN_OBJETIVO = 0.1
 FRACCION_CAMBIO_MAXIMO = 0.25
 
+# --- Reglas de la prescripción ------------------------------------------------------------------
+# «v0.6»: el comportamiento de los artefactos de formato 1 a 3 y de las configuraciones guardadas antes de la
+# v0.7 (sin el campo ``reglas``): se conserva exactamente. «v0.7»: las reglas del modo automático (fase 4),
+# solo en configuraciones nuevas (``configuracion_por_defecto``) y en el formato 4 del artefacto.
+REGLAS_V06, REGLAS_V07 = "v0.6", "v0.7"
+REGLAS = (REGLAS_V06, REGLAS_V07)
+# Margen de seguridad δ por defecto (PROVISIONAL hasta que lo confirme el asesor): la meta efectiva es
+# min(meta pedida + δ, techo). Contra la verdad, con un confusor latente (v0.7 fase 4, ``docs/diagnostico_v07.md``):
+# permanencia con meta 0,80, éxito verdadero 37,8 % con δ = 0 y 48,3 % con δ = 0,10; banco B, 6,2 % y 30,5 %. Con
+# δ = 0,15 ya no mejora y casi la mitad de los casos cae a la meta pedida.
+# Solo se aplica a una meta fijada explícitamente: la meta por defecto (umbral ± MARGEN_OBJETIVO) ya incluye un
+# margen respecto del umbral de decisión (``margen_aplicado``).
+MARGEN_SEGURIDAD = 0.10
+# Techo de la meta efectiva en un objetivo binario (el mismo recorte que ``objetivo_por_defecto``).
+TECHO_PROBABILIDAD = 0.99
+# Rejilla inicial de μ de las reglas v0.7 (se amplía sola si el μ elegido queda en un borde; ver calibracion).
+# Con la pérdida lineal, μ es el «precio» máximo de un punto de probabilidad por unidad de cambio normalizada:
+# del orden de la pendiente ∂p/∂d, entre 10⁻³ y 1.
+REJILLA_MU_V07 = tuple(float(v) for v in np.round(np.logspace(-3, 0, 10), 6))
+
 
 @dataclass(frozen=True)
 class ObjetivoDeseado:
@@ -109,6 +129,15 @@ class ConfiguracionPrescripcion:
     # existir este campo los tienen en códigos («codigo»); ``migrar_limites`` los pasa a valores
     # originales sin cambiar su significado.
     unidades_limites: str = "original"
+    # Reglas con las que se prescribe (ver REGLAS_V06 / REGLAS_V07). Una configuración sin el campo es «v0.6».
+    reglas: str = REGLAS_V06
+    # δ: margen de seguridad sobre la meta pedida (solo con las reglas v0.7). En un objetivo binario, en
+    # probabilidad; en uno continuo, como fracción del rango de train del objetivo.
+    margen_seguridad: float = 0.0
+
+    @property
+    def v07(self) -> bool:
+        return self.reglas == REGLAS_V07
 
 
 @dataclass(frozen=True)
@@ -162,15 +191,63 @@ def rango_original(modelo: ModeloCausal, variable: str) -> tuple[float, float] |
     )
 
 
-def accion_por_defecto(modelo: ModeloCausal, variable: str) -> ConfiguracionAccion:
+def accion_por_defecto(modelo: ModeloCausal, variable: str, reglas: str = REGLAS_V06) -> ConfiguracionAccion:
     rango = rango_original(modelo, variable)
     if rango is None:
         return ConfiguracionAccion(variable)
     bajo, alto = rango
-    return ConfiguracionAccion(
-        variable, minimo=bajo, maximo=alto, cambio_maximo=round(FRACCION_CAMBIO_MAXIMO * (alto - bajo), 10),
-        paso=paso_por_defecto(modelo, variable),
-    )
+    paso = paso_por_defecto(modelo, variable)
+    cambio = FRACCION_CAMBIO_MAXIMO * (alto - bajo)
+    if reglas == REGLAS_V07:
+        cambio = max(cambio, salto_minimo(modelo, variable, paso))
+    return ConfiguracionAccion(variable, minimo=bajo, maximo=alto, cambio_maximo=round(cambio, 10), paso=paso)
+
+
+def _valores_ordinal(modelo: ModeloCausal, variable: str) -> list[float]:
+    """Valores originales de los niveles de una ordinal, en orden de nivel."""
+    return [v for v, _ in sorted(modelo.unidades.niveles_ordinal(variable), key=lambda n: n[1])]
+
+
+def salto_minimo(modelo: ModeloCausal, variable: str, paso: float | None) -> float:
+    """Cambio que garantiza al menos un paso desde cualquier valor (reglas v0.7).
+
+    Ordinal: el mayor salto entre dos niveles consecutivos (con niveles equiespaciados, un nivel). Numérica con
+    ``paso``: un paso. Continua libre: 0 (no hay rejilla que la congele). Con el 25 % del rango esto da, en
+    pasos, ``max(1, piso(0,25 · (niveles − 1)))``: el mismo 25 % de siempre donde cabe un paso entero y uno solo
+    donde antes no cabía ninguno (Asistencia 0–3: 0,75 → 1; Preparación 0–2: 0,5 → 1)."""
+    if modelo.unidades.control(variable) == ORDINAL:
+        valores = _valores_ordinal(modelo, variable)
+        saltos = [abs(b - a) for a, b in zip(valores, valores[1:])]
+        return max(saltos) if saltos else 0.0
+    return float(paso) if paso else 0.0
+
+
+def variables_congeladas(modelo: ModeloCausal, c: ConfiguracionPrescripcion) -> dict[str, str]:
+    """Variables prescriptivas permitidas que no se pueden mover desde ningún valor: variable → motivo en lenguaje
+    claro. Una variable congelada nunca aparece en las recomendaciones; con las reglas v0.7 el valor por defecto no
+    congela ninguna (ver ``salto_minimo``), así que solo pasa con límites puestos a mano."""
+    salida: dict[str, str] = {}
+    for v in variables_prescriptivas(modelo, c.modificables).prescriptivas:
+        a = c.acciones.get(v)
+        if a is None or not a.permitida:
+            continue
+        control = modelo.unidades.control(v) if v not in modelo.unidades.grupos else GRUPO
+        if a.minimo is not None and a.maximo is not None and a.maximo - a.minimo <= 1e-12 and control in (NUMERICA, ORDINAL):
+            salida[v] = f"el mínimo y el máximo son iguales ({a.minimo:g}): no hay a dónde moverla"
+            continue
+        if a.cambio_maximo is None:
+            continue
+        if control == ORDINAL:
+            valores = _valores_ordinal(modelo, v)
+            saltos = [abs(y - x) for x, y in zip(valores, valores[1:])]
+            if saltos and a.cambio_maximo < min(saltos) - 1e-9:
+                salida[v] = (
+                    f"el cambio máximo ({a.cambio_maximo:g}) es menor que la distancia entre dos niveles "
+                    f"({min(saltos):g}): no puede pasar a ningún otro nivel"
+                )
+        elif control == NUMERICA and a.paso and a.cambio_maximo < a.paso - 1e-9:
+            salida[v] = f"el cambio máximo ({a.cambio_maximo:g}) es menor que un paso ({a.paso:g}): no puede cambiar"
+    return salida
 
 
 def paso_por_defecto(modelo: ModeloCausal, variable: str) -> float | None:
@@ -206,14 +283,67 @@ def objetivo_por_defecto(modelo: ModeloCausal) -> ObjetivoDeseado:
     return ObjetivoDeseado(SUBIR, float(mediana + MARGEN_OBJETIVO * rango))
 
 
-def configuracion_por_defecto(modelo: ModeloCausal, modificables: list[str]) -> ConfiguracionPrescripcion:
+def es_meta_por_defecto(modelo: ModeloCausal, objetivo: ObjetivoDeseado) -> bool:
+    """La meta es la de ``objetivo_por_defecto`` (misma dirección, clase y valor, a 1e-9 relativo): umbral ± 0,1 en
+    un objetivo binario, mediana + 0,1·rango en uno continuo. Una meta escrita a mano con exactamente ese valor
+    cuenta como la de por defecto."""
+    defecto = objetivo_por_defecto(modelo)
+    return (
+        objetivo.direccion == defecto.direccion
+        and (not modelo.binario or int(objetivo.clase_positiva) == int(defecto.clase_positiva))
+        and abs(float(objetivo.valor) - defecto.valor) <= 1e-9 * max(1.0, abs(defecto.valor))
+    )
+
+
+def margen_aplicado(modelo: ModeloCausal, configuracion: ConfiguracionPrescripcion) -> float:
+    """δ que de verdad se aplica: el de la configuración (reglas v0.7), salvo con la meta por defecto, que ya incluye
+    un margen respecto del umbral (entonces 0)."""
+    if not configuracion.v07 or configuracion.margen_seguridad <= 0:
+        return 0.0
+    return 0.0 if es_meta_por_defecto(modelo, configuracion.objetivo) else float(configuracion.margen_seguridad)
+
+
+def configuracion_por_defecto(
+    modelo: ModeloCausal, modificables: list[str], reglas: str = REGLAS_V07,
+) -> ConfiguracionPrescripcion:
+    """Configuración nueva, con las reglas vigentes (v0.7). ``reglas = REGLAS_V06`` da la de antes de la v0.7."""
     variables = variables_prescriptivas(modelo, modificables)
+    extra: dict[str, Any] = {}
+    if reglas == REGLAS_V07:
+        extra = {"reglas": REGLAS_V07, "margen_seguridad": MARGEN_SEGURIDAD, "rejilla_mu": list(REJILLA_MU_V07)}
     return ConfiguracionPrescripcion(
         modificables=list(modificables),
         objetivo=objetivo_por_defecto(modelo),
-        acciones={v: accion_por_defecto(modelo, v) for v in variables.prescriptivas},
+        acciones={v: accion_por_defecto(modelo, v, reglas) for v in variables.prescriptivas},
         supuestos={v: Supuestos() for v in variables.prescriptivas},
+        **extra,
     )
+
+
+def usa_reglas_anteriores(configuracion: ConfiguracionPrescripcion) -> bool:
+    """La configuración se guardó antes de la v0.7 (o con sus reglas): la app muestra un aviso discreto."""
+    return not configuracion.v07
+
+
+def actualizar_reglas(modelo: ModeloCausal, configuracion: ConfiguracionPrescripcion) -> ConfiguracionPrescripcion:
+    """Pasa una configuración guardada con las reglas anteriores a las v0.7 sin perder lo que fijó una persona:
+    conserva el objetivo, las modificables, los supuestos, μ si es manual, el optimizador y cada acción, salvo el
+    cambio máximo que era exactamente el valor por defecto anterior (25 % del rango), que pasa al nuevo (al menos
+    un paso). Si μ era automático, usa la rejilla nueva; el margen de seguridad toma su valor por defecto."""
+    configuracion, _ = migrar_limites(modelo, configuracion)
+    if configuracion.v07:
+        return configuracion
+    acciones = {}
+    for v, a in configuracion.acciones.items():
+        vieja = accion_por_defecto(modelo, v, REGLAS_V06)
+        nueva = accion_por_defecto(modelo, v, REGLAS_V07)
+        if a.cambio_maximo is not None and vieja.cambio_maximo is not None and abs(a.cambio_maximo - vieja.cambio_maximo) <= 1e-9:
+            a = replace(a, cambio_maximo=nueva.cambio_maximo)
+        acciones[v] = a
+    cambios: dict[str, Any] = {"reglas": REGLAS_V07, "margen_seguridad": MARGEN_SEGURIDAD, "acciones": acciones}
+    if configuracion.mu == AUTOMATICO and list(configuracion.rejilla_mu) == list(REJILLA_MU):
+        cambios["rejilla_mu"] = list(REJILLA_MU_V07)
+    return replace(configuracion, **cambios)
 
 
 def completar(modelo: ModeloCausal, configuracion: ConfiguracionPrescripcion) -> ConfiguracionPrescripcion:
@@ -222,7 +352,9 @@ def completar(modelo: ModeloCausal, configuracion: ConfiguracionPrescripcion) ->
     valores originales los límites de las ordinales de una configuración antigua."""
     configuracion, _ = migrar_limites(modelo, configuracion)
     prescriptivas = variables_prescriptivas(modelo, configuracion.modificables).prescriptivas
-    acciones = {v: configuracion.acciones.get(v) or accion_por_defecto(modelo, v) for v in prescriptivas}
+    acciones = {
+        v: configuracion.acciones.get(v) or accion_por_defecto(modelo, v, configuracion.reglas) for v in prescriptivas
+    }
     supuestos = {v: configuracion.supuestos.get(v) or Supuestos() for v in prescriptivas}
     return replace(configuracion, acciones=acciones, supuestos=supuestos)
 
@@ -372,6 +504,7 @@ def configuracion_desde_diccionario(datos: dict[str, Any]) -> ConfiguracionPresc
     }
     resto = {k: v for k, v in datos.items() if k not in ("objetivo", "acciones", "supuestos")}
     resto.setdefault("unidades_limites", LIMITES_CODIGO)  # las configuraciones antiguas no traen el campo
+    resto.setdefault("reglas", REGLAS_V06)  # ni las reglas: se prescribe como antes de la v0.7
     if problemas:
         raise ErrorConfiguracionPrescripcion(problemas)
     configuracion = _construir(
@@ -402,6 +535,12 @@ def problemas_configuracion(modelo: ModeloCausal, c: ConfiguracionPrescripcion) 
         problemas.append(ProblemaConfiguracion("rejilla_mu", "La rejilla de μ necesita valores positivos."))
     if not 0 < c.exito_calibracion <= 1:
         problemas.append(ProblemaConfiguracion("exito_calibracion", "Debe estar entre 0 y 1."))
+    if c.reglas not in REGLAS:
+        problemas.append(ProblemaConfiguracion("reglas", "Debe ser 'v0.6' o 'v0.7'."))
+    if isinstance(c.margen_seguridad, bool) or not isinstance(c.margen_seguridad, (int, float)) or not 0 <= c.margen_seguridad < 1:
+        problemas.append(ProblemaConfiguracion("margen_seguridad", "El margen de seguridad debe estar entre 0 y 1."))
+    elif c.margen_seguridad > 0 and not c.v07:
+        problemas.append(ProblemaConfiguracion("margen_seguridad", "El margen de seguridad solo existe con las reglas 'v0.7'."))
     prescriptivas = set(variables_prescriptivas(modelo, c.modificables).prescriptivas)
     for v, a in c.acciones.items():
         campo = f"acciones.{v}"

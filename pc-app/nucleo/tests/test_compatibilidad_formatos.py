@@ -1,4 +1,4 @@
-"""Compatibilidad de los formatos 1, 2 y 3 del artefacto durante toda la v0.7.
+"""Compatibilidad de los formatos 1, 2 y 3 del artefacto durante toda la v0.7 (y del 4, congelado al cerrarla).
 
 Los fixtures (``tests/fixtures/formatos``) se exportaron con los tags que producían cada formato (v0.5.0,
 v0.5.2 y v0.6.2) sobre datos sintéticos, y ``esperado.json`` guarda lo que respondía el núcleo de v0.6.2
@@ -102,3 +102,41 @@ def test_el_golden_de_formato_2_trae_valores_fuera_de_la_rejilla_del_paso_inform
     assert art.controles.control("Horas").paso == 1
     valores = [a["despues"] for c in art.golden["casos"] for a in c["prescribir"]["acciones"] if a["variable"] == "Horas"]
     assert any(abs(v - round(v)) > 1e-3 for v in valores)
+
+
+# --- Formato 4 (congelado al cerrar la v0.7) ----------------------------------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def formato4():
+    esperado4 = json.loads((CARPETA / "esperado_formato4.json").read_text(encoding="utf-8"))
+    return cargar_artefacto(CARPETA / "formato4.scotty"), esperado4
+
+
+def test_formato4_carga_golden_y_campos_opcionales(formato4):
+    art, esperado4 = formato4
+    assert art.manifest.version_formato == 4
+    assert art.informe_carga.tipo == esperado4["informe_carga"]
+    assert art.registro_decisiones is not None and art.registro_decisiones.decisiones
+    assert art.configuracion.reglas == "v0.7" and art.configuracion.margen_seguridad > 0
+    assert art.receta.decisiones.conocimiento_previo is not None
+    assert art.calibracion["reglas"] == "v0.7" and all("costo_medio" in p for p in art.calibracion["rejilla"])
+    assert _normalizado(art.calidad) == esperado4["calidad"]
+    informe = verificar_golden(art)
+    assert {
+        "correcto": informe.correcto, "casos": informe.casos, "casos_identicos": informe.casos_identicos,
+        "casos_equivalentes": informe.casos_equivalentes, "casos_fallidos": informe.casos_fallidos,
+    } == esperado4["golden"]
+    assert _normalizado(art.controles.a_diccionario()) == esperado4["controles"]
+
+
+def test_formato4_resultados_identicos_en_una_muestra(formato4):
+    art, esperado4 = formato4
+    _comparar(art, esperado4["resultados"], MUESTRA)
+    assert "metas" in next(r for r in esperado4["resultados"] if r["origen"] == "golden[0]")["prescribir"]
+
+
+@pytest.mark.lento
+def test_formato4_resultados_identicos_en_todas_las_filas(formato4):
+    art, esperado4 = formato4
+    _comparar(art, esperado4["resultados"], [r["origen"] for r in esperado4["resultados"]])

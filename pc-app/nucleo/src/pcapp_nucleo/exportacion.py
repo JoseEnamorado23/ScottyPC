@@ -115,6 +115,7 @@ def resultado_a_diccionario(
             "validas": resultado.corridas_validas,
             "fallidas": a_diccionario_serializable(resultado.corridas_fallidas),
             "completo": resultado.completo,
+            **({"ajustadas": a_diccionario_serializable(resultado.corridas_ajustadas)} if resultado.corridas_ajustadas else {}),
         },
         "tiempo_s": resultado.tiempo_s,
         "ejecucion": a_diccionario_serializable(resultado.ejecucion),

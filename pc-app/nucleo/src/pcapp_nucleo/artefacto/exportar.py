@@ -86,6 +86,7 @@ class ResultadoExportacion:
     ruta: Path
     advertencias: list[f.AdvertenciaManifest]
     comparacion: dict[str, Any] | None = None  # comparación informativa con el flujo de Scotty PC
+    calidad: dict[str, Any] | None = None  # el resumen de calidad (calidad.json)
 
 
 # --- Lectura de un proyecto de Scotty PC ---------------------------------------------------------------
@@ -550,6 +551,7 @@ def _ruta_destino(destino: Path, proyecto: ProyectoParaExportar, version: int | 
 def exportar_artefacto_completo(
     proyecto: ProyectoParaExportar | str | Path, destino: str | Path,
     progreso: Callable[[int, int, str], None] | None = None, cancelacion: Any = None,
+    ejecutor: Any = None, comparar: bool = True,
 ) -> ResultadoExportacion:
     """Exporta ``proyecto`` (objetos o carpeta) a ``destino`` y devuelve la ruta, las advertencias y la
     comparación informativa con el flujo de Scotty PC.
@@ -603,6 +605,14 @@ def exportar_artefacto_completo(
         f.EVALUACION: _json_bytes(evaluacion),
         f.REGISTRO_DECISIONES: _json_bytes((proyecto.registro_decisiones or f.RegistroDecisiones({}, [])).a_diccionario()),
     }
+    from pcapp_nucleo.calidad import resumen_calidad
+
+    calidad = resumen_calidad(
+        modelo=v.modelo, configuracion=v.configuracion, train=v.train, evaluacion_modelo=proyecto.evaluacion_modelo,
+        evaluacion_prescriptor=vigente[1] if vigente else None, calibracion=proyecto.prescripcion.get("calibracion"),
+        registro=proyecto.registro_decisiones,
+    ).a_diccionario()
+    contenidos[f.CALIDAD] = _json_bytes(calidad)
     resumen = _resumen_evaluacion(proyecto.evaluacion_modelo, vigente)
     provisional = _manifest(proyecto, v, contenidos, resumen, advertencias, None)
     comprobar()
@@ -616,6 +626,7 @@ def exportar_artefacto_completo(
     casos_golden = golden.generar_golden(
         art, proyecto.original, v.test,
         progreso=lambda hechos, n: avisar(3 + hechos, total, f"Casos de verificación {hechos}/{n}"), cancelacion=cancelacion,
+        ejecutor=ejecutor,
     )
     contenidos[f.GOLDEN] = _json_bytes(casos_golden)
     manifest = _manifest(proyecto, v, contenidos, resumen, advertencias, golden.sha256_golden(casos_golden))
@@ -625,20 +636,21 @@ def exportar_artefacto_completo(
     comprobar()
     try:
         final = cargar_artefacto(datos)
-        informe = golden.verificar_golden(final)
+        informe = golden.verificar_golden(final, ejecutor=ejecutor)
     except ErrorArtefacto as error:
         raise ErrorExportacion(f"El artefacto exportado no se puede cargar: {error}") from error
     if not informe.correcto:
         raise ErrorExportacion(
             "El artefacto exportado no reproduce su propio golden: " + "; ".join(informe.diferencias[:3]), informe.diferencias,
         )
-    comparacion = golden.comparar_con_scotty_pc(final, v.test, casos_golden)
+    # Informativa y cara (prescribe otra vez cada caso del golden): se puede omitir (la evaluación rápida de entrenar).
+    comparacion = golden.comparar_con_scotty_pc(final, v.test, casos_golden) if comparar else None
 
     temporal = ruta.with_name(ruta.name + ".tmp")
     temporal.write_bytes(datos)
     temporal.replace(ruta)
     avisar(total, total, "Listo")
-    return ResultadoExportacion(ruta, advertencias, comparacion)
+    return ResultadoExportacion(ruta, advertencias, comparacion, calidad)
 
 
 def exportar_artefacto(

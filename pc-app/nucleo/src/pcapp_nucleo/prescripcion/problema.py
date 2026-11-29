@@ -315,12 +315,23 @@ class ProblemaPrescripcion:
         self.direccion = objetivo.direccion  # explícita (la elige el usuario), sin heurística
         # Binario: p es la probabilidad de la clase de interés (clase_positiva).
         self.clase_positiva = int(objetivo.clase_positiva) if modelo.binario else 1
+        self.v07 = configuracion.v07
         if modelo.binario:
             self.deseado, self.escala_objetivo = float(objetivo.valor), 1.0
         else:
             info = modelo.info_variables[modelo.objetivo]
             self.deseado = modelo.unidades.a_preparada(modelo.objetivo, objetivo.valor)
             self.escala_objetivo = max(info["maximo"] - info["minimo"], 1e-12)
+        # Meta pedida (la de la configuración) y meta efectiva (la que se optimiza). Son iguales salvo con las reglas
+        # v0.7 y un margen de seguridad δ > 0: entonces efectiva = min(pedida + δ, techo) (o max(pedida − δ, piso)).
+        self.deseado_pedido = self.deseado
+        # Con la meta por defecto no hay δ: ya incluye un margen respecto del umbral (``margen_aplicado``).
+        from pcapp_nucleo.prescripcion.configuracion import margen_aplicado
+
+        self.margen = margen_aplicado(modelo, configuracion)
+        if self.margen > 0:
+            self.deseado = meta_efectiva(modelo, self.deseado, self.direccion, self.margen)
+        self.tolerancia_exito = TOLERANCIA_EXITO if self.v07 else TOLERANCIA_EXITO_V06
 
     # --- Espacio de acciones -----------------------------------------------------------------
 
@@ -343,6 +354,17 @@ class ProblemaPrescripcion:
         copia.__dict__.update(self.__dict__)
         copia.mu = float(mu)
         return copia
+
+    def con_meta_pedida(self) -> ProblemaPrescripcion:
+        """El mismo problema optimizando la meta pedida (la caída cuando la efectiva no se alcanza)."""
+        copia = self.con_mu(self.mu)
+        copia.deseado = self.deseado_pedido
+        return copia
+
+    @property
+    def con_margen(self) -> bool:
+        """La meta efectiva es distinta de la pedida."""
+        return abs(self.deseado - self.deseado_pedido) > 1e-15
 
     # --- Evaluación --------------------------------------------------------------------------
 
@@ -390,11 +412,58 @@ class ProblemaPrescripcion:
         ) if self.discretas else 0.0
         return self.mu * (continua + discreta)
 
+    def parte_suave(self, p: np.ndarray) -> np.ndarray:
+        """Término de la brecha de la pérdida.
+
+        v0.6: max(0, brecha)². Su gradiente (2·brecha·∂p/∂d) se anula cerca del umbral y el umbral proximal
+        μ·costo deja la acción en cero: los casos cercanos a la meta no recibían ninguna acción con μ > 0.
+        v0.7: max(0, brecha + tolerancia), lineal: el gradiente es ∂p/∂d aunque falte muy poco, y una acción se
+        usa si su efecto por unidad de costo supera μ (μ es el precio máximo de la mejora)."""
+        brecha = self.brecha(p)
+        if self.v07:
+            return np.maximum(0.0, brecha + self.tolerancia_exito)
+        return np.maximum(0.0, brecha) ** 2
+
     def perdida(self, D: np.ndarray, estados: np.ndarray, suave: bool = True) -> tuple[np.ndarray, np.ndarray]:
         """(pérdida, p) de cada fila."""
         D, estados = self.matrices(D, estados)
         p = self.p(D, estados, suave)
-        return np.maximum(0.0, self.brecha(p)) ** 2 + self.penalizacion(D, estados), p
+        return self.parte_suave(p) + self.penalizacion(D, estados), p
 
     def alcanzado(self, p: float) -> bool:
-        return float(self.brecha(np.array([p]))[0]) <= 1e-12
+        """Alcanza la meta que se optimiza (la efectiva). v0.7: la supera por la tolerancia de éxito."""
+        return float(self.brecha(np.array([p]))[0]) <= -self.tolerancia_exito if self.v07 else (
+            float(self.brecha(np.array([p]))[0]) <= TOLERANCIA_EXITO_V06
+        )
+
+    def alcanza_pedida(self, p: float) -> bool:
+        """Alcanza la meta pedida (con la misma tolerancia)."""
+        diferencia = (self.deseado_pedido - p) if self.direccion == SUBIR else (p - self.deseado_pedido)
+        brecha = diferencia / self.escala_objetivo
+        return brecha <= -self.tolerancia_exito if self.v07 else brecha <= TOLERANCIA_EXITO_V06
+
+
+# Éxito con margen numérico (reglas v0.7): la predicción debe superar la meta por 1e-4 (en probabilidad, o en
+# fracción del rango de un objetivo continuo). Es 100 veces más que la diferencia entre plataformas que admite el
+# golden en `despues` (≈ 1e-6 por la amplificación de 1 ULP) y 100 veces menos que una centésima de probabilidad:
+# ninguna solución cuenta como éxito por estar justo en la frontera. v0.6: brecha ≤ 1e-12 (en la frontera).
+TOLERANCIA_EXITO = 1e-4
+TOLERANCIA_EXITO_V06 = 1e-12
+
+
+def meta_efectiva(modelo: ModeloCausal, deseado: float, direccion: str, margen: float) -> float:
+    """Meta efectiva en unidades preparadas: la pedida desplazada por δ hacia la mejora, sin pasar del techo
+    (0,99 en probabilidad; percentil 99 de train en un objetivo continuo) ni del piso (0,01; percentil 1). Si la
+    meta pedida ya está más allá del techo, la efectiva es la pedida."""
+    from pcapp_nucleo.prescripcion.configuracion import TECHO_PROBABILIDAD
+
+    if modelo.binario:
+        techo, piso, desplazamiento = TECHO_PROBABILIDAD, 1.0 - TECHO_PROBABILIDAD, margen
+    else:
+        info = modelo.info_variables[modelo.objetivo]
+        techo = info.get("percentil_99", info["maximo"])
+        piso = info.get("percentil_01", info["minimo"])
+        desplazamiento = margen * (info["maximo"] - info["minimo"])
+    if direccion == SUBIR:
+        return max(deseado, min(deseado + desplazamiento, techo))
+    return min(deseado, max(deseado - desplazamiento, piso))

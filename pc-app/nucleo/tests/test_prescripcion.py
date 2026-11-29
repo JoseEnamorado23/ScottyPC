@@ -45,8 +45,10 @@ def construir(df, objetivo, aristas, configuracion_causal=None, **decisiones):
     return datos, modelo_desde_diccionario(modelo_json)
 
 
-def configuracion(modelo, modificables, direccion="bajar", valor=0.3, **acciones):
-    c = configuracion_por_defecto(modelo, modificables)
+def configuracion(modelo, modificables, direccion="bajar", valor=0.3, reglas="v0.6", **acciones):
+    """Por defecto con las reglas v0.6 (las de los artefactos de formato 1 a 3): estas pruebas fijan su
+    comportamiento. Las reglas v0.7 se prueban en ``test_prescripcion_v07.py``."""
+    c = configuracion_por_defecto(modelo, modificables, reglas)
     c = replace(c, objetivo=ObjetivoDeseado(direccion, valor))
     if acciones:
         c = replace(c, acciones={**c.acciones, **{v: replace(c.acciones[v], **a) for v, a in acciones.items()}})

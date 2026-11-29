@@ -141,24 +141,83 @@ def calcular_caso(art: Artefacto, fila: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _calcular_bloque(datos: bytes, rtol: float, atol: float, filas: list[dict[str, Any]]) -> list[Any]:
+    """En un proceso de trabajo: carga el artefacto una vez y calcula los casos de ``filas``. Un caso que falla
+    devuelve ``("error", tipo, mensaje)`` (las excepciones no siempre se pueden serializar)."""
+    from pcapp_nucleo.artefacto.cargar import cargar_artefacto
+
+    art = cargar_artefacto(datos, permitir_sin_golden=True, rtol=rtol, atol=atol)
+    salida: list[Any] = []
+    for fila in filas:
+        try:
+            salida.append(calcular_caso(art, fila))
+        except Exception as error:  # noqa: BLE001 - se informa como diferencia del caso
+            salida.append(("error", type(error).__name__, str(error)))
+    return salida
+
+
+def calcular_casos(
+    art: Artefacto, filas: list[dict[str, Any]], ejecutor: Any = None,
+    progreso: Callable[[int, int], None] | None = None, cancelacion: Any = None,
+) -> list[Any]:
+    """``calcular_caso`` de cada fila, en orden. Con ``ejecutor``, en bloques repartidos entre sus procesos (cada uno
+    carga el artefacto una vez); el resultado es el mismo que en serie. Un caso que falla da
+    ``("error", tipo, mensaje)``."""
+    def cancelado() -> bool:
+        return cancelacion is not None and cancelacion.is_set()
+
+    def cancelar() -> None:
+        from pcapp_nucleo.artefacto.exportar import ExportacionCancelada
+
+        raise ExportacionCancelada()
+
+    avisar = progreso or (lambda *_: None)
+    if ejecutor is None:
+        salida: list[Any] = []
+        for fila in filas:
+            if cancelado():
+                cancelar()
+            try:
+                salida.append(calcular_caso(art, fila))
+            except Exception as error:  # noqa: BLE001
+                salida.append(("error", type(error).__name__, str(error)))
+            avisar(len(salida), len(filas))
+        return salida
+    from pcapp_nucleo.recursos import ejecutar_en_ventana, trabajadores_de
+
+    tamano = max(1, math.ceil(len(filas) / trabajadores_de(ejecutor)))
+    bloques = [filas[i:i + tamano] for i in range(0, len(filas), tamano)]
+    resultados: list[list[Any] | None] = [None] * len(bloques)
+    hechos = 0
+
+    def terminado(i: int, resultado: list[Any]) -> None:
+        nonlocal hechos
+        resultados[i] = resultado
+        hechos += len(resultado)
+        avisar(hechos, len(filas))
+
+    argumentos = [(art._datos, art.informe_carga.rtol, art.informe_carga.atol, bloque) for bloque in bloques]
+    if not ejecutar_en_ventana(ejecutor, _calcular_bloque, argumentos, terminado, cancelado):
+        cancelar()
+    return [r for bloque in resultados for r in bloque]
+
+
 def generar_golden(
     art: Artefacto, original: pd.DataFrame, test: pd.DataFrame,
-    progreso: Callable[[int, int], None] | None = None, cancelacion: Any = None,
+    progreso: Callable[[int, int], None] | None = None, cancelacion: Any = None, ejecutor: Any = None,
 ) -> dict[str, Any]:
-    """Casos golden de ``art`` a partir del dataset original y de las filas de test (preparadas)."""
+    """Casos golden de ``art`` a partir del dataset original y de las filas de test (preparadas). Con ``ejecutor``,
+    los casos se calculan repartidos entre sus procesos (mismo resultado)."""
     indices = seleccionar_indices(art, test)
     if not indices:
         raise ErrorGolden("No hay filas de test para armar los casos de verificación.")
+    filas = [fila_original(art, original, indice) for indice in indices]
+    calculados = calcular_casos(art, filas, ejecutor, progreso, cancelacion)
     casos = []
-    for hechos, indice in enumerate(indices):
-        if cancelacion is not None and cancelacion.is_set():
-            from pcapp_nucleo.artefacto.exportar import ExportacionCancelada
-
-            raise ExportacionCancelada()
-        fila = fila_original(art, original, indice)
-        casos.append({"indice_test": indice, "fila_original": fila, **calcular_caso(art, fila)})
-        if progreso:
-            progreso(hechos + 1, len(indices))
+    for indice, fila, calculado in zip(indices, filas, calculados):
+        if isinstance(calculado, tuple):
+            raise ErrorGolden(f"El caso {indice} no se pudo calcular: {calculado[1]}: {calculado[2]}")
+        casos.append({"indice_test": indice, "fila_original": fila, **calculado})
     return a_diccionario_serializable({"version_formato": f.VERSION_FORMATO, "casos": casos})
 
 
@@ -246,7 +305,8 @@ def _alcanzado_exacto(art: Artefacto, fila: dict[str, Any], obtenido: dict[str, 
         if accion is not None:
             estados[j] = next(i for i, e in enumerate(a.etiquetas) if _igual(e, accion["despues"]))
     p = float(problema.p([D], [estados])[0])
-    return float(problema.brecha(np.array([p]))[0]) <= 1e-9
+    # Contra la meta PEDIDA (la de ``alcanzado``); en los formatos 1 a 3 es la única meta.
+    return float(problema.con_meta_pedida().brecha(np.array([p]))[0]) <= 1e-9
 
 
 def _validar_solucion(art: Artefacto, fila: dict[str, Any], obtenido: dict[str, Any], ruta: str, diferencias: list[str]) -> None:
@@ -341,15 +401,20 @@ def _campo_de(diferencia: str) -> str:
     return re.sub(r"\[[^\]]*\]", "[]", coincidencia.group(1)) if coincidencia else "error"
 
 
+class _CasoFallido(Exception):
+    """Un caso que falló en un proceso de trabajo (el mensaje ya trae el tipo del error)."""
+
+
 def verificar_golden(
     art: Artefacto, *, costo_relativo: float = COSTO_RELATIVO, despues_absoluto: float = DESPUES_ABSOLUTO,
-    cambio_relativo_rango: float = CAMBIO_RELATIVO_RANGO,
+    cambio_relativo_rango: float = CAMBIO_RELATIVO_RANGO, ejecutor: Any = None,
 ) -> InformeGolden:
     """Recalcula los casos golden con la API del artefacto y los compara con lo guardado.
 
     ``predecir`` y ``contrafactual``: exacto en lo discreto y 1e-9 en los números. ``prescribir``: idéntico (como
     antes) o equivalente dentro de las tolerancias (``costo_relativo``, ``despues_absoluto``,
-    ``cambio_relativo_rango``) con una solución recalculada válida; ver el docstring del módulo.
+    ``cambio_relativo_rango``) con una solución recalculada válida; ver el docstring del módulo. Con ``ejecutor``,
+    los casos se recalculan repartidos entre sus procesos (mismo resultado).
     """
     golden = art.golden
     if golden is None or not golden.get("casos"):
@@ -360,13 +425,22 @@ def verificar_golden(
     maximo = [0.0]
     distintos, trayectorias, campos = [], [], {}
     identicos = equivalentes = 0
-    for caso in golden["casos"]:
+    previos = calcular_casos(art, [c["fila_original"] for c in golden["casos"]], ejecutor) if ejecutor is not None else None
+    for posicion, caso in enumerate(golden["casos"]):
         indice = caso["indice_test"]
         antes = len(diferencias)
         resumen: dict[str, float] = {}
         resultado = IDENTICA
         try:
-            obtenido = calcular_caso(art, caso["fila_original"])
+            obtenido = previos[posicion] if previos is not None else calcular_caso(art, caso["fila_original"])
+            if isinstance(obtenido, tuple):
+                raise _CasoFallido(f"{obtenido[1]}: {obtenido[2]}")
+        except _CasoFallido as error:
+            diferencias.append(f"caso {indice}: {error}")
+            distintos.append(indice)
+            campos.setdefault("error", []).append(indice)
+            trayectorias.append({"indice_test": indice, "resultado": FALLIDA})
+            continue
         except Exception as error:  # un caso que falla es una diferencia, no un fallo de la verificación
             diferencias.append(f"caso {indice}: {type(error).__name__}: {error}")
             distintos.append(indice)

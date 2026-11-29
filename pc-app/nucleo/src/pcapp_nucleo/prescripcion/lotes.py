@@ -24,7 +24,7 @@ from scipy.stats import binomtest
 from pcapp_nucleo.causal.contrafactuales import caso_desde_test
 from pcapp_nucleo.causal.modelo import ModeloCausal, modelo_desde_diccionario
 from pcapp_nucleo.prescripcion.configuracion import (
-    GENETICO, GRADIENTE, ConfiguracionPrescripcion, configuracion_desde_diccionario, rango_original,
+    GENETICO, GRADIENTE, ConfiguracionPrescripcion, configuracion_desde_diccionario, rango_original, salto_minimo,
 )
 from pcapp_nucleo.prescripcion.comparador import (
     TEXTO_COMPARADOR, MetodoComparado, ResumenEvidencia, comparar_caso, medias_exitosos, resumir_comparador,
@@ -134,7 +134,7 @@ def que_no_cumplen(modelo: ModeloCausal, filas: pd.DataFrame, configuracion: Con
     for indice in filas.index:
         caso = caso_desde_test(modelo, filas, int(indice))
         problema = ProblemaPrescripcion(modelo, caso, configuracion, 0.0)
-        if not problema.alcanzado(float(problema.p([np.zeros(problema.k)], [problema.actual])[0])):
+        if not problema.alcanza_pedida(float(problema.p([np.zeros(problema.k)], [problema.actual])[0])):
             conservar.append(indice)
     return filas.loc[conservar]
 
@@ -146,17 +146,39 @@ def _con_cambio_maximo(modelo: ModeloCausal, c: ConfiguracionPrescripcion, fracc
     acciones = {}
     for v, a in c.acciones.items():
         rango = rango_original(modelo, v)
-        acciones[v] = replace(a, cambio_maximo=fraccion * (rango[1] - rango[0])) if rango else a
+        cambio = fraccion * (rango[1] - rango[0]) if rango else None
+        if cambio is not None and c.v07:  # con las reglas v0.7, al menos un paso (como el valor por defecto)
+            cambio = max(cambio, salto_minimo(modelo, v, a.paso))
+        acciones[v] = replace(a, cambio_maximo=cambio) if rango else a
     return replace(c, acciones=acciones)
 
 
 def _resumen_caso(r: ResultadoPrescripcion, segundos: float) -> dict[str, Any]:
-    return {
+    resumen = {
         "alcanzado": r.alcanzado, "costo": r.costo_total, "segundos": segundos,
         "requiere_revision": r.requiere_revision, "extrapolacion": r.extrapolacion,
         "cambios": {a.variable: a.cambio for a in r.acciones},
         "acciones_usadas": len(r.acciones), "acciones_posibles": len(r.acciones) + len(r.sin_cambio),
     }
+    if r.metas is not None:
+        resumen["alcanza_meta_efectiva"] = r.metas["alcanza_meta_efectiva"]
+        resumen["cae_a_meta_pedida"] = r.metas["cae_a_meta_pedida"]
+    return resumen
+
+
+def _evaluacion_rapida_bloque(
+    modelo, configuracion, referencia, mu: float, vecinos: IndiceVecinos | None, filas: pd.DataFrame
+) -> list[dict[str, Any]]:
+    """Solo la prescripción base de cada caso (sin comparador, sensibilidades ni el otro optimizador)."""
+    modelo, configuracion, referencia = _materializar(modelo, configuracion, referencia)
+    optimizador = crear_optimizador(configuracion.optimizador, configuracion)
+    salida = []
+    for indice in filas.index:
+        caso = caso_desde_test(modelo, filas, int(indice))
+        t = time.perf_counter()
+        r = prescribir_caso(modelo, caso, configuracion, mu, referencia, filas.loc[[indice]], optimizador)
+        salida.append({"indice": int(indice), "base": _resumen_caso(r, time.perf_counter() - t)})
+    return salida
 
 
 def _evaluacion_bloque(
@@ -225,6 +247,13 @@ class EvaluacionPrescriptor:
     evidencia_vecinos: ResumenEvidencia | None = None
     comparador: list[MetodoComparado] = field(default_factory=list)
     texto_comparador: str = TEXTO_COMPARADOR
+    # --- Desde la v0.7 (con valor por defecto: las evaluaciones guardadas antes siguen leyéndose) ---
+    modo: str = "completa"  # "rapida": muestra estratificada, solo la prescripción base
+    casos_no_cumplen: int | None = None  # casos de test que no cumplen la meta (de ellos sale la muestra)
+    costo_medio: float | None = None  # de las prescripciones que alcanzan la meta
+    porcentaje_sin_accion: float | None = None  # casos sin ninguna acción (ninguna mejora posible con las restricciones)
+    tasa_meta_efectiva: float | None = None  # reglas v0.7: casos que alcanzan también la meta efectiva
+    porcentaje_cae_meta_pedida: float | None = None  # reglas v0.7: la efectiva no se alcanzó y se usó la pedida
 
 
 def _tasa(registros, variante) -> float:
@@ -235,17 +264,97 @@ def _costo(registros, variante) -> float:
     return float(np.mean([r[variante]["costo"] for r in registros])) if registros else 0.0
 
 
+# Evaluación rápida: hasta 200 casos de test que no cumplen la meta, estratificados por la distancia a la meta. Con
+# 200 casos el error estándar de una tasa de éxito es ≤ 3,5 pp (≈ 1,5 pp cerca del 95 %); en el banco la tasa y el
+# costo medio quedan cerca de los de la evaluación completa (ver docs/entrenar_sin_interfaz.md).
+CASOS_EVALUACION_RAPIDA = 200
+RAPIDA, COMPLETA = "rapida", "completa"
+MODOS_EVALUACION = (RAPIDA, COMPLETA)
+
+
+def _muestra_rapida(
+    modelo: ModeloCausal, filas: pd.DataFrame, configuracion: ConfiguracionPrescripcion, casos: int,
+) -> tuple[pd.DataFrame, int]:
+    """(muestra estratificada de los casos que no cumplen la meta, cuántos no la cumplen)."""
+    from pcapp_nucleo.prescripcion.calibracion import _brechas_bloque, submuestra_estratificada
+
+    brechas = [(i, b) for i, cumple, b in _brechas_bloque(modelo, configuracion, filas) if not cumple]
+    return filas.loc[submuestra_estratificada(brechas, casos, modelo.semilla)], len(brechas)
+
+
 def evaluar_prescriptor(
     modelo: ModeloCausal, test: pd.DataFrame, configuracion: ConfiguracionPrescripcion, mu: float,
     referencia: ModeloReferencia | None, progreso=None, cancelacion=None, ejecutor: Executor | None = None,
-    train: pd.DataFrame | None = None,
+    train: pd.DataFrame | None = None, modo: str = COMPLETA, casos_rapida: int = CASOS_EVALUACION_RAPIDA,
 ) -> EvaluacionPrescriptor:
     """Evalúa sobre los casos de test que no cumplen el objetivo (sin reajustar nada). ``train``
-    (con el objetivo) habilita la evidencia de vecinos y el comparador con otros métodos."""
-    casos = que_no_cumplen(modelo, test.drop(columns=[modelo.objetivo], errors="ignore"), configuracion)
+    (con el objetivo) habilita la evidencia de vecinos y el comparador con otros métodos.
+
+    ``modo = "rapida"``: una muestra estratificada de ``casos_rapida`` casos y solo la prescripción base (éxito,
+    costo y cambio por acción); sin comparador, sensibilidades ni comparación de optimizadores."""
+    if modo not in MODOS_EVALUACION:
+        raise ValueError(f"modo debe ser 'rapida' o 'completa' (vale {modo!r}).")
+    sin_objetivo = test.drop(columns=[modelo.objetivo], errors="ignore")
+    if modo == RAPIDA:
+        casos, no_cumplen = _muestra_rapida(modelo, sin_objetivo, configuracion, casos_rapida)
+        argumentos = (*_argumentos(modelo, configuracion, referencia, ejecutor), mu, None)
+        registros = _en_bloques(_evaluacion_rapida_bloque, argumentos, casos, ejecutor, progreso, cancelacion)
+        return _resumir_rapida(modelo, configuracion, mu, registros, no_cumplen)
+    casos = que_no_cumplen(modelo, sin_objetivo, configuracion)
     vecinos = construir_indice(modelo, train, configuracion) if train is not None else None
     argumentos = (*_argumentos(modelo, configuracion, referencia, ejecutor), mu, vecinos)
     registros = _en_bloques(_evaluacion_bloque, argumentos, casos, ejecutor, progreso, cancelacion)
+    return _resumir_completa(modelo, configuracion, mu, registros, vecinos, _comunes(configuracion, registros, COMPLETA, len(casos)))
+
+
+def _comunes(configuracion, registros, modo: str, no_cumplen: int) -> dict[str, Any]:
+    base = [r["base"] for r in registros]
+    exitosos = [r["costo"] for r in base if r["alcanzado"]]
+    v07 = configuracion.v07 and bool(base)
+    return {
+        "modo": modo, "casos_no_cumplen": no_cumplen,
+        "costo_medio": float(np.mean(exitosos)) if exitosos else None,
+        "porcentaje_sin_accion": 100.0 * float(np.mean([r["acciones_usadas"] == 0 for r in base])) if base else 0.0,
+        "tasa_meta_efectiva": float(np.mean([r.get("alcanza_meta_efectiva", False) for r in base])) if v07 else None,
+        "porcentaje_cae_meta_pedida": 100.0 * float(np.mean([r.get("cae_a_meta_pedida", False) for r in base])) if v07 else None,
+    }
+
+
+def _cambio_medio(modelo, configuracion, base) -> dict[str, dict[str, float]]:
+    cambios: dict[str, list[float]] = {}
+    for r in base:
+        for variable, cambio in r["cambios"].items():
+            if cambio is not None:
+                cambios.setdefault(variable, []).append(cambio)
+    rangos = {v: rango_original(modelo, v) for v in configuracion.acciones}
+    return {
+        v: {
+            "cambio_medio": float(np.mean(x)), "cambio_absoluto_medio": float(np.mean(np.abs(x))),
+            "usos": len(x), "rango_train": (rangos[v][1] - rangos[v][0]) if rangos.get(v) else None,
+        }
+        for v, x in cambios.items()
+    }
+
+
+def _en_cero(base) -> float:
+    posibles = sum(r["acciones_posibles"] for r in base)
+    usadas = sum(r["acciones_usadas"] for r in base)
+    return 100.0 * (1 - usadas / posibles) if posibles else 100.0
+
+
+def _resumir_rapida(modelo, configuracion, mu, registros, no_cumplen: int) -> EvaluacionPrescriptor:
+    base = [r["base"] for r in registros]
+    return EvaluacionPrescriptor(
+        casos=len(registros), tasa_exito=_tasa(registros, "base"), no_alcanzables=sum(1 for r in base if not r["alcanzado"]),
+        cambio_medio=_cambio_medio(modelo, configuracion, base), porcentaje_acciones_en_cero=_en_cero(base),
+        porcentaje_requiere_revision=100.0 * float(np.mean([r["requiere_revision"] for r in base])) if base else 0.0,
+        porcentaje_extrapolacion=100.0 * float(np.mean([r["extrapolacion"] for r in base])) if base else 0.0,
+        sensibilidad_cambio_maximo=[], sensibilidad_mu=[], comparacion_optimizadores=[], mcnemar={}, mu=mu,
+        **_comunes(configuracion, registros, RAPIDA, no_cumplen),
+    )
+
+
+def _resumir_completa(modelo, configuracion, mu, registros, vecinos, extra) -> EvaluacionPrescriptor:
     comparador = [r["comparador"] for r in registros]
     base = [r["base"] for r in registros]
     cambios: dict[str, list[float]] = {}
@@ -300,4 +409,5 @@ def evaluar_prescriptor(
         mu=mu,
         evidencia_vecinos=resumir_evidencia(comparador, vecinos),
         comparador=resumir_comparador(comparador, vecinos),
+        **extra,
     )

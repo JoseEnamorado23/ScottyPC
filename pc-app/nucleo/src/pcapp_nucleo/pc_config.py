@@ -85,6 +85,75 @@ def configuracion_por_defecto(
     )
 
 
+@dataclass(frozen=True)
+class NivelesExpandidos:
+    """Niveles escritos con nombres de columnas originales, traducidos a las variables de PC."""
+
+    niveles: list[list[str]]
+    expansiones: dict[str, list[str]]  # columna original → sus variables de PC (solo las que cambian de nombre)
+    excluidas: list[str]  # columnas originales mencionadas que no entraron al análisis (se ignoran)
+    objetivo_agregado: bool  # el objetivo no estaba en ningún nivel y se puso en uno final
+
+
+def expandir_niveles(
+    niveles: list[list[str]], variables: list[str], origenes: dict[str, str], objetivo: str,
+    columnas_originales: list[str] | None = None,
+) -> NivelesExpandidos:
+    """Traduce ``niveles`` escritos con columnas **originales** a las variables de PC: una columna que la preparación
+    convirtió en varias (indicadoras de una nominal, indicador de faltante) se reemplaza por todas ellas en el mismo
+    nivel. Un nombre que ya es una variable de PC se deja igual (así los niveles de antes siguen valiendo). Si el
+    objetivo no aparece, se agrega en un nivel final.
+
+    Raises:
+        ErrorConfiguracionPC: si un nombre no es ni variable de PC ni columna del dataset, o si quedan variables sin
+            nivel (se nombran por su columna original).
+    """
+    por_original: dict[str, list[str]] = {}
+    for v in variables:
+        por_original.setdefault(origenes.get(v, v), []).append(v)
+    originales = set(columnas_originales or [])
+    salida: list[list[str]] = []
+    expansiones: dict[str, list[str]] = {}
+    excluidas: list[str] = []
+    desconocidas: list[str] = []
+    # Una variable de PC escrita tal cual en algún nivel se queda donde se escribió (no la arrastra su original).
+    explicitas = {str(n) for nivel in niveles for n in nivel if str(n) in variables}
+    for nivel in niveles:
+        nuevo: list[str] = []
+        for nombre in nivel:
+            nombre = str(nombre)
+            if nombre in por_original:
+                destino = [v for v in por_original[nombre] if v == nombre or v not in explicitas]
+            elif nombre in variables:
+                destino = [nombre]
+            elif nombre in originales:
+                excluidas.append(nombre)
+                continue
+            else:
+                desconocidas.append(nombre)
+                continue
+            if destino != [nombre]:
+                expansiones[nombre] = list(destino)
+            nuevo.extend(v for v in destino if v not in nuevo)
+        salida.append(nuevo)
+    if desconocidas:
+        raise ErrorConfiguracionPC(
+            "Los niveles mencionan columnas que no existen en los datos: " + ", ".join(sorted(set(desconocidas))) + "."
+        )
+    salida = [n for n in salida if n]
+    ubicadas = {v for n in salida for v in n}
+    objetivo_agregado = objetivo not in ubicadas
+    if objetivo_agregado:
+        salida.append([objetivo])
+        ubicadas.add(objetivo)
+    faltan = sorted({origenes.get(v, v) for v in variables if v not in ubicadas})
+    if faltan:
+        raise ErrorConfiguracionPC(
+            "Estas columnas no están en ningún nivel (cada columna del análisis debe estar en uno): " + ", ".join(faltan) + "."
+        )
+    return NivelesExpandidos(salida, expansiones, sorted(set(excluidas)), objetivo_agregado)
+
+
 def configuracion_desde_diccionario(datos: Any) -> ConfiguracionPC:
     """Construye ``ConfiguracionPC`` desde un diccionario (p. ej. leído de JSON)."""
     if not isinstance(datos, dict):

@@ -26,6 +26,7 @@ import numpy as np
 from pcapp_nucleo.caracterizacion import Caracterizacion, caracterizar
 from pcapp_nucleo.modelos import TipoHallazgo
 from pcapp_nucleo.pc_bootstrap import (
+    CorridaAjustada,
     CorridaFallida,
     GrafoAgregado,
     ResultadoBootstrap,
@@ -145,6 +146,7 @@ def resultado_desde_contenido(contenido: dict[str, Any]) -> ResultadoBootstrap:
         tiempo_s=contenido.get("tiempo_s", 0.0),
         limites_discretizacion=contenido.get("limites_discretizacion", {}),
         conocimiento=contenido.get("conocimiento"),
+        corridas_ajustadas=[CorridaAjustada(**a) for a in corridas.get("ajustadas", [])],
     )
 
 
@@ -358,6 +360,14 @@ def avisos_resultado(
             f"{len(corridas['fallidas'])} de {corridas['completadas']} corridas fallaron y se "
             f"descartaron; las frecuencias se calculan sobre {corridas['validas']} corridas válidas. "
             f"Motivos: {'; '.join(motivos[:3])}" + (" (entre otros)." if len(motivos) > 3 else "."),
+        ))
+    if corridas.get("ajustadas"):
+        columnas = sorted({c for a in corridas["ajustadas"] for c in a["columnas"]})
+        avisos.append(AvisoResultado(
+            "CORRIDAS_AJUSTADAS", "info", "Columnas dejadas fuera en algunas corridas",
+            f"En {len(corridas['ajustadas'])} de {corridas['completadas']} corridas se dejaron fuera columnas constantes "
+            f"o colineales en su submuestra ({', '.join(columnas[:5])}" + (" y otras" if len(columnas) > 5 else "")
+            + "); en esas corridas no tienen aristas. Las corridas siguen siendo válidas.",
         ))
     if contenido["ciclos"]:
         descripcion = "; ".join(" → ".join(ciclo + ciclo[:1]) for ciclo in contenido["ciclos"][:5])
