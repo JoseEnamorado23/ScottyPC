@@ -126,6 +126,44 @@ describe("Prescripción: pantalla", () => {
     expect(accion.maximo).toBe(198);                   // lo no tocado no cambia
   });
 
+  it("con la meta por defecto dice que no suma el margen de seguridad", async () => {
+    const base = simulacionPrescripcion();
+    const anterior = base["GET /proyectos/p1/prescripcion/configuracion"];
+    renderizar("/proyectos/p1/prescripcion", {
+      ...base,
+      "GET /proyectos/p1/prescripcion/configuracion": {
+        ...anterior,
+        configuracion: { ...anterior.configuracion, reglas: "v0.7", margen_seguridad: 0.1 },
+        objetivo_por_defecto: { direccion: "bajar", valor: 0.25, clase_positiva: 1 },
+      },
+    });
+    expect(await screen.findByTestId("margen-seguridad")).toHaveTextContent("la meta por defecto ya deja un margen");
+  });
+
+  it("avisa de los valores por defecto anteriores y «Actualizar» pasa a las reglas v0.7", async () => {
+    const usuario = userEvent.setup();
+    const base = simulacionPrescripcion();
+    const anterior = base["GET /proyectos/p1/prescripcion/configuracion"];
+    const sidecar = renderizar("/proyectos/p1/prescripcion", {
+      ...base,
+      "GET /proyectos/p1/prescripcion/configuracion": {
+        ...anterior, reglas_anteriores: true,
+        configuracion_actualizada: { ...anterior.configuracion, reglas: "v0.7", margen_seguridad: 0.1 },
+      },
+    });
+    const aviso = await screen.findByTestId("reglas-anteriores");
+    expect(aviso).toHaveTextContent("Esta configuración usa los valores por defecto anteriores");
+    await usuario.click(within(aviso).getByRole("button", { name: "Actualizar" }));
+    expect(screen.queryByTestId("reglas-anteriores")).toBeNull();
+    expect(screen.getByTestId("margen-seguridad")).toBeInTheDocument();
+    await usuario.click(screen.getByRole("button", { name: "Guardar configuración" }));
+    await waitFor(() => expect(peticionesA(sidecar.peticiones, "PUT", "/proyectos/p1/prescripcion/configuracion")).toHaveLength(1));
+    const guardada = peticionesA(sidecar.peticiones, "PUT", "/proyectos/p1/prescripcion/configuracion")[0]
+      .cuerpo as Esquemas["ConfiguracionPrescripcion"];
+    expect(guardada.reglas).toBe("v0.7");
+    expect(guardada.margen_seguridad).toBe(0.1);
+  });
+
   it("avisa de los límites de ordinales pasados a valores originales y de los que quedan distintos", async () => {
     renderizar("/proyectos/p1/prescripcion", simulacionPrescripcion({
       avisosMigracion: [

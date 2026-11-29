@@ -101,3 +101,21 @@ describe("editor de niveles", () => {
     expect(crearEstado([["a"], ["y"]], ["Solo uno"]).niveles.map((n) => n.nombre)).toEqual(["Nivel 1", "Nivel 2"]);
   });
 });
+
+describe("grupos por columna original", () => {
+  const grupos = { Color: ["Color_rojo", "Color_azul"] };
+
+  it("mover una indicadora mueve todas las de su columna original", () => {
+    const estado = crearEstado([["Color_rojo", "Color_azul", "Edad"], ["Y"]]);
+    const nuevo = reducirNiveles(estado, { tipo: "agregar", posicion: 1 });
+    const destino = nuevo.niveles[1].id;
+    const movido = reducirNiveles(nuevo, { tipo: "mover", variable: "Color_azul", nivel: destino, grupos });
+    expect(movido.niveles.map((n) => n.variables)).toEqual([["Edad"], ["Color_azul", "Color_rojo"], ["Y"]]);
+  });
+
+  it("sin grupos se mueve solo la ficha", () => {
+    const estado = crearEstado([["Color_rojo", "Color_azul", "Edad"], ["Y"]]);
+    const movido = reducirNiveles(estado, { tipo: "mover", variable: "Color_azul", nivel: estado.niveles[1].id });
+    expect(movido.niveles.map((n) => n.variables)).toEqual([["Color_rojo", "Edad"], ["Y", "Color_azul"]]);
+  });
+});

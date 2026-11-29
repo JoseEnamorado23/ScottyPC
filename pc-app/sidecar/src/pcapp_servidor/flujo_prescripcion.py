@@ -123,6 +123,23 @@ class ServiciosPrescripcion:
             "mu_efectivo": self._mu_efectivo(contenido) if contenido else None,
             "aviso": AVISO_PERMANENTE,
             "avisos_migracion": a_diccionario_serializable(list(avisos_migracion)),
+            **self._reglas(modelo, configuracion),
+        }
+
+    @staticmethod
+    def _reglas(modelo, configuracion) -> dict[str, Any]:
+        from pcapp_nucleo.prescripcion import (
+            actualizar_reglas, objetivo_por_defecto, usa_reglas_anteriores, variables_congeladas,
+        )
+
+        anteriores = usa_reglas_anteriores(configuracion)
+        return {
+            "reglas_anteriores": anteriores,
+            "configuracion_actualizada": (
+                a_diccionario_serializable(actualizar_reglas(modelo, configuracion)) if anteriores else None
+            ),
+            "congeladas": variables_congeladas(modelo, configuracion),
+            "objetivo_por_defecto": a_diccionario_serializable(objetivo_por_defecto(modelo)),
         }
 
     @staticmethod
@@ -479,11 +496,13 @@ class ServiciosPrescripcion:
 
             self.proyecto(proyecto_id)
             try:
-                resultado = exportar_artefacto_completo(
-                    self.archivos.carpeta(proyecto_id), carpeta_destino,
-                    progreso=lambda hechos, total, _mensaje: contexto.reportar(completadas=hechos, total=total),
-                    cancelacion=contexto.cancelacion,
-                )
+                # El golden y su verificación, repartidos entre los procesos del grupo (mismo resultado que en serie).
+                with self.grupo.uso() as ejecutor:
+                    resultado = exportar_artefacto_completo(
+                        self.archivos.carpeta(proyecto_id), carpeta_destino,
+                        progreso=lambda hechos, total, _mensaje: contexto.reportar(completadas=hechos, total=total),
+                        cancelacion=contexto.cancelacion, ejecutor=ejecutor,
+                    )
             except ExportacionCancelada:
                 return None
             except ErrorExportacion as error:

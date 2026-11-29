@@ -580,9 +580,19 @@ class Servicios(ServiciosModeloCausal, ServiciosPrescripcion, ServiciosFormulas)
     def configuracion_pc(self, proyecto_id: str) -> dict[str, Any]:
         proyecto = self.proyecto(proyecto_id)
         self.etapas.exigir(proyecto_id, "configuracion_pc")
+        grupos = self._grupos_originales(proyecto)
         if "configuracion_pc" in self.etapas.vigentes(proyecto_id):
-            return {"configuracion": self._leer(proyecto, "pc.json"), "guardada": True}
-        return {"configuracion": self.plantilla_configuracion_pc(proyecto_id), "guardada": False}
+            return {"configuracion": self._leer(proyecto, "pc.json"), "guardada": True, "grupos": grupos}
+        return {"configuracion": self.plantilla_configuracion_pc(proyecto_id), "guardada": False, "grupos": grupos}
+
+    def _grupos_originales(self, proyecto: Proyecto) -> dict[str, list[str]]:
+        """Columna original → sus variables de PC, si son varias (como expande ``pc.niveles`` el entrenamiento)."""
+        from pcapp_nucleo.conocimiento import origenes_de_metadatos
+
+        grupos: dict[str, list[str]] = {}
+        for variable, original in origenes_de_metadatos(self._leer(proyecto, "receta.json")["columnas"]).items():
+            grupos.setdefault(original, []).append(variable)
+        return {o: v for o, v in grupos.items() if len(v) > 1}
 
     def plantilla_configuracion_pc(self, proyecto_id: str) -> dict[str, Any]:
         """Todas las variables en un nivel y el objetivo al final, con la prueba recomendada."""
@@ -628,7 +638,7 @@ class Servicios(ServiciosModeloCausal, ServiciosPrescripcion, ServiciosFormulas)
         self.etapas.preparar_escritura(proyecto_id, "configuracion_pc")
         self.archivos.escribir_json(self._ruta(proyecto, "pc.json"), contenido)
         self.etapas.registrar(proyecto_id, "configuracion_pc")
-        return {"configuracion": contenido, "guardada": True}
+        return {"configuracion": contenido, "guardada": True, "grupos": self._grupos_originales(proyecto)}
 
     # --- Análisis PC (trabajo) -------------------------------------------------------------------
 

@@ -66,7 +66,8 @@ def artefactos(tmp_path_factory, request):
             "preparacion": {"decisiones": decisiones_app},
             "pc": {"corridas_bootstrap": CORRIDAS},
             "politicas": {"modificables": MODIFICABLES, "supuestos": "aceptar_y_registrar", "aristas_sin_orientar": "por_ajuste"},
-            "opciones": {"estimar_tiempo": estimar},
+            # La app evalúa con todos los casos (evaluación completa): entrenar, igual, para comparar el mismo proceso.
+            "opciones": {"estimar_tiempo": estimar, "evaluacion": "completa"},
         }
         ruta_decisiones = base / "decisiones.json"
         ruta_decisiones.write_text(json.dumps(decisiones, ensure_ascii=False), encoding="utf-8")

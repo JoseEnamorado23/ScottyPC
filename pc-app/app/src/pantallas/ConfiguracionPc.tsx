@@ -63,15 +63,17 @@ export function PantallaConfiguracionPc() {
       inicial={configuracion}
       guardada={servidor.data.guardada ? servidor.data.configuracion : null}
       alCambiar={editarConfiguracion}
+      grupos={servidor.data.grupos}
     />
   );
 }
 
-function EditorConfiguracion({ proyecto, inicial, guardada, alCambiar }: {
+function EditorConfiguracion({ proyecto, inicial, guardada, alCambiar, grupos }: {
   proyecto: Esquemas["Proyecto"];
   inicial: Configuracion;
   guardada: Configuracion | null;
   alCambiar: (c: Configuracion) => void;
+  grupos?: Record<string, string[]>;
 }) {
   const id = proyecto.id;
   const objetivo = proyecto.objetivo ?? "";
@@ -186,7 +188,14 @@ function EditorConfiguracion({ proyecto, inicial, guardada, alCambiar }: {
           }}
           objetivo={objetivo}
           errores={errores}
+          grupos={grupos}
         />
+        {grupos && Object.keys(grupos).length > 0 && (
+          <Text size="xs" c="dimmed" mt={4}>
+            Las variables que vienen de una misma columna original ({Object.keys(grupos).slice(0, 3).join(", ")}
+            {Object.keys(grupos).length > 3 ? "…" : ""}) se mueven juntas.
+          </Text>
+        )}
         {(errores["niveles"] || errores["nombres_niveles"]) && (
           <Alert color="red" mt="sm" role="alert">
             {[errores["niveles"], errores["nombres_niveles"]].filter(Boolean).join(" ")}

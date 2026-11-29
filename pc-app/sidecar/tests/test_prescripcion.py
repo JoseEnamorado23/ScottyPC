@@ -126,8 +126,15 @@ def test_mu_automatico_sin_calibrar_y_calibracion(guardada):
     assert trabajo["tipo"] == "calibracion_mu"
     assert esperar_trabajo(cliente, trabajo["id"], 600)["estado"] == "completado"
     vista = ok(cliente.get(url(proyecto, "/configuracion")))
-    assert vista["calibracion"]["mu"] in (0.01, 0.1) and vista["mu_efectivo"] == vista["calibracion"]["mu"]
-    assert "un solo arranque" in vista["calibracion"]["nota"]
+    calibracion = vista["calibracion"]
+    assert vista["mu_efectivo"] == calibracion["mu"]
+    assert "un solo arranque" in calibracion["nota"]
+    # Reglas v0.7 (configuración sugerida): el mayor μ de la meseta; si cae en el borde de [0,01; 0,1], la rejilla se
+    # amplía una década cada vez.
+    assert calibracion["reglas"] == "v0.7" and calibracion["motivo"]
+    assert calibracion["mu"] == calibracion["meseta"][1]
+    assert {0.01, 0.1} <= {p["mu"] for p in calibracion["rejilla"]}
+    assert len(calibracion["rejilla"]) == 2 + 3 * len(calibracion["ampliaciones"])
     ok(cliente.post(url(proyecto, "/caso"), json={"caso": {"indice_test": casos["filas"][0]["indice"]}}))
 
 

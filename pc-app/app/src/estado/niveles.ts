@@ -17,7 +17,9 @@ export interface EstadoNiveles {
 }
 
 export type AccionNiveles =
-  | { tipo: "mover"; variable: string; nivel: string; indice?: number }
+  /** `grupos`: columna original → sus variables (indicadoras de una nominal...). Si la variable es de un grupo, se
+   *  mueve el grupo entero, como en el entrenamiento sin interfaz cuando los niveles se escriben por columna original. */
+  | { tipo: "mover"; variable: string; nivel: string; indice?: number; grupos?: Record<string, string[]> }
   | { tipo: "agregar"; posicion?: number }
   | { tipo: "eliminar"; nivel: string }
   | { tipo: "renombrar"; nivel: string; nombre: string }
@@ -57,22 +59,26 @@ export function nivelDe(estado: EstadoNiveles, variable: string): Nivel | undefi
   return estado.niveles.find((n) => n.variables.includes(variable));
 }
 
+/** La variable y las demás de su misma columna original (en su orden), o solo ella. */
+export function grupoDe(variable: string, grupos?: Record<string, string[]>): string[] {
+  const grupo = Object.values(grupos ?? {}).find((g) => g.includes(variable));
+  return grupo ? [variable, ...grupo.filter((v) => v !== variable)] : [variable];
+}
+
 export function reducirNiveles(estado: EstadoNiveles, accion: AccionNiveles): EstadoNiveles {
   switch (accion.tipo) {
     case "mover": {
       const destino = estado.niveles.find((n) => n.id === accion.nivel);
-      const origen = nivelDe(estado, accion.variable);
-      if (!destino || !origen) return estado;
-      const sinFicha = estado.niveles.map((n) =>
-        n.id === origen.id ? { ...n, variables: n.variables.filter((v) => v !== accion.variable) } : n,
-      );
+      if (!destino || !nivelDe(estado, accion.variable)) return estado;
+      const movidas = grupoDe(accion.variable, accion.grupos).filter((v) => nivelDe(estado, v));
+      const sinFichas = estado.niveles.map((n) => ({ ...n, variables: n.variables.filter((v) => !movidas.includes(v)) }));
       return {
         ...estado,
-        niveles: sinFicha.map((n) => {
+        niveles: sinFichas.map((n) => {
           if (n.id !== destino.id) return n;
           const variables = [...n.variables];
           const indice = Math.min(Math.max(accion.indice ?? variables.length, 0), variables.length);
-          variables.splice(indice, 0, accion.variable);
+          variables.splice(indice, 0, ...movidas);
           return { ...n, variables };
         }),
       };

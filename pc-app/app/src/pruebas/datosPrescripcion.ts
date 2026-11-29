@@ -39,6 +39,8 @@ export function configuracion(confirmada = false): Configuracion {
     probabilidad_mutacion: 0.2,
     elite: 2,
     unidades_limites: "original",
+    reglas: "v0.6",
+    margen_seguridad: 0,
   };
 }
 
@@ -48,6 +50,7 @@ export function vista(
   return {
     configuracion: c,
     guardada,
+    reglas_anteriores: false,
     prescriptivas: ["BMI", "Glucose"],
     sin_camino: ["BloodPressure"],
     desconocidas: [],
@@ -125,6 +128,7 @@ export const EVALUACION: Esquemas["InformeEvaluacion"] = {
     ],
     mcnemar: { solo_gradiente: 0, solo_genetico: 0, p_valor: 1, prueba: "McNemar exacta (binomial sobre los pares discordantes)" },
     mu: 0.01,
+    modo: "completa",
     texto: "Esta es una evaluación INTERNA: indica qué lograría el prescriptor según el modelo causal.",
   },
 };

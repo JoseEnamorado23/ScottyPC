@@ -33,11 +33,15 @@ interface Props {
   objetivo: string;
   /** Errores del servidor por ruta (`niveles.2`, `nombres_niveles.0`...). */
   errores: Record<string, string>;
+  /** Columna original → sus variables: se mueven juntas (ver `grupoDe`). */
+  grupos?: Record<string, string[]>;
 }
 
 type Arrastre = { tipo: "ficha"; variable: string } | { tipo: "nivel"; nivel: Nivel } | null;
 
-export function EditorNiveles({ estado, despachar, objetivo, errores }: Props) {
+export function EditorNiveles({ estado, despachar: despacharBase, objetivo, errores, grupos }: Props) {
+  const despachar: Dispatch<AccionNiveles> = (accion) =>
+    despacharBase(accion.tipo === "mover" && grupos ? { ...accion, grupos } : accion);
   const [arrastre, setArrastre] = useState<Arrastre>(null);
   const sensores = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),

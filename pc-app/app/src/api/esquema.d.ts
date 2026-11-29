@@ -1220,6 +1220,25 @@ export interface components {
             nota: string;
             /** Calibrada En */
             calibrada_en?: string | null;
+            /** Reglas */
+            reglas?: string | null;
+            /** Casos No Cumplen Train */
+            casos_no_cumplen_train?: number | null;
+            /** Tolerancia Meseta */
+            tolerancia_meseta?: number | null;
+            /** Exito Maximo */
+            exito_maximo?: number | null;
+            /**
+             * Meseta
+             * @description [μ mínimo, μ máximo] de la meseta de máximo éxito.
+             */
+            meseta?: number[] | null;
+            /** Borde */
+            borde?: ("inferior" | "superior") | null;
+            /** Ampliaciones */
+            ampliaciones?: string[] | null;
+            /** Motivo */
+            motivo?: string | null;
         };
         /** CambioArista */
         CambioArista: {
@@ -1683,6 +1702,19 @@ export interface components {
              * @enum {string}
              */
             unidades_limites: "codigo" | "original";
+            /**
+             * Reglas
+             * @description Reglas de prescripción. «v0.7» (las de las configuraciones nuevas): cambio máximo de al menos un paso, μ adaptativo, éxito con tolerancia y margen de seguridad. Sin el campo (configuraciones anteriores), «v0.6».
+             * @default v0.6
+             * @enum {string}
+             */
+            reglas: "v0.6" | "v0.7";
+            /**
+             * Margen Seguridad
+             * @description δ: la prescripción apunta a min(meta + δ, techo) y, si no la alcanza, a la meta pedida (solo v0.7).
+             * @default 0
+             */
+            margen_seguridad: number;
         };
         /** ConfiguracionSeparacion */
         ConfiguracionSeparacion: {
@@ -2239,6 +2271,22 @@ export interface components {
             comparador?: components["schemas"]["MetodoComparado"][];
             /** Texto Comparador */
             texto_comparador?: string | null;
+            /**
+             * Modo
+             * @default completa
+             * @enum {string}
+             */
+            modo: "rapida" | "completa";
+            /** Casos No Cumplen */
+            casos_no_cumplen?: number | null;
+            /** Costo Medio */
+            costo_medio?: number | null;
+            /** Porcentaje Sin Accion */
+            porcentaje_sin_accion?: number | null;
+            /** Tasa Meta Efectiva */
+            tasa_meta_efectiva?: number | null;
+            /** Porcentaje Cae Meta Pedida */
+            porcentaje_cae_meta_pedida?: number | null;
         };
         /** EvidenciaVecinos */
         EvidenciaVecinos: {
@@ -2980,6 +3028,11 @@ export interface components {
             exitos: number;
             /** Evaluados */
             evaluados: number;
+            /**
+             * Costo Medio
+             * @description Costo medio de las prescripciones exitosas con este μ (v0.7).
+             */
+            costo_medio?: number | null;
         };
         /** RecetaOrigen */
         RecetaOrigen: {
@@ -3086,6 +3139,13 @@ export interface components {
              * @description False si es la plantilla sugerida (aún no guardada).
              */
             guardada: boolean;
+            /**
+             * Grupos
+             * @description Columna original → sus variables de PC, para las columnas que la preparación convirtió en varias (indicadoras de una nominal, indicador de faltante). En los niveles se mueven juntas.
+             */
+            grupos?: {
+                [key: string]: string[];
+            };
         };
         /** RespuestaError */
         RespuestaError: {
@@ -3293,6 +3353,13 @@ export interface components {
              * @default false
              */
             solo_con_cambios_intermedios: boolean;
+            /**
+             * Metas
+             * @description Reglas v0.7: meta_pedida, meta_efectiva, margen_seguridad, prediccion_antes, prediccion, alcanza_meta_pedida, alcanza_meta_efectiva y cae_a_meta_pedida.
+             */
+            metas?: {
+                [key: string]: unknown;
+            } | null;
         };
         /** ResultadoValidacion */
         ResultadoValidacion: {
@@ -4177,6 +4244,23 @@ export interface components {
              * @default []
              */
             avisos_migracion: components["schemas"]["AvisoMigracion"][];
+            /**
+             * Reglas Anteriores
+             * @description La configuración guardada usa los valores por defecto anteriores a la v0.7 (reglas «v0.6»).
+             * @default false
+             */
+            reglas_anteriores: boolean;
+            /** @description Con reglas_anteriores: la misma configuración con las reglas v0.7 (para «Actualizar»; no se guarda sola). */
+            configuracion_actualizada?: components["schemas"]["ConfiguracionPrescripcion"] | null;
+            /**
+             * Congeladas
+             * @description Variables prescriptivas que no se pueden mover con sus límites, con el motivo.
+             */
+            congeladas?: {
+                [key: string]: string;
+            };
+            /** @description La meta por defecto (umbral ± 0,1). Con ella no se aplica el margen de seguridad: ya lo incluye. */
+            objetivo_por_defecto?: components["schemas"]["ObjetivoDeseado"] | null;
         };
     };
     responses: never;

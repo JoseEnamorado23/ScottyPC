@@ -150,8 +150,26 @@ export function ConfiguracionPrescripcion(p: Props) {
   const mu = borrador.mu;
   const manual = mu !== "automatico";
   const sinConfirmar = controles.filter((c) => (borrador.acciones[c.nombre]?.permitida ?? true) && !confirmados(supuestosDe(borrador, c.nombre)));
+  const actualizada = vista.configuracion_actualizada;
+  // Con la meta por defecto (umbral ± 0,1) no se aplica el margen de seguridad: ya lo incluye (lo decide el núcleo).
+  const defecto = vista.objetivo_por_defecto;
+  const metaPorDefecto =
+    !!defecto &&
+    borrador.objetivo.direccion === defecto.direccion &&
+    (!probabilidad || (borrador.objetivo.clase_positiva ?? 1) === (defecto.clase_positiva ?? 1)) &&
+    Math.abs(borrador.objetivo.valor - defecto.valor) <= 1e-9 * Math.max(1, Math.abs(defecto.valor));
   return (
     <Stack>
+      {vista.reglas_anteriores && actualizada && borrador.reglas !== "v0.7" && (
+        <Alert color="gray" variant="light" py="xs" data-testid="reglas-anteriores">
+          <Group justify="space-between" gap="xs">
+            <Text size="xs">Esta configuración usa los valores por defecto anteriores.</Text>
+            <Button size="compact-xs" variant="light" onClick={() => p.alCambiar(actualizada)}>
+              Actualizar
+            </Button>
+          </Group>
+        </Alert>
+      )}
       <Card withBorder id="seccion-objetivo">
         <Stack gap="sm">
           <Title order={4}>Objetivo deseado</Title>
@@ -189,6 +207,23 @@ export function ConfiguracionPrescripcion(p: Props) {
               inicial es solo una sugerencia (bajar la clase 1 si es minoritaria; umbral ± 0,1) y puedes cambiarlo.
             </Text>
           )}
+          {borrador.reglas === "v0.7" && (borrador.margen_seguridad ?? 0) > 0 && (
+            <Text size="xs" c="dimmed" data-testid="margen-seguridad">
+              {metaPorDefecto ? (
+                <>
+                  Margen de seguridad: la meta por defecto ya deja un margen respecto del umbral, así que se usa tal cual. Si
+                  fijas otra meta, cada prescripción apuntará a una {borrador.margen_seguridad.toLocaleString("es")}{" "}
+                  {probabilidad ? "más exigente" : "(en fracción del rango) más exigente"}, por si hay causas sin medir.
+                </>
+              ) : (
+                <>
+                  Margen de seguridad: cada prescripción apunta a una meta {borrador.margen_seguridad.toLocaleString("es")}{" "}
+                  {probabilidad ? "más exigente" : "(en fracción del rango) más exigente"} que la deseada, por si hay causas sin
+                  medir; si no la alcanza, se queda con la deseada y lo indica.
+                </>
+              )}
+            </Text>
+          )}
         </Stack>
       </Card>
 
@@ -224,6 +259,13 @@ export function ConfiguracionPrescripcion(p: Props) {
           )}
           {vista.sin_camino.length > 0 && (
             <Text size="xs">Sin camino al objetivo (se ignoran): {vista.sin_camino.join(", ")}.</Text>
+          )}
+          {Object.keys(vista.congeladas ?? {}).length > 0 && (
+            <Alert color="orange" variant="light" py="xs" data-testid="congeladas">
+              {Object.entries(vista.congeladas ?? {}).map(([v, motivo]) => (
+                <Text key={v} size="xs"><b>{v}</b> no se puede mover: {motivo}.</Text>
+              ))}
+            </Alert>
           )}
           {controles.length > 0 && (
             <Table.ScrollContainer minWidth={820}>

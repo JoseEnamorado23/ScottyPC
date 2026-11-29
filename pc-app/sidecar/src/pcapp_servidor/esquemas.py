@@ -502,6 +502,11 @@ class ValidacionConfiguracionPC(BaseModel):
 class RespuestaConfiguracionPC(BaseModel):
     configuracion: ConfiguracionPC
     guardada: bool = Field(description="False si es la plantilla sugerida (aún no guardada).")
+    grupos: dict[str, list[str]] = Field(
+        default_factory=dict,
+        description="Columna original → sus variables de PC, para las columnas que la preparación convirtió en varias "
+        "(indicadoras de una nominal, indicador de faltante). En los niveles se mueven juntas.",
+    )
 
 
 # --- Trabajos -----------------------------------------------------------------------------------
@@ -1088,6 +1093,15 @@ class ConfiguracionPrescripcion(_Entrada):
         description="Unidades de los límites de las ordinales: valores originales (etiqueta del nivel, o su posición "
         "0, 1, … si las etiquetas no son números). «codigo» solo lo traen las configuraciones antiguas, que se migran al leerlas.",
     )
+    reglas: Literal["v0.6", "v0.7"] = Field(
+        "v0.6",
+        description="Reglas de prescripción. «v0.7» (las de las configuraciones nuevas): cambio máximo de al menos un "
+        "paso, μ adaptativo, éxito con tolerancia y margen de seguridad. Sin el campo (configuraciones anteriores), «v0.6».",
+    )
+    margen_seguridad: float = Field(
+        0.0, ge=0.0, le=1.0,
+        description="δ: la prescripción apunta a min(meta + δ, techo) y, si no la alcanza, a la meta pedida (solo v0.7).",
+    )
 
 
 class AvisoMigracion(BaseModel):
@@ -1101,6 +1115,7 @@ class PuntoRejilla(BaseModel):
     tasa_exito: float | None
     exitos: int
     evaluados: int
+    costo_medio: float | None = Field(None, description="Costo medio de las prescripciones exitosas con este μ (v0.7).")
 
 
 class CalibracionMu(BaseModel):
@@ -1114,6 +1129,15 @@ class CalibracionMu(BaseModel):
     advertencia: str | None
     nota: str
     calibrada_en: str | None = None
+    # Reglas v0.7 (las calibraciones anteriores no los traen).
+    reglas: str | None = None
+    casos_no_cumplen_train: int | None = None
+    tolerancia_meseta: float | None = None
+    exito_maximo: float | None = None
+    meseta: list[float] | None = Field(None, description="[μ mínimo, μ máximo] de la meseta de máximo éxito.")
+    borde: Literal["inferior", "superior"] | None = None
+    ampliaciones: list[str] | None = None
+    motivo: str | None = None
 
 
 class VistaConfiguracionPrescripcion(BaseModel):
@@ -1133,6 +1157,18 @@ class VistaConfiguracionPrescripcion(BaseModel):
     aviso: str
     avisos_migracion: list[AvisoMigracion] = Field(
         [], description="Límites de ordinales guardados en códigos que se pasaron a valores originales al abrir la configuración."
+    )
+    reglas_anteriores: bool = Field(
+        False, description="La configuración guardada usa los valores por defecto anteriores a la v0.7 (reglas «v0.6»).",
+    )
+    configuracion_actualizada: ConfiguracionPrescripcion | None = Field(
+        None, description="Con reglas_anteriores: la misma configuración con las reglas v0.7 (para «Actualizar»; no se guarda sola).",
+    )
+    congeladas: dict[str, str] = Field(
+        default_factory=dict, description="Variables prescriptivas que no se pueden mover con sus límites, con el motivo.",
+    )
+    objetivo_por_defecto: ObjetivoDeseado | None = Field(
+        None, description="La meta por defecto (umbral ± 0,1). Con ella no se aplica el margen de seguridad: ya lo incluye.",
     )
 
 
@@ -1220,6 +1256,11 @@ class ResultadoPrescripcion(BaseModel):
     evidencia: EvidenciaVecinos | None = None
     solo_con_cambios_intermedios: bool = Field(
         False, description="El objetivo solo se alcanzaría con valores intermedios, fuera de la rejilla de `paso`.",
+    )
+    metas: dict[str, Any] | None = Field(
+        None,
+        description="Reglas v0.7: meta_pedida, meta_efectiva, margen_seguridad, prediccion_antes, prediccion, "
+        "alcanza_meta_pedida, alcanza_meta_efectiva y cae_a_meta_pedida.",
     )
 
 
@@ -1313,6 +1354,13 @@ class EvaluacionPrescriptor(BaseModel):
     evidencia_vecinos: ResumenEvidencia | None = None
     comparador: list[MetodoComparado] = Field(default_factory=list)
     texto_comparador: str | None = None
+    # Desde la v0.7.
+    modo: Literal["rapida", "completa"] = "completa"
+    casos_no_cumplen: int | None = None
+    costo_medio: float | None = None
+    porcentaje_sin_accion: float | None = None
+    tasa_meta_efectiva: float | None = None
+    porcentaje_cae_meta_pedida: float | None = None
 
 
 class MetaEvaluacion(BaseModel):
