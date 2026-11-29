@@ -1,4 +1,4 @@
-# Banco de validación v0.7 (fase 3)
+# Banco de validación v0.7 (fases 3 y 4)
 
 Datasets **sintéticos** con su grafo causal verdadero, para validar el descubrimiento causal en modo automático
 (prueba de independencia, `max_k`, umbral de frecuencia, conocimiento previo y agrupación de nominales). No hay
@@ -26,6 +26,15 @@ Además, `evaluar.py` usa `../permanencia_ucc` (3000 filas, latente `motivacion`
   memoria. Los resultados se añaden a `resultados/*.jsonl` (se puede reanudar).
 - `resultados/linea_base.jsonl`: el comportamiento hasta la fase 2 (regla de prueba anterior, `max_k` por tiempo
   estimado) y las pruebas fijas (chisq, fisherz, mv_fisherz; sin límite y `max_k = 3`).
+- `generar_b.py`, **verdad de la prescripción** (fase 4): `generar_ruido(n, semilla)` sortea todo lo aleatorio de
+  cada fila (la latente incluida, en el mismo orden de siempre) y `simular(ruido, do, constantes)` aplica las
+  ecuaciones. Sin `do` da exactamente los mismos datos (los CSV son idénticos byte a byte) y devuelve las
+  `constantes` de la muestra: medias y desviaciones de cada estandarización y cortes de cada ordinal. Con un `do`
+  ({variable: valor}) esas constantes quedan fijas, así que intervenir una fila no cambia cómo se discretizan las
+  demás. `Verdad().p(fila, acciones)` es la P verdadera de aprobar de una fila del CSV con las acciones prescritas,
+  con su propio ruido y su motivación (contrafactual a nivel de unidad), y `Verdad().antes(fila)`, sin intervenir.
+  Solo B tiene verdad de prescripción (es el del confusor latente); la usa
+  `pc-app/herramientas/medicion/validar_fase4.py verdad`.
 - `resultados/nueva.jsonl`: las reglas de la fase 3, sin y con conocimiento previo, y `d` con one-hot completo
   (no terminó en una hora). `d` se repitió con 3 categorías por nominal agrupada (el valor final);
   `resultados/d_agrupada_6_niveles.jsonl` guarda la primera prueba, con 5 categorías.

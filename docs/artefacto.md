@@ -53,11 +53,12 @@ Un zip con fechas fijas (1980-01-01), de modo que el mismo contenido da el mismo
 | `controles.json` | Qué se puede modificar y dentro de qué límites. |
 | `evaluacion.json` | Evaluación del modelo y, si es vigente, del prescriptor. |
 | `golden.json` | Casos de verificación con sus resultados. |
-| `registro_decisiones.json` | (formato 4, **en desarrollo**) Las políticas con las que se entrenó y cada valor elegido sin un humano (ver «Formato 4»). |
+| `registro_decisiones.json` | (formato 4) Las políticas con las que se entrenó y cada valor elegido sin un humano (ver «Formato 4»). |
+| `calidad.json` | (formato 4) El resumen de calidad: semáforo `verde`/`amarillo`/`rojo`, sus motivos y la nota sobre confusores (ver «Resumen de calidad»). |
 
 ### `manifest.json`
 
-`formato = "scotty-artefacto"`, `version_formato = 4` (**en desarrollo** hasta el tag v0.7.0; el 1, el 2 y el 3 se siguen leyendo; ver «Comportamiento por formato»), `creado_en`, `version_nucleo` (la de `pcapp_nucleo`, de una sola fuente: `pcapp_nucleo/_version.py`; `0.7.0.dev0` durante el desarrollo de la v0.7; los artefactos exportados hasta v0.6.2 dicen `0.1.0` y cargan igual, con un aviso que pide verificar el golden),
+`formato = "scotty-artefacto"`, `version_formato = 4` (**estable** desde la v0.7.0; el 1, el 2 y el 3 se siguen leyendo; ver «Comportamiento por formato»), `creado_en`, `version_nucleo` (la de `pcapp_nucleo`, de una sola fuente: `pcapp_nucleo/_version.py`; `0.7.0.dev0` durante el desarrollo de la v0.7; los artefactos exportados hasta v0.6.2 dicen `0.1.0` y cargan igual, con un aviso que pide verificar el golden),
 `versiones_librerias` (pygam, scikit-learn, numpy, scipy, y desde el formato 2 también python, pandas, pyarrow y networkx), `proyecto` (id, nombre, archivo, sha256 del dataset), `objetivo` (columna, tipo,
 `clase_positiva`, `clase_objetivo`, medida, dirección, deseado, `umbral_decision`), `prescripcion` (`mu`,
 `mu_origen` = `manual` | `automatico`, optimizador), `modelo` (`huella`, `train_sha256`,
@@ -121,18 +122,23 @@ la rejilla o de `valores_permitidos` = caso fallido), **solo en los artefactos d
 
 ### Comportamiento por formato
 
-El núcleo lee los formatos 1, 2, 3 y 4. Los artefactos antiguos se comportan como cuando se exportaron (el 4 se comporta
-como el 3; solo añade el registro de decisiones):
+El núcleo lee los formatos 1, 2, 3 y 4. Los artefactos antiguos se comportan como cuando se exportaron: los cambios de
+comportamiento de la v0.7 (reglas de prescripción, margen de seguridad) **solo aplican al formato 4** y, dentro de él,
+solo si su configuración dice `reglas = "v0.7"`.
 
-| | Formato 1 | Formato 2 | Formato 3 |
-|---|---|---|---|
-| Carga | Comprobación estricta (huella bit a bit), cualquier librería del manifest es estricta | Equivalente a 1 ULP; solo avisan python, pandas, pyarrow y networkx | Ídem formato 2 |
-| `paso` de `controles.json` | **Informativo** (1 si en train solo hay enteros, `null` si no; solo continuas) | **Informativo**, igual que en el 1 | **Real**: el núcleo solo prescribe múltiplos del paso |
-| Rejilla al prescribir | No hay: se prescribe con lo que diga la configuración de `prescripcion.json` (normalmente sin paso, así que puede proponer 2,4975 o 0,5) | Ídem | Sí: `paso` y `valores_permitidos` |
-| `verificar_golden` comprueba `paso` y `valores_permitidos` | **No** | **No** | **Sí** (un valor fuera de la rejilla es un caso fallido) |
-| `valores_permitidos` de las ordinales | No existe | No existe | Obligatorio para `tipo = "ordinal"` |
-| Límites de las ordinales en `controles.json` | Códigos; al cargar se convierten a valores originales en memoria | Ídem | Valores originales |
-| `solo_con_cambios_intermedios` en el golden | Ausente = `false` | Ausente = `false` | Siempre presente |
+| | Formato 1 | Formato 2 | Formato 3 | Formato 4 |
+|---|---|---|---|---|
+| Carga | Comprobación estricta (huella bit a bit), cualquier librería del manifest es estricta | Equivalente a 1 ULP; solo avisan python, pandas, pyarrow y networkx | Ídem formato 2 | Ídem formato 2 |
+| `paso` de `controles.json` | **Informativo** (1 si en train solo hay enteros, `null` si no; solo continuas) | **Informativo**, igual que en el 1 | **Real**: el núcleo solo prescribe múltiplos del paso | Real |
+| Rejilla al prescribir | No hay: se prescribe con lo que diga la configuración de `prescripcion.json` (normalmente sin paso, así que puede proponer 2,4975 o 0,5) | Ídem | Sí: `paso` y `valores_permitidos` | Sí |
+| `verificar_golden` comprueba `paso` y `valores_permitidos` | **No** | **No** | **Sí** (un valor fuera de la rejilla es un caso fallido) | Sí |
+| `valores_permitidos` de las ordinales | No existe | No existe | Obligatorio para `tipo = "ordinal"` | Obligatorio |
+| Límites de las ordinales en `controles.json` | Códigos; al cargar se convierten a valores originales en memoria | Ídem | Valores originales | Valores originales |
+| `solo_con_cambios_intermedios` en el golden | Ausente = `false` | Ausente = `false` | Siempre presente | Siempre presente |
+| Reglas de prescripción (`configuracion.reglas`) | v0.6 (el campo no puede aparecer) | v0.6 | v0.6 | `"v0.7"` en lo exportado desde la v0.7; ausente = `"v0.6"` (configuraciones de la app que no se actualizaron) |
+| Éxito de una prescripción | brecha ≤ 1e-12 | Ídem | Ídem | v0.6: ídem; v0.7: brecha ≤ −1e-4 respecto de la meta **pedida** |
+| Meta efectiva y `metas` en `prescribir` | No | No | No | Con v0.7: apunta a min(meta + δ, techo) y cae a la pedida si no la alcanza; `metas` en cada resultado |
+| `registro_decisiones.json`, `calidad.json` | No existen | No existen | No existen | Obligatorios |
 
 `verificar_golden` mantiene en todos los formatos lo demás: límites (`minimo`, `maximo`), `cambio_maximo`, dirección y estados
 permitidos de cada acción recalculada, y que alcance el objetivo con el motor exacto. El resultado de un artefacto de
@@ -140,15 +146,56 @@ formato 1, 2 o 3 es idéntico al de la versión con la que se exportó (golden i
 `pc-app/nucleo/tests/test_compatibilidad_formatos.py` con fixtures **sintéticos** exportados con los tags que producían
 cada formato (v0.5.0, v0.5.2 y v0.6.2; `tests/fixtures/formatos/generar_fixtures.py`), que exige además que
 `predecir`, `prescribir` y `contrafactual` den exactamente lo que daba v0.6.2 (`esperado.json`; todas las filas con
-`pytest -m lento`).
+`pytest -m lento`). El formato 4 tiene su propio fixture congelado al cerrar la v0.7 (`formato4.scotty` y
+`esperado_formato4.json`, `generar_fixtures.py --formato4`), con todos los campos opcionales de las fases 1 a 4: desde
+entonces el núcleo debe dar exactamente lo mismo con él.
 
-### Formato 4 (en desarrollo)
+### Formato 4 (estable desde la v0.7.0)
 
-**En desarrollo hasta el tag v0.7.0:** la fase 4 de la v0.7 le agregará campos (valores por defecto de la
-prescripción), así que un artefacto de formato 4 exportado antes de v0.7.0 puede no cargar en la versión final. El
-resto del contenido es igual al del formato 3.
+**Estable:** desde la v0.7.0 su contenido no cambia. Un campo nuevo solo puede llegar como **opcional** (el lector lo
+tolera ausente) o con un formato 5. Los artefactos de formato 4 exportados durante el desarrollo de la v0.7 (antes de la
+fase 4) no traen `calidad.json` y no cargan: hay que volver a exportarlos. El resto del contenido es igual al del
+formato 3.
 
 Campos que solo existen en el formato 4 (un artefacto de formato 1 a 3 que los traiga se rechaza como alterado):
+
+- **`prescripcion.json`, `configuracion.reglas` y `configuracion.margen_seguridad`** (v0.7 fase 4). `reglas`:
+  `"v0.7"` (lo que exportan `entrenar` y la app con una configuración nueva) o `"v0.6"`; si falta, `"v0.6"` (una
+  configuración guardada en la app antes de la v0.7 que no se actualizó: se comporta como entonces).
+  `margen_seguridad` δ (0 a 1; mayor que 0 solo con `"v0.7"`). Con `"v0.7"`:
+  - **cambio máximo por defecto** = max(25 % del rango, un paso): un paso en una ordinal es el mayor salto entre
+    niveles consecutivos; en una numérica con `paso`, el paso. Ninguna accionable queda congelada por el valor por
+    defecto;
+  - **pérdida** = max(0, brecha + 1e-4) + μ·costo (bisagra lineal: μ es el precio máximo que se paga por punto de
+    probabilidad); el éxito exige brecha ≤ −1e-4 respecto de la meta **pedida**;
+  - **meta efectiva** = min(meta + δ, techo) (o max(meta − δ, piso) al bajar). Techo y piso: 0,99 y 0,01 en un
+    objetivo binario; los percentiles 99 y 1 de train en uno continuo, con δ en fracción del rango. **Solo con una
+    meta fijada explícitamente**: con la meta por defecto (umbral de decisión ± 0,1; mediana + 0,1·rango si es
+    continuo; `prescripcion.configuracion.es_meta_por_defecto`) δ no se suma, porque esa meta ya deja un margen
+    respecto del umbral; la efectiva es la pedida. Se optimiza la efectiva y, si no se alcanza, la pedida
+    (`cae_a_meta_pedida`). «Ya cumple» y `alcanzado` se miden siempre contra la pedida;
+  - **caída a la meta pedida**: si la mejor solución para la efectiva ya alcanza la pedida, se pule, se recorta y se
+    hace un descenso en caliente desde ella (sin arranques al azar), y se queda la más barata que alcanza la pedida;
+    si no la alcanza, un arranque en caliente desde ella; si tampoco, la pedida se da por inalcanzable (esa solución
+    ya es la mejor posible para la efectiva). No se vuelve a optimizar desde cero. Validado contra la versión desde
+    cero en permanencia, banco B y Factores: el mismo éxito caso por caso y el costo medio un 1 % menor
+    (`docs/diagnostico_v07.md`).
+- **`prescripcion.json`, `calibracion`** (v0.7): además de lo de antes, `reglas`, `casos_no_cumplen_train`,
+  `tolerancia_meseta` (0,02), `exito_maximo`, `meseta` ([μ mínimo, μ máximo] con éxito ≥ máximo − 0,02), `borde`
+  (`inferior`, `superior` o `null`), `ampliaciones` (textos) y `motivo`; cada punto de `rejilla` trae
+  `costo_medio` (la curva μ–éxito–costo). Se elige el **mayor μ de la meseta**; si cae en un extremo, la rejilla
+  (por defecto 10⁻³ a 1, 10 puntos) se amplía una década, hasta 3 veces. Se calibra sobre una submuestra estratificada
+  de hasta 300 casos de train que no cumplen la meta. Si ningún μ alcanza `exito_calibracion`, se usa el de máximo
+  éxito con una advertencia.
+- **Resultado de `prescribir`, `metas`** (solo con reglas v0.7; con v0.6 la clave no aparece): `meta_pedida`,
+  `meta_efectiva`, `margen_seguridad` (el δ **aplicado**: 0 con la meta por defecto), `meta_por_defecto`,
+  `prediccion_antes`, `prediccion`, `alcanza_meta_pedida`, `alcanza_meta_efectiva` y `cae_a_meta_pedida`. En el
+  golden de un artefacto v0.7 va tal cual.
+- **`evaluacion.json`, `prescriptor.evaluacion`** (v0.7): `modo` (`rapida` por defecto en `entrenar`: hasta 200
+  casos de test estratificados y solo la prescripción base, sin comparador ni sensibilidades; `completa`: todos),
+  `casos_no_cumplen`, `costo_medio`, `porcentaje_sin_accion`, `tasa_meta_efectiva` y `porcentaje_cae_meta_pedida`.
+  Con `modo = "rapida"`, `sensibilidad_*`, `comparacion_optimizadores` y `comparador` van vacíos.
+- **`calidad.json`**: ver «Resumen de calidad».
 
 - **Receta, `decisiones.conocimiento_previo`** (v0.7 fase 3): `{"inmutables": [...], "prohibidas": [{"origen",
   "destino", "justificacion"}], "obligatorias": [...]}`, tal como se declaró (las aristas derivadas están en el
@@ -192,6 +239,53 @@ Cada decisión dice **qué** se decidió (`clave` = `valor`), **por qué** (`mot
 la hay y si conviene **revisarla** (`advertencia`). Un artefacto exportado desde la app lleva el registro vacío
 (allí las decisiones las toma una persona). `Artefacto.registro_decisiones` lo devuelve al cargar (`None` en los
 formatos 1 a 3).
+
+Claves de la fase 4: `configuracion_prescripcion/reglas` (`v0.7`, o `v0.6` con advertencia),
+`configuracion_prescripcion/margen_seguridad` (δ, **provisional**), `configuracion_prescripcion/accion:<variable>` (con
+el motivo del cambio máximo, p. ej. «subido a 1 para permitir al menos un paso»),
+`configuracion_prescripcion/congelada:<variable>` (advertencia), `calibracion/mu` (con el motivo de la meseta y el
+borde), `calibracion/ampliacion:<n>`, `evaluacion/modo`, `pc/corridas` (`{total, validas, descartadas,
+con_columnas_quitadas, columnas, motivos_descarte}`), `pc/niveles` y `pc/niveles:<columna original>` (niveles
+temporales escritos por columna original).
+
+### Resumen de calidad (`calidad.json`, formato 4)
+
+`pcapp_nucleo.calidad.resumen_calidad` lo calcula al exportar, con lo que ya se calculó al entrenar (no repite nada
+costoso). `Artefacto.calidad` lo devuelve al cargar (`None` en los formatos 1 a 3).
+
+```json
+{"version": 1, "nivel": "amarillo",
+ "motivos": [{"codigo": "mu_en_borde", "severidad": "media", "texto": "El ajuste automático ...", "detalle": {...}}],
+ "nota": "Las estimaciones suponen que no hay causas comunes sin medir ..."}
+```
+
+`nivel`: `rojo` si algún motivo tiene severidad `alta`; `amarillo` si alguno es `media`; si no, `verde` (los `baja`
+solo informan). `texto` está en lenguaje claro y se muestra tal cual. `nota` es fija (confusores sin medir).
+
+| Código | Señal | Severidad |
+|---|---|---|
+| `modelo_debil` | AUC en test < 0,70 (binario) o R² < 0,30 (continuo) | `alta` si AUC < 0,60 o R² < 0,10; si no, `media` |
+| `accionables_sin_camino` | Modificables sin camino causal al objetivo | `media` |
+| `accionables_congeladas` | Prescriptivas que no se pueden mover con sus límites | `alta` si son todas; si no, `media` |
+| `orientacion_por_ajuste` | Aristas orientadas por ajuste (no por PC) en un camino accionable → objetivo | `media` |
+| `pocos_datos` | Casos de la clase menos frecuente (o filas, si es continuo) por variable < 10 | `alta` si < 5; si no, `media` |
+| `mu_en_borde` | El μ calibrado quedó en un extremo tras ampliar la rejilla | `media` |
+| `mu_sin_meseta` | Ningún μ alcanza `exito_calibracion` | `media` |
+| `meta_inalcanzable` | Casos evaluados en que ninguna prescripción alcanza la meta **pedida** > 25 % (cualquier regla) | `alta` si > 50 %; si no, `media` |
+| `meta_efectiva_inalcanzable` | Casos evaluados que alcanzan la pedida pero no la efectiva (solo falta el margen δ) > 25 % | `media` (nunca `alta`: la prescripción cumple lo pedido) |
+| `bootstrap_descartadas` | Corridas de PC descartadas | `media` si > 5 %; si no, `baja` |
+| `bootstrap_columnas_quitadas` | Corridas con columnas constantes o colineales dejadas fuera | `baja` |
+| `posible_fuga_causa_directa` | Una columna marcada como posible fuga es causa directa del objetivo | `alta` si además es accionable y alguna prescripción evaluada la cambia (`cambio_medio`); si no (o sin evaluación del prescriptor), `media` |
+| `posible_fuga` | Una columna marcada como posible fuga en otro lugar del grafo | `media` |
+| `excluidas_por_presupuesto` | Columnas que no entraron por el máximo de 50 columnas de PC | `baja` |
+
+Umbrales: AUC 0,7 es el mínimo convencional de una discriminación aceptable (Hosmer y Lemeshow) y por debajo de 0,6
+apenas supera al azar; 10 eventos por variable es la regla clásica (Peduzzi et al., 1996). Meta pedida: con más de la
+mitad de los casos sin una prescripción que la alcance, el prescriptor no cumple su función en la mayoría de los casos
+(rojo); desde uno de cada cuatro, conviene revisar la meta o los límites (amarillo). Una fuga posible es roja solo si
+se recomendaría actuar sobre ella; si solo distorsiona el modelo, es amarilla. Las señales del registro
+(orientaciones, corridas, fugas, presupuesto) solo aparecen en artefactos de `entrenar`; uno exportado desde la app
+tiene el registro vacío y esas señales no se evalúan.
 
 ## Cargar y usar
 

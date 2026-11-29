@@ -114,7 +114,7 @@ si nadie lo fijó, queda en el registro).
 | `preparacion.elecciones` | `{identificador del hallazgo: acción}`; los hallazgos sin elección usan la acción sugerida (como la plantilla de la app) y **cada uno queda en el registro**, como advertencia si la app pide confirmarla. Use `decisiones` o `elecciones`, no ambas. | Todas las sugeridas. |
 | `preparacion.separacion` | Separación train/test (`ConfiguracionSeparacion`). | La sugerida por las decisiones (registrada). |
 | `esquema` | Tipo de cada columna (ver «Esquema» abajo). No se usa con `preparacion.decisiones`. | Solo se excluyen identificadores y datos personales. |
-| `pc` | Cambios sobre la plantilla de PC de la app (todas las variables en un nivel y el objetivo al final, con la prueba recomendada): `prueba`, `alpha`, `corridas_bootstrap`, `max_k`, `niveles`, `umbral_frecuencia`, `semilla`... `procesos` y `modificables` no van aquí. `posible_fuga`: columnas que pueden medirse al final del período, después del resultado (ver abajo). | La plantilla; la prueba y `max_k` quedan en el registro con el motivo de la recomendación. |
+| `pc` | Cambios sobre la plantilla de PC de la app (todas las variables en un nivel y el objetivo al final, con la prueba recomendada): `prueba`, `alpha`, `corridas_bootstrap`, `max_k`, `niveles` (se pueden escribir con las columnas **originales**: ver «Niveles temporales por columna original»), `umbral_frecuencia`, `semilla`... `procesos` y `modificables` no van aquí. `posible_fuga`: columnas que pueden medirse al final del período, después del resultado (ver abajo). | La plantilla; la prueba y `max_k` quedan en el registro con el motivo de la recomendación. |
 | `conocimiento_previo` | Lo que se sabe antes de ver los datos (ver «Conocimiento previo» abajo): `inmutables`, `prohibidas`, `obligatorias`. No se usa con `preparacion.decisiones` (allí va dentro de las decisiones). | Solo la regla del objetivo. |
 | `modelo_causal` | `ConfiguracionModeloCausal` (p. ej. `umbral_parsimonia`). | La de la app. |
 | `prescripcion.configuracion` | Cambios sobre la configuración por defecto de la prescripción (se mezclan: basta lo que cambia). | La de la app; cada acción, el objetivo y μ por defecto quedan en el registro. |
@@ -246,6 +246,24 @@ esquema marca como posteriores al resultado (`posterior_al_resultado`) se **prop
 - **Niveles temporales**: siguen en `pc.niveles` (causal-learn los admite como capas; `conocimiento_previo` no los
   repite y una clave `niveles` aquí da error con esa indicación).
 
+### Niveles temporales por columna original
+
+`pc.niveles` admite los nombres de las columnas **originales** (v0.7 fase 4). El núcleo
+(`pc_config.expandir_niveles`) reemplaza cada columna que la preparación convirtió en varias variables (las
+indicadoras de una nominal, el indicador de faltante) por todas ellas, en el mismo nivel. Un nombre que ya es una
+variable de PC se deja igual, y una variable de PC escrita explícitamente en un nivel se queda allí (no la arrastra
+su columna original), así que los `niveles` de antes valen igual. El objetivo, si no está, va en un nivel final;
+una columna que no entró al análisis se ignora (con advertencia). Una columna del análisis que no esté en ningún
+nivel, o un nombre que no existe, es un error que lo nombra. Queda en el registro: `pc/niveles` (los niveles
+expandidos), `pc/niveles:<columna>` (cada expansión), `pc/niveles:excluidas` y `pc/niveles:objetivo`.
+
+```json
+"pc": {"niveles": [["Edad", "Genero", "Region"], ["Asistencia", "Horas"], ["Nota"]]}
+```
+
+En la app (Configuración de PC), mover una ficha de una columna que se preparó como varias variables mueve el grupo
+entero (el servidor devuelve `grupos` con la configuración), así que la app y `entrenar` dan los mismos niveles.
+
 Se aplica **dentro de cada corrida del bootstrap** (el `BackgroundKnowledge` de causal-learn: Meek y la
 orientación de colisionadores lo respetan) y otra vez al agregar (la mayoría podría dejar sin orientar una arista
 con un sentido prohibido, y el esqueleto de causal-learn no protege las obligatorias), y antes de `por_ajuste`.
@@ -308,6 +326,7 @@ adelante (los resultados anteriores se reagregan igual que antes).
 | `reserva_mb` | Memoria que se deja libre al calcular los procesos. | 512 |
 | `estimar_tiempo` | La recomendación de prueba estima el tiempo del bootstrap, como la app por defecto. Desde la v0.7 **solo informa** (queda en el registro): la prueba y `max_k` salen de los datos y son los mismos con o sin estimación. `false` (o `--sin-estimacion`) es más rápido. | `true` |
 | `evaluar` | Evalúa el prescriptor en test (la evaluación va en el artefacto). | `true` |
+| `evaluacion` | `"rapida"`: hasta 200 casos de test que no cumplen la meta, estratificados por la distancia a la meta, y solo la prescripción base (éxito, costo medio, cambio medio por acción, % sin acción, % que cae a la meta pedida); la exportación no hace la comparación informativa con el flujo de Scotty PC (`resultado.comparacion` = `null`). `"completa"`: todos los casos, con el comparador de métodos, las sensibilidades, los dos optimizadores y la comparación (lo que hace la app). En los dos modos, el golden y su verificación se reparten entre los procesos. | `"rapida"` |
 | `nombre` | Nombre del proyecto en el manifest. | El del archivo. |
 
 ## Procesos y memoria
@@ -352,6 +371,46 @@ decisiones con `etapa`, `clave`, `valor`, `motivo`, `alternativa` y `advertencia
   indicadoras;
 - `pc/posible_fuga:<columna>` (advertencia): cada columna de `pc.posible_fuga`;
 - `modelo_causal/orientacion:<origen>-><destino>`: aristas orientadas por la política `por_ajuste`;
-- `configuracion_prescripcion/accion:<variable>`, `objetivo`, `mu`: valores por defecto que nadie fijó;
-  `supuestos:<variable>` con la política `aceptar_y_registrar`;
-- `calibracion/mu`: el μ calibrado, con advertencia si la calibración no alcanzó el éxito pedido.
+- `pc/corridas`: `{total, validas, descartadas, con_columnas_quitadas, columnas, motivos_descarte}`. Desde la v0.7,
+  una columna constante o colineal en la submuestra de una corrida se deja fuera **solo en esa corrida** (no tiene
+  aristas en ella) en lugar de descartar la corrida; solo se descarta si el objetivo es constante o PC falla por
+  otra causa (advertencia si hubo descartadas);
+- `pc/niveles`, `pc/niveles:<columna>`: niveles temporales escritos por columna original (ver arriba);
+- `configuracion_prescripcion/reglas`: `v0.7` (o `v0.6`, con advertencia, si se pidió en las decisiones);
+- `configuracion_prescripcion/margen_seguridad`: δ = 0,10, **provisional** (pendiente de confirmar con el asesor),
+  con su motivo: las estimaciones suponen que no hay confusores sin medir y el sistema apunta a min(meta + δ, techo);
+- `configuracion_prescripcion/margen_aplicado`: 0 si la meta es la de por defecto (ya incluye un margen respecto del
+  umbral), δ si se fijó explícitamente, con el motivo;
+- `configuracion_prescripcion/accion:<variable>`, `objetivo`, `mu`: valores por defecto que nadie fijó (la acción dice
+  si el cambio máximo se subió a un paso para no congelar la variable); `supuestos:<variable>` con la política
+  `aceptar_y_registrar`; `congelada:<variable>` (advertencia): una prescriptiva que no se puede mover con sus límites;
+- `calibracion/mu`: el μ calibrado con su motivo (el mayor μ de la meseta de máximo éxito, sobre cuántos casos) y
+  advertencia si ningún μ alcanzó el éxito pedido o quedó en el borde de la rejilla; `calibracion/ampliacion:<n>`:
+  cada ampliación de la rejilla;
+- `evaluacion/modo`: con la evaluación rápida, cuántos casos y de cuántos.
+
+`resultado.metricas` trae también `evaluacion` (el modo) y `calidad` (el resumen de calidad, el mismo de
+`calidad.json`: ver [`docs/artefacto.md`](artefacto.md), «Resumen de calidad»).
+
+## Reglas de prescripción (v0.7)
+
+`configuracion_por_defecto` usa las reglas **v0.7** (`configuracion.reglas = "v0.7"`); una configuración sin el campo
+es **v0.6** y se comporta exactamente como antes (los artefactos de formato 1 a 3, y las configuraciones guardadas en
+la app antes de la v0.7, que muestra «Esta configuración usa los valores por defecto anteriores» con la opción de
+actualizarla: `actualizar_reglas` cambia las reglas y solo los valores que eran el valor por defecto anterior).
+
+| | v0.6 | v0.7 |
+|---|---|---|
+| Cambio máximo por defecto | 25 % del rango (en una ordinal de 4 niveles, 0,75: congelada) | max(25 % del rango, un paso) |
+| Pérdida | max(0, brecha)² + μ·costo | max(0, brecha + 1e-4) + μ·costo |
+| Éxito | brecha ≤ 1e-12 | brecha ≤ −1e-4 respecto de la meta pedida |
+| Meta | la pedida | con una meta explícita, la efectiva = min(pedida + δ, techo) y, si no se alcanza, la pedida (partiendo de la solución de la efectiva); con la meta por defecto, la pedida (ya incluye un margen) |
+| Rejilla de μ | 10⁻³ a 10⁻¹, 9 puntos | 10⁻³ a 1, 10 puntos, ampliable una década en el borde (hasta 3 veces) |
+| μ elegido | el mayor con éxito ≥ 95 % de los alcanzables | el mayor de la meseta (éxito ≥ máximo − 2 pp); si ninguno llega al 95 %, el de máximo éxito con advertencia |
+| Casos de calibración | todos los de train que no cumplen | submuestra estratificada de hasta 300 |
+
+Por qué: con la pérdida cuadrática, un caso apenas por debajo de la meta pagaba más por moverse que lo que ganaba
+(brecha² ≪ μ·costo) y quedaba **sin acción**; con la bisagra lineal μ es el precio máximo por punto de probabilidad y
+cualquier caso con una acción factible la recibe. El techo es 0,99 en un objetivo binario y el percentil 99 de train
+en uno continuo (δ en fracción del rango). Las cifras de validación (banco, permanencia, Factores, xAPI, DropOut y la
+curva de δ contra la verdad) están en `docs/diagnostico_v07.md`, sección «Fase 4».

@@ -88,7 +88,8 @@ y `*.xlsx`, un archivo nuevo de la lista se añade con `git add -f`. Los datos s
 - `pc-app/datasets_sinteticos/permanencia_ucc/`: dataset sintético de permanencia con su grafo y sus
   efectos verdaderos (`generador.py`). No contiene datos de estudiantes reales.
 - `pc-app/nucleo/tests/fixtures/`: fixtures de pruebas generados con datos sintéticos (p. ej. los
-  artefactos de compatibilidad de los formatos 1 a 3, `fixtures/formatos/generar_fixtures.py`).
+  artefactos de compatibilidad de los formatos 1 a 4, `fixtures/formatos/generar_fixtures.py`; el del formato 4 con
+  `--formato4`).
 
 ## Archivos que salieron del repositorio en la v0.7
 

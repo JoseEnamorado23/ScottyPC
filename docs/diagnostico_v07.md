@@ -566,6 +566,129 @@ en DropOut 1000, 2000 y completo con 1 proceso y con 15 procesos. En DropOut com
 - **Margen de seguridad:** la persona ve su meta (p. ej. 0,80) y una línea que explica que el sistema
   apunta un poco más alto por la incertidumbre. En el modo avanzado el margen es editable.
 
+## Fase 4: prescripción confiable en modo automático (2026-11-28)
+
+Herramienta: `pc-app/herramientas/medicion/validar_fase4.py` (subcomandos `preparar`, `prescripcion`, `caida`,
+`verdad`, `punta` y `tabla`); resultados en `herramientas/medicion/resultados/fase4_*.jsonl` (no versionados). Los
+datos reales (Factores, xAPI, DropOut) se leen de `DatosWeb` y los artefactos quedan en `%TEMP%/scotty_fase4`.
+4 procesos y tope de 2,5 GB.
+
+### Antes y después
+
+«v0.6» son las reglas de prescripción de v0.6.2 (las que siguen usando los formatos 1 a 3), sobre el mismo modelo
+causal. «v0.7» es `entrenar` de punta a punta con los valores por defecto nuevos y la evaluación rápida (hasta 200
+casos de test). El éxito «según el modelo» es la fracción de casos de test, de los que no cumplen la meta, cuya
+prescripción la alcanza según el modelo; el «verdadero» se mide con la verdad del generador (solo banco B, con el
+mismo modelo).
+
+| Caso | Meta | Reglas | Congeladas | μ | Éxito (modelo) | Éxito verdadero | Costo medio | Sin acción | % cae a pedida | Tiempo | Semáforo |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| banco_a | por defecto | v0.6 | 0 | 0,001778 | 47,3 % | — | 1,000 | 18,6 % | — | 0,1 min¹ | — |
+| banco_a | por defecto (0,630) | v0.7 (δ 0) | 0 | 0,021544 | 49,5 % | — | 1,000 | 18,0 % | 0,0 % | 0,3 min | rojo: meta_inalcanzable (alta) |
+| banco_b | por defecto | v0.6 | 0 | 0,001 | 55,8 % | 6,0 % | 0,335 | 0,0 % | — | 2,5 min¹ | — |
+| banco_b | por defecto (0,582) | v0.7 (δ 0) | 0 | 0,01 | 56,0 % | 6,2 % | 0,405 | 0,0 % | 0,0 % | 1,2 min | amarillo: orientacion_por_ajuste (media), meta_inalcanzable (media) |
+| banco_c | por defecto | v0.6 | 0 | 0,031623 | 77,5 % | — | 0,119 | 0,0 % | — | 0,3 min¹ | — |
+| banco_c | por defecto (0,393) | v0.7 (δ 0) | 0 | 1 | 77,5 % | — | 0,118 | 0,0 % | 0,0 % | 0,5 min | verde |
+| banco_d | por defecto | v0.6 | 0 | 0,005623 | 42,5 % | — | 0,456 | 0,0 % | — | 0,7 min¹ | — |
+| banco_d | por defecto (0,660) | v0.7 (δ 0) | 0 | 0,464159 | 41,5 % | — | 0,460 | 0,0 % | 0,0 % | 0,8 min | rojo: meta_inalcanzable (alta) |
+| banco_e | por defecto | v0.6 | 1 | 0,001 | 0,0 % | — | — | 100,0 % | — | 0,0 min¹ | — |
+| banco_e | por defecto (0,315) | v0.7 (δ 0) | 0 | 0,001 | 53,5 % | — | 1,000 | 0,0 % | 0,0 % | 0,2 min | amarillo: modelo_debil (media), accionables_sin_camino (media), meta_inalcanzable (media) |
+| factores | por defecto | v0.6 | 3 | 0,001 | 2,3 % | — | 1,000 | 2,3 % | — | 0,0 min¹ | — |
+| factores | por defecto (0,493) | v0.7 (δ 0) | 0 | 0,01 | 100,0 % | — | 1,455 | 0,0 % | 0,0 % | 0,2 min | amarillo: accionables_sin_camino (media), pocos_datos (media) |
+| xapi | por defecto | v0.6 | 0 | 0,005623 | 100,0 % | — | 0,847 | 0,0 % | — | 0,1 min¹ | — |
+| xapi | por defecto (0,234) | v0.7 (δ 0) | 0 | 0,046416 | 100,0 % | — | 0,847 | 0,0 % | 0,0 % | 0,5 min | rojo: accionables_sin_camino (media), orientacion_por_ajuste (media), pocos_datos (alta), bootstrap_columnas_quitadas (baja) |
+| permanencia | por defecto | v0.6 | 0 | 0,001 | 62,5 % | — | 0,243 | 0,0 % | — | 1,4 min¹ | — |
+| permanencia | por defecto (0,865) | v0.7 (δ 0) | 0 | 0,002154 | 61,5 % | — | 0,215 | 0,0 % | 0,0 % | 0,9 min | amarillo: accionables_sin_camino (media), meta_inalcanzable (media) |
+| dropout | por defecto (0,239) | v0.7 (δ 0) | 0 | 0,021544 | 53,5 % | — | 0,471 | 0,5 % | 0,0 % | 28,7 min | amarillo: meta_inalcanzable (media), posible_fuga_causa_directa (media) |
+| dropout | explícita (0,189) | v0.7 (δ 0,1) | 0 | 0,004642 | 59,5 % | — | 0,709 | 0,0 % | 20,0 % | 33,5 min | amarillo: meta_inalcanzable (media), posible_fuga_causa_directa (media) |
+
+¹ v0.6: calibración y evaluación completa sobre el mismo modelo, no de punta a punta (no es comparable con la columna de v0.7, que es `entrenar` completo con evaluación rápida).
+
+- **Congeladas:** 0 en todos los casos (antes, 3 en Factores y 1 en `banco_e`). **Fuera de la rejilla:** 0 en todos.
+- **Sin acción cuando había una acción factible:** 0 en todos. El 18 % sin acción de `banco_a` son casos sin ninguna
+  acción factible (con μ ≈ 0 tampoco alcanzan la meta).
+- **Casos que cambian de v0.6 a v0.7** (mismos casos de test, evaluación completa): `banco_e` 459 pasan de sin
+  acción a con acción y 248 pasan a alcanzar la meta; Factores, 1 y 43; permanencia, 0 y 4; `banco_d`, 2 dejan de
+  alcanzarla; el resto, sin cambios.
+- **DropOut v0.6.2** no terminaba de punta a punta: con 6 procesos la calibración se cortó a los 30 min (sección
+  «Medición»). Ahora: **28,7 min con la meta por defecto y 33,5 min con una meta explícita** (con δ), pico de
+  1,14 GB. Por etapa (por defecto / explícita): PC 6,1 / 11,7 min (la segunda medición de PC salió más lenta con la
+  misma configuración; no se investigó), calibración 10,9 / 10,2, evaluación 9,4 / 9,3, exportación 2,1 / 1,7.
+  Antes de los cambios A y B la exportación tardaba 22,6 min (golden, verificación y comparación en serie) y la
+  evaluación, hasta 19,4 min con meta explícita.
+- **Semáforo:** verde solo en `banco_c`. Rojo en `banco_a` y `banco_d` (la meta pedida no se alcanza en más de la
+  mitad de los casos) y en xAPI (pocos datos: menos de 5 casos de la clase menos frecuente por variable). En DropOut,
+  amarillo: el 46,5 % de los casos no alcanza la meta pedida y Debtor y Tuition fees up to date (posible fuga) son
+  causas directas y accionables, pero ninguna prescripción las cambia.
+
+### Margen de seguridad δ contra la verdad
+
+Con un confusor latente, la meta efectiva más exigente mejora el éxito **verdadero**. El de permanencia es el
+proyecto de la app (meta 0,80; `validar_fase4.py verdad`); el de banco B, la meta por defecto (0,58).
+
+| Caso | v0.6 | δ = 0 | δ = 0,05 | δ = 0,10 | δ = 0,15 |
+|---|---:|---:|---:|---:|---:|
+| Permanencia, éxito verdadero (costo de los exitosos) | 37,5 % (0,79) | 37,8 % (0,72) | 42,4 % (1,14) | **48,3 % (1,80)** | 47,7 % (2,19) |
+| Permanencia, % que cae a la pedida | — | 0 | 5,3 | 14,9 | 47,7 |
+| Banco B, éxito verdadero (costo) | 6,0 % (0,34) | 6,2 % (0,34) | 21,8 % (0,50) | **30,5 % (0,57)** | 23,0 % (0,53) |
+| Banco B, % que cae a la pedida | — | 0 | 11,6 | 20,1 | 32,8 |
+
+δ = 0,10 es el mejor en los dos; con 0,15 sube el costo, no mejora el éxito y muchos más casos caen a la pedida. Se
+mantiene **δ = 0,10, provisional**. **Reproducción** del margen en permanencia (v0.6, metas 0,80 y 0,90): el éxito
+verdadero sube de 37,5 % a 51,1 % (costo 0,79 → 1,92); la cifra anterior (≈76 %, costo ≈2,31) **no se
+reproduce** con este proyecto y estos 323 casos (no se identificó la causa: otro proyecto, otra muestra u otra
+definición de éxito).
+
+Desde esta fase, **con la meta por defecto no se aplica δ** (ya deja un margen respecto del umbral). En banco B la
+meta por defecto da 6,2 % de éxito verdadero sin δ y 30,5 % con δ: ahí ese margen no basta frente al confusor.
+
+### Caída a la meta pedida en caliente (B)
+
+Misma meta explícita (la de por defecto + 0,05) y mismo μ; «desde cero» es la versión anterior (5 arranques):
+
+| Caso | Casos | Caen a la pedida | Éxito en caliente / desde cero | Mismo resultado caso a caso | Costo medio en caliente / desde cero | Tiempo |
+|---|---:|---:|---:|---:|---:|---:|
+| Permanencia | 570 | 305 | 53,5 % / 53,5 % | 570 / 570 | 0,2747 / 0,2780 (−1,2 %) | −34 % |
+| Banco B | 535 | 102 | 49,7 % / 49,7 % | 535 / 535 | 0,4990 / 0,5033 (−0,9 %) | −34 % |
+| Factores | 44 | 0 | 100 % / 100 % | 44 / 44 | 1,5455 / 1,5455 | igual |
+
+### Evaluación rápida frente a completa y calibración por submuestra
+
+| Caso | Éxito completa | Éxito rápida (casos) | Costo completa / rápida | μ con submuestra / con todos los casos |
+|---|---:|---:|---:|---:|
+| banco_a | 47,3 % | 49,5 % (200) | 1,000 / 1,000 | 0,1 / 0,1 |
+| banco_b | 55,8 % | 56,0 % (200) | 0,570 / 0,635 | 0,0022 / 0,0046 |
+| banco_c | 77,5 % | 77,5 % (187) | 0,186 / 0,186 | 1 / 1 |
+| banco_d | 42,0 % | 41,5 % (200) | 0,789 / 0,857 | 0,464 / 0,464 |
+| banco_e | 54,0 % | 53,5 % (200) | 1,000 / 1,000 | 0,1 / 0,1 |
+| Factores | 100 % | 100 % (44) | 1,545 / 1,545 | 0,0215 / 0,0215 |
+| xAPI | 100 % | 100 % (40) | 0,946 / 0,946 | 0,0215 / 0,0215 |
+| Permanencia | 63,4 % | 63,5 % (200) | 0,255 / 0,256 | 0,001 / 0,001 |
+
+(Medido con δ también sobre la meta por defecto, antes de ese cambio.) El éxito de la rápida queda a menos de
+2,2 puntos del de la completa; el costo, hasta un 12 % arriba en B y D. La submuestra de 300 casos da el mismo μ que
+todos los casos salvo en B (un punto de la rejilla más abajo).
+
+### Preguntas abiertas, para revisar con el asesor
+
+Se dejan como están (decisión del 2026-11-29); no se investigaron más.
+
+1. **La reproducción del margen no coincide.** En permanencia, pasar de meta 0,80 a 0,90 (v0.6) sube el éxito
+   verdadero de 37,5 % a 51,1 % (costo 0,79 → 1,92), no al ≈76 % (costo ≈2,31) de la medición anterior. No se
+   identificó la causa: proyecto, muestra o definición de éxito distintos.
+2. **En banco B la meta por defecto no basta como margen.** Sin δ (la regla con la meta por defecto) el éxito
+   verdadero es 6,2 %; con δ = 0,10, 30,5 %. La meta por defecto ya deja 0,1 respecto del umbral, pero frente al
+   confusor latente de B no alcanza.
+3. **μ de DropOut: train frente a test.** La calibración llega a 100 % de éxito en toda la meseta en train y se
+   elige el mayor μ (0,0215), pero en test el éxito es 53,5 %. Una corrida anterior, con μ = 0,01 y δ también sobre
+   la meta por defecto, dio 60,5 % (no es directamente comparable). La diferencia entre train y test no se
+   investigó.
+
+### Bootstrap
+
+xAPI: **100/100 corridas válidas** (en una se dejó fuera `NationalITy=KW`, constante en esa submuestra); con el
+núcleo anterior eran 99/100 (una descartada). Las aristas estables son **las mismas 22**.
+
 ## Licencias de los datasets reales del repositorio
 
 | Archivo(s) | Dataset de origen | Licencia | Cita / DOI | Cómo se verificó |
