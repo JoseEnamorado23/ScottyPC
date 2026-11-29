@@ -4,4 +4,4 @@ Sigue los tags del repositorio (``v0.6.2`` → ``0.6.2``); durante el desarrollo
 sufijo ``.devN`` (PEP 440). El manifest de los artefactos guarda este valor en ``version_nucleo``.
 """
 
-__version__ = "0.7.0.dev0"
+__version__ = "0.7.0"

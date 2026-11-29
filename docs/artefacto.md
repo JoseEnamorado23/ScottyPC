@@ -58,7 +58,7 @@ Un zip con fechas fijas (1980-01-01), de modo que el mismo contenido da el mismo
 
 ### `manifest.json`
 
-`formato = "scotty-artefacto"`, `version_formato = 4` (**estable** desde la v0.7.0; el 1, el 2 y el 3 se siguen leyendo; ver «Comportamiento por formato»), `creado_en`, `version_nucleo` (la de `pcapp_nucleo`, de una sola fuente: `pcapp_nucleo/_version.py`; `0.7.0.dev0` durante el desarrollo de la v0.7; los artefactos exportados hasta v0.6.2 dicen `0.1.0` y cargan igual, con un aviso que pide verificar el golden),
+`formato = "scotty-artefacto"`, `version_formato = 4` (**estable** desde la v0.7.0; el 1, el 2 y el 3 se siguen leyendo; ver «Comportamiento por formato»), `creado_en`, `version_nucleo` (la de `pcapp_nucleo`, de una sola fuente: `pcapp_nucleo/_version.py`; `0.7.0` desde la v0.7 (`0.7.0.dev0` durante su desarrollo); los artefactos exportados hasta v0.6.2 dicen `0.1.0` y cargan igual, con un aviso que pide verificar el golden),
 `versiones_librerias` (pygam, scikit-learn, numpy, scipy, y desde el formato 2 también python, pandas, pyarrow y networkx), `proyecto` (id, nombre, archivo, sha256 del dataset), `objetivo` (columna, tipo,
 `clase_positiva`, `clase_objetivo`, medida, dirección, deseado, `umbral_decision`), `prescripcion` (`mu`,
 `mu_origen` = `manual` | `automatico`, optimizador), `modelo` (`huella`, `train_sha256`,

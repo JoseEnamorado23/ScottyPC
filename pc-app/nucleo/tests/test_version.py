@@ -16,5 +16,5 @@ def test_la_version_tiene_una_sola_fuente():
     assert not re.search(r'^version\s*=\s*"', pyproject, re.M)  # ninguna versión fija escrita a mano
 
 
-def test_version_de_desarrollo_de_la_v07():
-    assert __version__ == "0.7.0.dev0"
+def test_version_v07():
+    assert __version__ == "0.7.0"
